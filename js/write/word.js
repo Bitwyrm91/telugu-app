@@ -173,6 +173,7 @@ export const ordinal = i => ORD[i] || `${i + 1}th`;
 export const WORD = {
   over: { rivalK: 0.75, diffOwn: 0.25, diffOther: 0.75 },
   borderline: { why: ['missing', 'extra', 'recall'], Rmin: 0.8, q: 85, missMax: 360, others: 70, twoFrom: 4 },
+  spill: 0.3,   // S19 "Spill" below; 0 turns it off
 };
 
 /** The borderline rule (WORD.borderline) on graded cells: marks the near-miss cells ok, 1 star, borderline. */
@@ -190,22 +191,47 @@ export function applyBorderline(cells, BL) {
   return cells;
 }
 
+// S19 "Spill": ink a cell does not want, lying by the edge with a neighbour, is tried as part of that
+// neighbour. A wide look-alike (హ for స) drawn in one cell runs over into the next; graded apart, the
+// first cell sees only the part that looks like the target and the next forgives the run-over as extra
+// ink. A stroke is spill when at least half its points lie within SPILL x CW of the shared edge.
+export const SPILL = () => WORD.spill;
+
+/** Strokes of cell i (word box) that sit by its edge with cell j (j = i +- 1). */
+export function spillStrokes(L, i, j, strokesW) {
+  const edge = j < i ? L.cells[i].x0 : L.cells[i].x1;
+  return strokesW.filter(s => s.length && s.filter(p => Math.abs(p[0] - edge) <= SPILL() * CW).length >= s.length / 2);
+}
+
 export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
   const o = opts.over || WORD.over;
   const per = assignInk(strokes, L);
   const cells = [];
-  for (let i = 0; i < L.cells.length; i++) {
+  const rivalCache = new Map();
+  const rivalsOf = async text => {
+    if (!rivalCache.has(text)) {
+      const rs = [];
+      for (const x of syllableRivals(text, opts.letters || [])) { try { rs.push(await getTarget(x)); } catch { /* skip */ } }
+      rivalCache.set(text, rs);
+    }
+    return rivalCache.get(text);
+  };
+  const gradeCell = async (i, inkW) => {
     const text = L.cells[i].text;
     const t = opts.targets && opts.targets[i] ? opts.targets[i] : await getTarget(text);
     const pl = t.pl || placement(text);
     const m = letterMap(L, i, pl);
-    const F = apply(m), B = unapply(m);
-    const ink = per[i].map(s => s.map(F));
+    const ink = inkW.map(s => s.map(apply(m)));
     // look-alikes of this akshara (its first letter or a vowel sign swapped): the rival check of the letters
-    const rivals = [];
-    if (ink.length) for (const x of syllableRivals(text, opts.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
-    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals })
+    const rivals = ink.length ? await rivalsOf(text) : [];
+    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, rivalQ: null })
       : { ok: false, q: 0, stars: 0, R: 0, P: 0, L: 0, C: 0, s: 1, why: ['empty'], hint: 'Its box is empty: write it in the shaded box.', missing: [], extra: [], map: p => p };
+    return { r, t, pl, m, ink };
+  };
+  for (let i = 0; i < L.cells.length; i++) {
+    const text = L.cells[i].text;
+    const { r, t, pl, m, ink } = await gradeCell(i, per[i]);
+    const B = unapply(m);
     // marks in the word box: missing centre-line runs (target frame: undo the grader's normalise, then the
     // cell map) and extra ink (letter frame) mapped back
     const off = r.map([0, 0]), s = r.s || 1;
@@ -216,6 +242,22 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
     // tinted and its model is shown plainly, at the cell's own place
     cells.push({ ...r, i, text, ink, inkW: per[i], m, pl, missingW, extraW, tcell: t.cell || 1,
       fit: fitFor(ink.length ? r : { map: p => p, s: 1 }, pl, m) });
+  }
+  // spill (SPILL above): a cell with extra ink by an edge; the neighbour with that ink added reads as one of
+  // its look-alikes -> the neighbour fails as that look-alike
+  for (let i = 0; WORD.spill > 0 && i < cells.length; i++) {
+    const c = cells[i];
+    if (c.ok || c.why.length !== 1 || c.why[0] !== 'extra') continue;   // only ink a cell otherwise gets right
+    for (const j of [i - 1, i + 1]) {
+      const n = cells[j];
+      if (!n || !n.ink.length || n.why.includes('rival')) continue;
+      const sp = spillStrokes(L, i, j, per[i]);
+      if (!sp.length) continue;
+      const { r } = await gradeCell(j, [...per[j], ...sp]);
+      if (r.why.includes('rival')) {
+        Object.assign(n, { ok: false, stars: 0, why: [...new Set([...n.why, 'rival'])], rival: r.rival, hint: r.hint, spill: true });
+      }
+    }
   }
   applyBorderline(cells, opts.borderline !== undefined ? opts.borderline : WORD.borderline);
   const bad = cells.findIndex(c => !c.ok);

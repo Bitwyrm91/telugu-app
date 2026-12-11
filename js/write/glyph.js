@@ -95,13 +95,15 @@ function mask(pl, text, G) {
 }
 
 const tCache = new Map();
-export async function getTarget(text, { carrier = null } = {}) {
-  const key = `${text}|${carrier || ''}`;
+// frame (S19): draw `text` where the font puts it inside `frame` (a conjunct's base letter at the size and
+// place it has in the conjunct), for the "part written alone" check
+export async function getTarget(text, { carrier = null, frame = null } = {}) {
+  const key = `${text}|${carrier || ''}|${frame || ''}`;
   if (tCache.has(key)) return tCache.get(key);
   const p = (async () => {
     await fontReady();
     const G = SHAPE.grid;
-    const pl = placement(text);
+    const pl = frame ? { ...placement(frame), text } : placement(text);
     const full = mask(pl, text, G);
     let cm = null;
     if (carrier) {

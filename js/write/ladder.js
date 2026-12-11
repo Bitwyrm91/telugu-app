@@ -1,7 +1,9 @@
 // write/ladder.js: the stage runner for one target (SPECS S17 "Stages", S18).
 //
 //   describe(id, lettersJson, strokesJson, words?) -> item | null
-//     item {id, text, carrier, display, rom, letter (audio), entry (stroke data or null), syllable, word?}
+//     item {id, text, carrier, display, rom, letter (audio), entry (stroke data or null), syllable, word?, cluster?}
+//     cluster (S19): {base, sub, ids} for a conjunct (type 'cluster'): Trace first, no Watch, graded with
+//     its look-alikes and the "base letter alone" check (write/targets.js)
 //     words: Map 'W:<item id>' -> {item, units} (write/word.js wordList) for word ids
 //   mountLadder(root, item, opts) -> {ready, destroy()}
 //     opts.from      first stage (default: the stored stage; syllables and words start at Copy)
@@ -28,6 +30,8 @@ import * as audio from '../audio.js';
 import * as store from '../store.js';
 import { gradeShape } from './shape.js';
 import { syllableRivals } from './rivals.js';
+import { checkTargets, clusterParts } from './targets.js';
+import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit } from './glyph.js';
 import { mountPad } from './pad.js';
 import { wordLayout, gradeWord, fitsWide, fitFor, ordinal, MAX_CELL_PX } from './word.js';
@@ -53,18 +57,19 @@ export function describe(id, L, S, W = null) {
   if (m) {
     const b = L && L.built && L.built[m[1]] && L.built[m[1]][m[2]];
     if (!b) return null;
-    return { id, text: b.te, carrier: null, display: b.te, rom: b.rom, letter: null, entry: null, syllable: true, parts: [m[1], m[2]] };
+    return { id, text: b.te, carrier: null, display: b.te, rom: b.rom, letter: null, entry: null, syllable: true, parts: [m[1], m[2]], letters };
   }
   const letter = letters.find(l => l.id === id);
   if (!letter) return null;
   const t = targetFor(letter, carrier);
   const entry = S && S.letters && strokeEntryOk(S.letters[id]) ? S.letters[id] : null;
-  return { id, text: t.text, carrier: t.carrier, display: t.display, rom: letter.rom || id, letter, entry,
-    syllable: false, sign: SIGN_TYPES.has(letter.type) };
+  const cluster = letter.type === 'cluster' ? clusterParts(letter.glyph, letters) : null;
+  return { id, text: t.text, carrier: t.carrier, display: t.display, rom: letter.rom || id, letter, entry: cluster ? null : entry,
+    syllable: false, sign: SIGN_TYPES.has(letter.type), cluster, letters };
 }
 
-/** The first stage an item can be at: words and syllables start at Copy. */
-export const firstStage = item => (item && (item.syllable || item.word) ? 3 : 0);
+/** The first stage an item can be at: words and syllables start at Copy, joined letters at Trace. */
+export const firstStage = item => (item && (item.syllable || item.word) ? 3 : item && item.cluster ? 1 : 0);
 
 function starSvg(on) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -79,13 +84,6 @@ export function starsNode(n) {
   return h('span', { class: 'wl-stars', role: 'img', 'aria-label': `${n} of 3 stars` }, [1, 2, 3].map(i => starSvg(i <= n)));
 }
 
-function reducedMotion() {
-  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
-}
-function buzz() {
-  if (reducedMotion()) return;
-  try { if (navigator.vibrate) navigator.vibrate(15); } catch { /* ignore */ }
-}
 export const hintsOn = () => { try { return (store.get('settings') || {}).writeHints !== false; } catch { return true; } };
 function setHints(on) {
   try { const s = store.get('settings') || {}; s.writeHints = !!on; store.set('settings', s); } catch { /* banner */ }
@@ -284,10 +282,10 @@ export function mountLadder(root, item, opts = {}) {
       copy: seq ? 'Copy the word, one syllable at a time.' : 'Copy the word in the box, one syllable in each space.',
       recall: `Write the word for “${item.en}”.${seq ? ' One syllable at a time.' : ''}`,
     }[key] : {
-      trace: 'Trace over the grey letter.',
+      trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : 'Trace over the grey letter.',
       fade: 'Write it again. The letter fades as you write.',
       copy: 'Copy the letter in the box.',
-      recall: `Write the letter you hear: ${item.rom}.`,
+      recall: `Write the ${item.cluster ? 'joined letter' : 'letter'} you hear: ${item.rom}.`,
     }[key];
     say(item.sign && !recall ? `${instr} The grey part is already there; add the sign.` : instr);
     if (key === 'copy') {
@@ -454,10 +452,17 @@ export function mountLadder(root, item, opts = {}) {
     const text = seq ? item.word.units[seq.j] : item.text;
     const t = await getTarget(text, { carrier: item.carrier });
     const rivals = [];
+    let parts = [];
     if (!seq) for (const r of opts.rivals || []) { try { rivals.push(await getTarget(r.text, { carrier: r.carrier })); } catch { /* skip */ } }
     // a word's akshara, one at a time: its look-alikes (first letter or a vowel sign swapped)
     if (seq) for (const x of syllableRivals(text, item.word.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
-    const r = gradeShape(t, pad.strokes(), key, { rivals });
+    // S19: a syllable item gets the same look-alikes; a joined letter its look-alikes and the base-alone check
+    if (!seq && (item.syllable || item.cluster)) {
+      const x = await checkTargets(item.cluster ? 'cluster' : 'syllable', text, { id: item.id, letters: item.letters || opts.letters || [] });
+      for (const r of x.rivals) if (!rivals.includes(r)) rivals.push(r);
+      parts = x.parts;
+    }
+    const r = gradeShape(t, pad.strokes(), key, { rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}) });
     // marks on the pad: the missing runs undo the grader's normalise, so they sit on the aligned model
     const off = r.map([0, 0]), s = r.s || 1;
     const inv = q => [(q[0] - off[0]) / s, (q[1] - off[1]) / s];
@@ -500,12 +505,13 @@ export function mountLadder(root, item, opts = {}) {
       return;
     }
     if (auto) return;   // an automatic check only ever passes; a fail needs the learner's Check
+    wsound.fail();
     fails += 1; setAttr();
     el.dataset.result = 'fail';
     pad.mark(res.padMarks || res);
     pad.compare(res.fits);
     if (key === 'recall' && fails === 1 && record) prog.record(item.id, 4, 'fail', { q: res.q, firstTry: true });
-    const tail = key === 'recall' ? 'The red part is what is missing. Write it again.' : 'Write over it or clear and try again.';
+    const tail = key === 'recall' ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
     if (item.word) {
       const i = layout ? res.bad : seq.j;
       const te = item.word.units[i];
@@ -555,14 +561,16 @@ export function mountLadder(root, item, opts = {}) {
 
   function showPass(res, text) {
     clearTimeout(timer);
-    buzz();
+    wsound.pass(res.stars || 1);   // S19: the success sound and buzz, behind settings.writeSounds
+    if (pad && pad.settle) pad.settle();
     el.dataset.result = 'pass';
     el.dataset.stars = String(res.stars || 1);
     const n = res.stars || 1;
     result.hidden = false;
+    // (replaceChildren would print a null as the text "null", so the optional reveal is spread in)
     result.replaceChildren(starsNode(n), h('p', { class: 'wl-praise', text }),
       // Recall hides the target until it is written; after the pass it is shown to compare
-      KEYS[stageI] === 'recall' ? h('p', { class: 'wl-reveal' }, item.word ? 'The word: ' : 'The letter: ', teNode(item.display, { class: 'te-md' })) : null);
+      ...(KEYS[stageI] === 'recall' ? [h('p', { class: 'wl-reveal' }, item.word ? 'The word: ' : 'The letter: ', teNode(item.display, { class: 'te-md' }))] : []));
     say(`${STAGE_NAMES[stageI]} passed.`, false, true);
     if (pad && pad.marked()) pad.unmark();
     if (seq) { seq.j = item.word.units.length; stripNode(true); }

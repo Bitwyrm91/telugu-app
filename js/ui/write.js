@@ -1,21 +1,23 @@
 // ui/write.js: the writing trainer screens (SPECS S17 "Screens", S18 "Words", "Daily use").
 //
-//   #/write           grid of met letters (stage dots, due mark), syllables once both parts are at Recall,
-//                     words from finished lessons (locked until their letters reach Copy), "Practise now",
-//                     "Free writing"
+//   #/write           S19 progress view (a stage bar per group, due today, the three weakest with "Practise
+//                     these"), grid of met letters (stage dots, due mark), syllables once both parts are at
+//                     Recall, joined letters (S19: locked until both letters reach Copy), words from finished
+//                     lessons (locked until their letters reach Copy), "Practise now", "Free writing"
 //   #/write/<id>      one item's ladder from its stored stage to Recall (W:<item id> for a word)
 //   #/write/practice  a practice run (the Home card opens it); #/write/free the scratchpad
 //   reviewTail(slot, ids, {onDone})   S18 "Writing in reviews": up to 2 Recall items, not scored
 // Test hooks: [data-write-screen], [data-write-cell][data-item][data-stage][data-due][data-locked],
 // [data-session] (data-at, data-total), [data-summary] with [data-sum-item][data-stars][data-moved],
-// [data-free] (the scratchpad), [data-review-tail].
+// [data-free] (the scratchpad), [data-review-tail], S19: [data-write-progress] with [data-group][data-n] and
+// [data-seg][data-count], [data-weak] with [data-weak-item], [data-clusters].
 
 import * as store from '../store.js';
 import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
 import { teNode } from './te.js';
 import { describe, mountLadder, STAGE_NAMES, firstStage, starsNode } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
-import { loadPool, writeItems as poolItems, SESSION } from '../write/pool.js';
+import { loadPool, writeItems as poolItems, SESSION, groupStats, weakest, writeCounts } from '../write/pool.js';
 import { mountPad, letterLayout } from '../write/pad.js';
 import { wordLayout } from '../write/word.js';
 import { fontReady } from '../write/glyph.js';
@@ -37,7 +39,7 @@ export function writeStyles() {
 }
 
 function rivalsFor(item, L) {
-  if (!item || item.syllable || item.word) return [];
+  if (!item || item.syllable || item.word || item.cluster) return [];   // those get theirs in the ladder (write/targets.js)
   return rivalIds(item.id, L.letters || []).map(id => describe(id, L, null)).filter(Boolean);
 }
 
@@ -110,12 +112,12 @@ export async function render(el, route) {
   // ---- grid ----
   function grid() {
     stop();
-    const { letters, syllables, words } = P;
+    const { letters, syllables, words, clusters } = P;
     const now = Date.now();
     const items = prog.allItems();
     const dueN = P.ids.filter(id => prog.isDue(prog.getItem(id), now)).length;
     const head = h('h1', { class: 'screen-title', text: 'Writing', tabindex: '-1' });
-    const freeBtn = h('a', { class: 'btn btn-secondary ww-free', href: '#/write/free', text: 'Free writing' });
+    const freeBtn = h('a', { class: 'btn btn-secondary ww-free-btn', href: '#/write/free', text: 'Free writing' });
     if (!letters.length) {
       page.replaceChildren(head, h('div', { class: 'state-empty' },
         h('p', { text: 'Meet a letter in a lesson first. Then you can practise writing it here.' }),
@@ -124,9 +126,14 @@ export async function render(el, route) {
     }
     const go = h('button', { type: 'button', class: 'btn btn-main ww-go', text: 'Practise now' });
     go.addEventListener('click', () => session(prog.pickSession(P.ids, SESSION, Date.now())));
-    const intro = h('p', { class: 'ww-intro', text: dueN
-      ? `${dueN} to practise now. Each letter climbs five steps: watch, trace, fade, copy, then write it from memory.`
-      : 'Nothing is due. Practise any letter, or come back later.' });
+    // review r3 #4: the same due / new split as the Home card, short; never one big backlog number
+    const cnt = writeCounts(P.ids, now);
+    const runLen = Math.min(SESSION, cnt.due + cnt.fresh);
+    const runTxt = `a run is ${runLen} ${runLen === 1 ? 'item' : 'items'}`;
+    const intro = h('p', { class: 'ww-intro', 'data-write-due': String(cnt.due), 'data-write-new': String(cnt.fresh), text: cnt.due
+      ? `${cnt.due} due today${cnt.fresh ? ` · ${cnt.fresh} new` : ''} · ${runTxt}`
+      : cnt.fresh ? `${cnt.fresh} new · ${runTxt}`
+        : (dueN ? `${runTxt}` : 'Nothing is due. Practise any letter, or come back later.') });
     const cell = (id, locked = null) => {
       const it = desc(id);
       if (!it) return null;
@@ -143,21 +150,75 @@ export async function render(el, route) {
       if (locked) return h('div', { ...attrs, role: 'img', 'data-locked': '' }, ...kids);
       return h('a', { ...attrs, href: '#/write/' + encodeURIComponent(id) }, ...kids);
     };
-    const blocks = [h('section', { class: 'ww-group' }, h('h2', { class: 'ww-h2', text: 'Letters you have met' }),
+    const blocks = [progressView(), h('section', { class: 'ww-group' }, h('h2', { class: 'ww-h2', text: 'Letters you have met' }),
       h('div', { class: 'ww-grid' }, letters.map(id => cell(id)).filter(Boolean)))];
     if (syllables.length) {
       blocks.push(h('section', { class: 'ww-group' }, h('h2', { class: 'ww-h2', text: 'Syllables' }),
         h('p', { class: 'ww-note', text: 'A consonant with a vowel sign, once you can write both from memory.' }),
         h('div', { class: 'ww-grid' }, syllables.map(id => cell(id)).filter(Boolean))));
     }
+    const rom = id => { const l = L.letters.find(x => x.id === id); return l ? l.rom || id : id; };
+    if (clusters.length) {
+      blocks.push(h('section', { class: 'ww-group', 'data-clusters': '' }, h('h2', { class: 'ww-h2', text: 'Joined letters' }),
+        h('p', { class: 'ww-note', text: 'Two consonants written as one, the second below or beside the first. One opens when you can copy both of its letters.' }),
+        h('div', { class: 'ww-grid' }, clusters.map(c => cell(c.id, c.unlocked ? null
+          : `you can copy ${(c.need.length ? c.need : c.ids.filter(Boolean)).map(rom).join(' and ')}`)).filter(Boolean))));
+    }
     if (words.length) {
-      const rom = id => { const l = L.letters.find(x => x.id === id); return l ? l.rom || id : id; };
       blocks.push(h('section', { class: 'ww-group', 'data-words': '' }, h('h2', { class: 'ww-h2', text: 'Words' }),
         h('p', { class: 'ww-note', text: 'Words from your lessons. Copy them, then write them from their meaning. A word opens when you can copy each of its letters.' }),
         h('div', { class: 'ww-grid ww-grid-words' }, words.map(w => cell(w.id, w.unlocked ? null
           : `you can copy ${w.needs.filter(n => prog.getItem(n).stage < 3).map(rom).join(', ')}`)).filter(Boolean))));
     }
     page.replaceChildren(head, intro, h('div', { class: 'ww-actions' }, go, freeBtn), ...blocks);
+  }
+
+  // ---- S19: the progress view ----
+  function progressView() {
+    const now = Date.now();
+    const groups = [
+      ['Letters', P.letters],
+      ['Syllables', P.syllables],
+      ['Joined letters', P.clusters.filter(c => c.unlocked).map(c => c.id), P.clusters.length],
+      ['Words', P.words.filter(w => w.unlocked).map(w => w.id), P.words.length],
+    ].filter(([, ids, all]) => ids.length || all);
+    const NAMES = ['New', ...STAGE_NAMES];
+    const used = new Set();
+    const rows = groups.map(([name, ids, all]) => {
+      const st = groupStats(ids);
+      st.by.forEach((n, i) => { if (n) used.add(i); });
+      const segs = st.by.map((n, i) => (n ? h('span', { class: `wp-s${i}`, 'data-seg': NAMES[i], 'data-count': String(n), style: `flex: ${n} 1 0` }) : null)).filter(Boolean);
+      const words = st.by.map((n, i) => (n ? `${n} ${NAMES[i] === 'New' ? 'new' : `at ${NAMES[i]}`}` : null)).filter(Boolean).join(', ');
+      const count = all && all !== ids.length ? `${ids.length} of ${all} open` : `${ids.length}`;
+      // review r3 #6: a group with nothing past New says so in words, inside its bar (not a bare strip)
+      const idle = !st.by.slice(1).some(Boolean);
+      const label = `${name}: ${idle ? `not started yet${ids.length ? `, ${ids.length} new` : ''}${all && all !== ids.length ? `, ${ids.length} of ${all} open` : ''}` : words}`;
+      return h('li', { class: 'wp-group', 'data-group': name, 'data-n': String(ids.length), ...(idle ? { 'data-idle': '' } : {}) },
+        h('span', { class: 'wp-name' }, name, ' ', h('span', { class: 'wp-count', text: count })),
+        h('span', { class: 'wp-seg', role: 'img', 'aria-label': label }, ...segs,
+          ...(idle ? [h('span', { class: 'wp-idle', 'aria-hidden': 'true', text: 'Not started yet' })] : [])));
+    });
+    const legend = h('ul', { class: 'wp-legend', 'aria-hidden': 'true' },
+      [...used].sort().map(i => h('li', {}, h('span', { class: `wp-key wp-s${i}` }), NAMES[i])));
+    const { due, fresh } = writeCounts(P.ids, now);
+    const dueLine = h('p', { class: 'wp-due', 'data-due-today': String(due) }, due
+      ? [h('strong', { text: `${due} due today` }), ` to write from memory${fresh ? `, and ${fresh} still being learnt` : ''}.`]
+      : [fresh ? `Nothing due from memory today. ${fresh} still being learnt.` : 'Nothing due today.']);
+    const weak = weakest(P.ids, 3);
+    const weakBox = weak.length ? h('div', { class: 'wp-weak', 'data-weak': '' },
+      h('p', { class: 'wp-weak-text', text: 'Hardest for you:' }),
+      h('ul', { class: 'wp-weak-list', 'aria-label': 'Hardest items' }, weak.map(id => {
+        const it = desc(id);
+        return h('li', { 'data-weak-item': id, 'aria-label': it ? nameOf(it) : id }, it ? teNode(it.display, {}) : id);
+      })),
+      (() => {
+        const b = h('button', { type: 'button', class: 'btn btn-secondary wp-practise', text: 'Practise these' });
+        b.addEventListener('click', () => session(weak));
+        return b;
+      })()) : null;
+    return h('section', { class: 'wp', 'data-write-progress': '', 'aria-labelledby': 'wp-h' },
+      h('h2', { class: 'wp-h', id: 'wp-h', text: 'Your writing' }),
+      h('ul', { class: 'wp-groups' }, rows), legend, dueLine, weakBox);
   }
 
   // ---- a practice run ----

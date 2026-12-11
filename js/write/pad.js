@@ -8,7 +8,7 @@
 //                 default: one letter in a 1000 x 1000 box at placement(text)
 //   pad.strokes() -> [[x, y], ...][] in box units · pad.timed() -> [{pts, t}] (t: ms from the stroke's start)
 //   pad.undo() · pad.clear() · pad.inkLength() · pad.count()
-//   pad.mark(res) draws a failed grade: the model, missing parts in the "wrong" colour, extra ink circled,
+//   pad.mark(res) draws a failed grade: the model, missing parts as a soft "wrong"-tinted band with a dotted line, extra ink circled,
 //     res.cell (a word's cell index) tinted; pad.unmark()
 //   pad.compare(fits | null) draws the model over the ink, aligned as the grader aligned it
 //     fits: [{text, size, x, base, s, ox, oy}]: the text at its own placement, then p -> [ox + s x, oy + s y]
@@ -19,14 +19,21 @@
 // Drawing: the guides, model and marks live on an offscreen layer that is rebuilt only when they change;
 // committed ink is kept on a second offscreen layer; a pointer move appends only the new segments of the
 // live stroke to that layer, and the screen is one copy of it plus the predicted tail.
-// Pointers: the first pointer to move owns the stroke; a second moving pointer cancels it; once a pen has
-// been seen, touch pointers are ignored (palm). A pen that hovers (no buttons down) never draws.
+// Pointers (S19): the first pointer down owns the stroke; a second pointer that comes down while a stroke is
+// being written is ignored (a resting finger, a second hand); once a pen has been seen, touch pointers are
+// ignored (palm), and so is any touch with a large contact (PALM_PX). A pen that hovers (no buttons down)
+// never draws. Pointer capture keeps the stroke when the finger leaves the box: points outside are skipped
+// and the stroke goes on where it comes back in. While a stroke is down the page gets the class
+// is-writing (no selection, no pull-to-refresh: write.css).
+// pad.settle() (S19): after a pass the ink turns the accent colour (a short pulse unless reduced motion).
 
 import { BOX } from './shape.js';
 import { placement, FAMILY } from './glyph.js';
+import * as wsound from './sounds.js';
 
 export const BASE_W = 44;
-const OWN_MOVE = 6;      // box units before a pointer owns the stroke
+const PALM_PX = 60;      // a touch contact wider or taller than this (CSS px) is a palm, not a finger
+const OUT = 30;          // box units past the edge before a point counts as outside
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fontStr = size => `${size}px "${FAMILY}"`;
@@ -89,7 +96,7 @@ export function mountPad(root, opts = {}) {
   let marks = null;        // {res}
   let fits = null;         // compare overlay
   let hint = null;         // start ring [x, y]
-  let penSeen = false;
+  let penSeen = false, settled = false;
   let bgDirty = true, inkDirty = true, raf = 0, alive = true, replaying = null;
   let k = 1, dpr = 1, cssW = 0;
   let C = null;
@@ -98,7 +105,7 @@ export function mountPad(root, opts = {}) {
     C = {
       ink: cssVar(el, '--ink', '#1F1A17'), line: cssVar(el, '--line', '#DDD2C1'), border: cssVar(el, '--border', '#8C7F70'),
       wrong: cssVar(el, '--wrong', '#A8231C'), wrongBg: cssVar(el, '--wrong-bg', 'rgba(168,35,28,0.08)'),
-      primary: cssVar(el, '--primary', '#0B6B63'), carrier: cssVar(el, '--ink-2', '#574C44'),
+      primary: cssVar(el, '--primary', '#0B6B63'), carrier: cssVar(el, '--ink-2', '#574C44'), accent: cssVar(el, '--accent', '#E9A100'),
     };
   }
 
@@ -158,14 +165,19 @@ export function mountPad(root, opts = {}) {
     const showModel = marks ? Math.max(modelAlpha, 0.3) : modelAlpha;
     if (showModel > 0 && !fits) drawModel(c, showModel, C.ink);
     if (marks && marks.res) {
-      c.save();
-      c.strokeStyle = C.wrong; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 26 * k;
-      for (const run of marks.res.missing || []) {
+      // review r3 #2: a missing part must never look like written ink. It is a soft wide band in the
+      // "wrong" tint with a dotted line along the model's path: a zone to fill, not a stroke.
+      const path = run => {
         c.beginPath();
         run.forEach((p, i) => (i ? c.lineTo(p[0] * k, p[1] * k) : c.moveTo(p[0] * k, p[1] * k)));
         if (run.length === 1) c.lineTo(run[0][0] * k + 0.1, run[0][1] * k);
-        c.stroke();
-      }
+      };
+      c.save();
+      c.strokeStyle = C.wrong; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.globalAlpha = 0.14; c.lineWidth = 96 * k;
+      for (const run of marks.res.missing || []) { path(run); c.stroke(); }
+      c.globalAlpha = 1; c.lineWidth = 9 * k; c.setLineDash([0.1, 22 * k]);
+      for (const run of marks.res.missing || []) { path(run); c.stroke(); }
       c.restore();
     }
     if (hint && !marks) {
@@ -205,7 +217,7 @@ export function mountPad(root, opts = {}) {
   function paintInk() {
     inkx.clearRect(0, 0, ink.width, ink.height);
     inkx.drawImage(bg, 0, 0);
-    inkStyle(inkx, marks || fits ? C.carrier : C.ink);
+    inkStyle(inkx, marks || fits ? C.carrier : settled ? C.accent : C.ink);
     for (const s of strokes) inkPieces(inkx, k, s.pts, s.w);
     overlays(inkx);
     if (live && live.owned) live.drawn = 0;
@@ -243,12 +255,16 @@ export function mountPad(root, opts = {}) {
     }
   }
 
-  const toBox = e => {
+  const rawBox = e => {
     const r = cv.getBoundingClientRect();
-    return [clamp(((e.clientX - r.left) / r.width) * W, 0, W), clamp(((e.clientY - r.top) / r.height) * H, 0, H)];
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
   };
+  const toBox = e => { const q = rawBox(e); return [clamp(q[0], 0, W), clamp(q[1], 0, H)]; };
+  const outside = q => q[0] < -OUT || q[1] < -OUT || q[0] > W + OUT || q[1] > H + OUT;
+  // width: the reported pressure when there is one (pens, some touch screens); otherwise constant but for a
+  // slight thinning at speed. Display only: the grader sees the points.
   function widthFor(e, p, q, dt) {
-    if (e.pointerType === 'pen' && e.pressure > 0 && e.pressure !== 0.5) return BASE_W * clamp(0.55 + 0.7 * e.pressure, 0.6, 1.15);
+    if (e.pointerType !== 'mouse' && e.pressure > 0 && e.pressure !== 0.5 && e.pressure !== 1) return BASE_W * clamp(0.55 + 0.7 * e.pressure, 0.6, 1.15);
     const v = q ? dist(p, q) / Math.max(1, dt) : 0;   // units per ms
     return BASE_W * clamp(1.15 - 0.22 * v, 0.6, 1.15);
   }
@@ -261,9 +277,14 @@ export function mountPad(root, opts = {}) {
     if (e.button !== undefined && e.button > 0) return;
     if (e.pointerType === 'pen') penSeen = true;
     if (penSeen && e.pointerType === 'touch') return;   // palm on the screen while a pen writes
+    if (e.pointerType === 'touch' && (e.width > PALM_PX || e.height > PALM_PX)) return;   // a large contact: palm
+    if (live) return;   // a second touch while a stroke is down: ignored, the stroke goes on
     e.preventDefault();
+    wsound.unlock();
+    if (settled) { settled = false; el.removeAttribute('data-settled'); inkDirty = true; }
+    document.documentElement.classList.add('is-writing');
     try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    if (!ptrs.size) cancelled = false;
+    cancelled = false;
     const p = toBox(e);
     ptrs.set(e.pointerId, { id: e.pointerId, pts: [p], w: [widthFor(e, p, null, 0)], t: [0], t0: e.timeStamp, tl: e.timeStamp,
       moved: 0, owned: false, drawn: 0 });
@@ -277,7 +298,10 @@ export function mountPad(root, opts = {}) {
     e.preventDefault();
     const evs = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
     for (const ev of (evs.length ? evs : [e])) {
-      const q = toBox(ev);
+      const raw = rawBox(ev);
+      if (outside(raw)) { p.out = true; continue; }   // off the box: skipped; the stroke goes on when it is back
+      const q = [clamp(raw[0], 0, W), clamp(raw[1], 0, H)];
+      p.out = false;
       const last = p.pts[p.pts.length - 1];
       const d = dist(last, q);
       if (d < 1.5) continue;
@@ -288,19 +312,16 @@ export function mountPad(root, opts = {}) {
       p.pts.push(q);
       p.t.push(Math.max(0, ev.timeStamp - p.t0));
     }
-    if (live && live.id !== e.pointerId && p.moved > OWN_MOVE * 3) {
-      // a second pointer moving: a pinch or a palm, not a stroke
-      cancelled = true; live = null; tail = []; inkDirty = true;
-    }
     if (cancelled) { schedule(); return; }
     const pr = typeof e.getPredictedEvents === 'function' ? e.getPredictedEvents() : [];
-    tail = live && live.id === e.pointerId ? pr.slice(0, 3).map(toBox) : [];
+    tail = live && live.id === e.pointerId && !p.out ? pr.slice(0, 3).map(toBox) : [];
     schedule();
   }
   function onUp(e) {
     const p = ptrs.get(e.pointerId);
     if (!p) return;
     ptrs.delete(e.pointerId);
+    if (!ptrs.size) document.documentElement.classList.remove('is-writing');
     if (!live || live.id !== e.pointerId) return;
     const d = live;
     live = null; tail = [];
@@ -321,6 +342,7 @@ export function mountPad(root, opts = {}) {
   cv.addEventListener('touchstart', noTouch, { passive: false });
 
   const redrawAll = () => { bgDirty = true; schedule(); };
+  const unsettle = () => { if (settled) { settled = false; el.removeAttribute('data-settled'); } };
   const setFits = f => { fits = f && f.length ? f : null; el.toggleAttribute('data-compare', !!fits); };
 
   // ---- replay: the learner's own strokes, at their speed, over the model's demo when given ----
@@ -385,8 +407,14 @@ export function mountPad(root, opts = {}) {
     timed: () => strokes.map(s => ({ pts: s.pts.map(p => [p[0], p[1]]), t: (s.t || []).slice() })),
     inkLength: () => strokes.reduce((a, s) => a + s.pts.reduce((b, p, i) => b + (i ? dist(s.pts[i - 1], p) : 0), 0), 0),
     count: () => strokes.length,
-    undo() { strokes.pop(); marks = null; setFits(null); redrawAll(); },
-    clear() { strokes = []; marks = null; setFits(null); redrawAll(); },
+    undo() { strokes.pop(); marks = null; unsettle(); setFits(null); redrawAll(); },
+    clear() { strokes = []; marks = null; unsettle(); setFits(null); redrawAll(); },
+    settle() {
+      settled = true; marks = null; setFits(null);
+      el.setAttribute('data-settled', reducedMotion() ? 'still' : 'pulse');
+      redrawAll();
+    },
+    settled: () => settled,
     setModel(a) { if (a !== modelAlpha) { modelAlpha = a; redrawAll(); } },
     setHint(p) { const same = JSON.stringify(p || null) === JSON.stringify(hint); if (!same) { hint = p || null; el.toggleAttribute('data-hint', !!hint); redrawAll(); } },
     mark(res) { marks = { res }; redrawAll(); },
@@ -399,6 +427,7 @@ export function mountPad(root, opts = {}) {
     redraw() { C = null; redrawAll(); },
     destroy() {
       alive = false; cancelAnimationFrame(raf); replaying = null;
+      if (live || ptrs.size) document.documentElement.classList.remove('is-writing');
       if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       if (mq && mq.removeEventListener) mq.removeEventListener('change', onScheme);
     },

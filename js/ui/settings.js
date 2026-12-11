@@ -57,13 +57,14 @@ const SWITCHES = {
   speak: ['Speaking exercises', 'Lessons ask you to say words aloud and listen back.'],
   leftHanded: ['Left-handed', 'In writing practice the buttons sit on the left, away from your writing hand.'],
   writeInReviews: ['Writing in reviews', 'After a "Practise again" review, write up to two letters from memory (single letters only, not words). Not scored.'],
+  writeSounds: ['Writing sounds', 'A short sound and a buzz when a letter is right, a soft tone when it is not. The game has its own sound switch.'],
 };
 
 const GROUPS = [
   ['Reading', ['reads', 'rom']],
   ['Listening', ['voice', 'slow']],
   ['Answering', ['typing', 'strict', 'speak']],
-  ['Writing', ['leftHanded', 'writeInReviews']],
+  ['Writing', ['leftHanded', 'writeInReviews', 'writeSounds']],
   ['Goal', ['goal']],
 ];
 
@@ -112,12 +113,15 @@ function choiceGroup(key, value) {
   return fs;
 }
 
+const DEFAULT_ON = new Set(['writeSounds']);
+
 function switchRow(key, value) {
   const [label, help] = SWITCHES[key];
   const id = `set-${key}-${++uid}`;
   const input = h('input', { type: 'checkbox', role: 'switch', id, class: 'set-switch-input',
     'aria-describedby': `${id}-help` });
-  input.checked = !!value;
+  value = DEFAULT_ON.has(key) ? value !== false : !!value;   // a switch that is on until turned off is not stored until then
+  input.checked = value;
   const state = h('span', { class: 'set-switch-state', 'aria-hidden': 'true', text: value ? 'On' : 'Off' });
   input.addEventListener('change', () => {
     save(key, input.checked);

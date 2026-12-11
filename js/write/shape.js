@@ -29,6 +29,13 @@ export const SHAPE = {
   // shorter than diffMin units are not judged; diffPad: how far from the other glyph's centre-line a cell
   // must be; a cell is written when the ink passes within diffNear x its distance to the other glyph
   diff: true, diffPad: 40, diffMin: 4, diffNear: 0.5, diffOwn: 0.35, diffOther: 0.65,
+  partOwn: 0.5,              // S19: a conjunct's joined letter: at least half of its own cells written
+  subFit: null,              // review r3: [max shift, min scale, max scale] of a conjunct's joined-letter refit (null: off)
+  diffK: null,               // review r3: a look-alike region verdict also needs the look-alike's cost under diffK x the target's (null: off)
+  partK: 0.8,                // review r3: ...or the base letter alone fits the ink at under partK x the conjunct's cost (null: off)
+  rivalQ: 1,                 // S19: a look-alike that also passes, scoring at least this much above the target, wins (null: off)
+  rivalQOwn: null,           // S19: only look-alikes whose own-only centre-line is under this many units (null: any)
+
   weights: [0.35, 0.35, 0.3],
   stars: [85, 70],
   stages: {   // tolR: centre-line reached; tolP: ink near the glyph; tolM: tighter, for naming missing parts
@@ -315,7 +322,7 @@ export function diffRegions(t, r, S = SHAPE) {
   t.skel.forEach((i, k) => {
     const p = t.skelPts[k];
     const d = look(r, r.dtK, [p[0] - best.dx * cell, p[1] - best.dy * cell]);
-    if (d > S.diffPad) own.push({ p, d });
+    if (d > S.diffPad) own.push({ p, d, k });
   });
   for (const p of r.skelPts) {
     const q = [p[0] + best.dx * cell, p[1] + best.dy * cell];
@@ -363,8 +370,44 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     if (rc < bcost * S.rivalK - S.rivalD && (!rival || rc < rival.cost)) rival = { t: r, cost: rc };
   }
   const best = measure(bc);
-  const { c, R, P } = best;
+  const { c, P } = best;
+  let { R } = best;
   const tolM = st.tolM ?? st.tolR;   // missing parts: a tighter tolerance than recall
+  // review r3 #3: a conjunct's joined letter is graded as its own region: its centre-line cells (the cells
+  // the base letter alone lacks) get a local refit (shift and scale about their centre, on top of the
+  // shared fit), so a slightly moved or smaller joined letter is not "missing"; the base keeps the shared fit
+  let sub = null;
+  if (S.subFit && (over.parts || []).length) {
+    const r0 = over.parts[0];
+    const d0 = r0 && r0.skel.length ? diffRegions(t, r0, S) : null;
+    if (d0 && d0.own.length * t.cell >= S.diffMin * 10) {
+      const I = inv(c), cs = centroid(d0.own.map(o => o.p));
+      const at = (o, f) => [cs[0] + (o.p[0] - cs[0]) * f.k + f.d[0], cs[1] + (o.p[1] - cs[1]) * f.k + f.d[1]];
+      const cost = f => d0.own.reduce((a, o) => a + Math.min(CAP, look(t, dtI, I(at(o, f))) * c.s), 0) / d0.own.length;
+      let bf = { k: 1, d: [0, 0] }, bfc = cost(bf);
+      const [D, K0, K1] = S.subFit;
+      for (const [step, kk] of [[D / 3, 1.08], [D / 6, 1.04], [D / 12, 1.02]]) {
+        let moved = true;
+        while (moved) {
+          moved = false;
+          for (const [dx, dy, k2] of [[step, 0, 1], [-step, 0, 1], [0, step, 1], [0, -step, 1], [0, 0, kk], [0, 0, 1 / kk]]) {
+            const f = { k: Math.max(K0, Math.min(K1, bf.k * k2)), d: [bf.d[0] + dx, bf.d[1] + dy] };
+            if (Math.hypot(f.d[0], f.d[1]) > D) continue;
+            const fc = cost(f);
+            if (fc < bfc - 1e-6) { bf = f; bfc = fc; moved = true; }
+          }
+        }
+      }
+      for (const o of d0.own) best.dq[o.k] = Math.min(best.dq[o.k], look(t, dtI, I(at(o, bf))) * c.s);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const o of d0.own) { x0 = Math.min(x0, o.p[0]); y0 = Math.min(y0, o.p[1]); x1 = Math.max(x1, o.p[0]); y1 = Math.max(y1, o.p[1]); }
+      const pad = S.diffPad;
+      // a target-space point in the joined letter's area maps through its refit
+      const local = q => (q[0] >= x0 - pad && q[0] <= x1 + pad && q[1] >= y0 - pad && q[1] <= y1 + pad ? at({ p: q }, bf) : q);
+      sub = { fit: bf, cells: d0.own.length, local };
+    }
+  }
+  if (sub) R = best.dq.filter(d => d <= st.tolR).length / best.dq.length;
   const hit = best.dq.map(d => d <= tolM);
   const F = fwd(c);
   // look-alikes, by the regions where the two glyphs differ
@@ -374,10 +417,31 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
       if (!r || !r.skel.length || r === t) continue;
       const d = diffRegions(t, r, S);
       // a cell counts as written when the ink passes nearer to it than half its distance to the other glyph
-      const near = o => look(t, dtI, I(o.p)) * c.s < o.d * S.diffNear;
+      const near = o => look(t, dtI, I(sub ? sub.local(o.p) : o.p)) * c.s < o.d * S.diffNear;
       const ownBad = d.own.length * t.cell >= S.diffMin && d.own.filter(near).length / d.own.length < S.diffOwn;
       const otherBad = d.other.length * t.cell >= S.diffMin && d.other.filter(near).length / d.other.length > S.diffOther;
+      // review r3 #3 (diffK, joined letters): a region verdict counts only when the look-alike also fits the
+      // ink about as well as the target (its cost under diffK x the target's)
+      if ((ownBad || otherBad) && S.diffK != null && align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost > bcost * S.diffK) continue;
       if (ownBad || otherBad) { rival = { t: r, cost: null, own: ownBad, other: otherBad }; break; }
+    }
+  }
+  // S19: a part of the target written alone (a conjunct's base letter without the joined letter): the
+  // cells only the target has (diffRegions own) are mostly unwritten, or the part fits the ink better
+  let part = null;
+  for (const r of over.parts || []) {
+    if (!r || !r.skel.length || r === t) continue;
+    const d = diffRegions(t, r, S);
+    if (d.own.length * t.cell < S.diffMin * 10) continue;
+    const I = inv(c);
+    const near = o => look(t, dtI, I(o.p)) * c.s < Math.max(o.d * S.diffNear, st.tolR);
+    const share = d.own.filter(near).length / d.own.length;
+    // review r3 #3: or the part alone fits the ink clearly better than the whole conjunct (a base letter
+    // written alone is stretched over the whole conjunct when normalised, so its share can look written)
+    const pc = S.partK != null ? align(r, pts, dtI, norm, S).cost : Infinity;
+    if (share < S.partOwn || pc < bcost * S.partK) {
+      part = { t: r, share, region: regionName(centroid(d.own.map(o => o.p)), t.bbox) };
+      break;
     }
   }
 
@@ -431,12 +495,28 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   if (L > S.lenMax) why.push('long');
   if (missLen > S.missMax) why.push('missing');
   if (extraLen > S.extraMax) why.push('extra');
+
+  // S19 rival margin: a look-alike that passes on the same ink with a score at least rivalQ above the
+  // target's own: the ink reads as that look-alike (null: off)
+  // (only when the ink otherwise passes: a failed letter needs no look-alike name, and this keeps grading fast)
+  if (!rival && S.rivalQ != null && !why.length && !part) {
+    for (const r of over.rivals || []) {
+      if (!r || !r.skel.length || r === t) continue;
+      // only a look-alike that is the target plus a mark (its own-only centre-line under rivalQOwn units)
+      if (S.rivalQOwn != null && diffRegions(t, r, S).own.length * t.cell > S.rivalQOwn) continue;
+      const g = gradeShape(r, strokes, stage, { ...over, rivals: [], parts: [], rivalQ: null });
+      if (g.ok && g.q - q >= S.rivalQ) { rival = { t: r, cost: null, q: g.q }; break; }
+    }
+  }
+
   if (rival) why.push('rival');
+  if (part) why.push('part');
   const ok = !why.length;
 
   let hint = null, region = null;
   if (!ok) {
-    if (why.length === 1 && rival) hint = `That looks like ${rival.t.text}. Look at the model again.`;
+    if (part) { region = part.region; hint = `The lower part is missing: the joined letter goes at the ${region}.`; }
+    else if (why.length === 1 && rival) hint = `That looks like ${rival.t.text}. Look at the model again.`;
     else if (why.includes('long') && !why.includes('recall')) hint = 'Too much ink: write each line once.';
     else if ((why.includes('recall') || why.includes('missing') || why.includes('short')) && missing.length) {
       region = regionName(centroid(missing[0]), t.bbox);
@@ -448,7 +528,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   }
   const stars = ok ? (q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
-    ok, q, stars, R, P, L, C, s: c.s, why, hint, region, rival: rival ? rival.t.text : null,
+    ok, q, stars, R, P, L, C, s: c.s, why, hint, region, rival: rival ? rival.t.text : null, part: !!part,
     missing: missing.filter(m => m.length * t.cell >= 30),
     extra: extra.filter(e => (e.length - 1) * S.sample >= 30),
     map: F,
