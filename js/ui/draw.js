@@ -25,6 +25,7 @@
 
 import * as content from '../content.js';
 import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
+import { isChecked } from '../write/review.js';
 import { teNode } from './te.js';
 import { strokeEntryOk } from '../exgen.js';
 
@@ -226,8 +227,12 @@ export function entryWidth(entry) {
   const w = entry && Number(entry.width);
   return Number.isFinite(w) && w >= 20 && w <= 200 ? Math.round(w) : DEFAULT_WIDTH;
 }
-export function confidenceKind(entry) {
-  return entry && entry.confidence === 'partner' ? 'native' : 'low';
+/** 'native' (partner-confirmed data), 'reviewed' (S21: the data says reviewed, or a native writer said "Looks
+ *  right" on this device's review page, when the letter id is given) or 'low'. */
+export function confidenceKind(entry, id = null) {
+  if (entry && entry.confidence === 'partner') return 'native';
+  if (entry && (entry.confidence === 'reviewed' || (id && isChecked(id)))) return 'reviewed';
+  return 'low';
 }
 
 const STAGES = ['watch', 'trace', 'free'];
@@ -365,7 +370,7 @@ function build(root, letterId, entry, letter, opts) {
   const box = h('div', { class: 'draw-box' }, svg);
   const actions = h('div', { class: 'draw-actions' });
   // R3/R5: one compact block; "partner" -> the app's partner-checked label, anything else Unverified
-  const kind = confidenceKind(entry);
+  const kind = confidenceKind(entry, letterId);
   const conf = h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind),
     kind === 'low' ? h('span', { class: 'draw-conf-text', text: 'Stroke order not yet confirmed by a native writer.' }) : null);
   panel.append(h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live);
@@ -734,4 +739,87 @@ function build(root, letterId, entry, letter, opts) {
     for (const t of timers) clearTimeout(t);
     timers.clear();
   };
+}
+
+// ---- S21: the stroke review page's two pictures (ui/write-review.js) --------------------------------------
+
+/** The still picture: outline, every stroke inked, chevrons and an arrowhead for direction, a start dot and a
+ *  number badge per stroke. -> <svg> */
+export function strokeFigure(entry, { label = 'Stroke order' } = {}) {
+  const strokes = entry.strokes.map(l => l.map(p => [+p[0], +p[1]]));
+  const ghost = Array.isArray(entry.ghost) ? entry.ghost.map(l => l.map(p => [+p[0], +p[1]])) : [];
+  const W = entryWidth(entry);
+  const svg = s('svg', { class: 'draw-svg rv-still-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
+  svg.style.setProperty('--draw-w', `${W}px`);
+  svg.append(s('path', { class: 'draw-outline', d: entry.outline || '', 'fill-rule': 'nonzero' }));
+  for (const g of ghost) svg.append(inked(g, 'draw-ghost-stroke'));
+  for (const pts of strokes) {
+    const g = inked(pts, 'draw-done-stroke');
+    g.append(chevrons(pts, W), arrowHead(arrowPath(pts)));
+    svg.append(g);
+  }
+  const badges = placeBadges(strokes, glyphTest({ ...entry, strokes, ghost }, W));
+  strokes.forEach((pts, k) => svg.append(startDot(pts[0]), badge(badges[k], pts[0], k + 1)));
+  return svg;
+}
+
+/** The moving picture: the strokes written one after another at the pen speed (reduced motion: one whole
+ *  stroke per step). -> {svg, play() -> Promise<bool>, stop()} */
+export function strokePlayer(entry, { label = 'Stroke order, animated' } = {}) {
+  const strokes = entry.strokes.map(l => l.map(p => [+p[0], +p[1]]));
+  const ghost = Array.isArray(entry.ghost) ? entry.ghost.map(l => l.map(p => [+p[0], +p[1]])) : [];
+  const W = entryWidth(entry);
+  const svg = s('svg', { class: 'draw-svg rv-play-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
+  svg.style.setProperty('--draw-w', `${W}px`);
+  const gDone = s('g', { class: 'draw-done' });
+  svg.append(s('path', { class: 'draw-outline', d: entry.outline || '', 'fill-rule': 'nonzero' }));
+  for (const g of ghost) svg.append(inked(g, 'draw-ghost-stroke'));
+  svg.append(gDone);
+  let run = 0, raf = 0;
+  const frame = () => new Promise(r => { raf = requestAnimationFrame(r); });
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const lengths = strokes.map(p => pathLength(p));
+  function upTo(pts, d) {
+    const out = [pts[0]];
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const L = dist(pts[i - 1], pts[i]);
+      if (acc + L >= d) { const t = L ? (d - acc) / L : 0; out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]); return out; }
+      acc += L; out.push(pts[i]);
+    }
+    return out;
+  }
+  async function play() {
+    const me = ++run;
+    gDone.replaceChildren();
+    svg.dataset.playing = 'on';
+    const reduce = reducedMotion();
+    for (let k = 0; k < strokes.length; k++) {
+      const g = inked([strokes[k][0], strokes[k][0]], 'draw-done-stroke');
+      const dot = startDot(strokes[k][0]);
+      gDone.append(g, dot);
+      if (reduce) {
+        await sleep(STEP_MS);
+        if (me !== run) return false;
+        for (const pl of g.querySelectorAll('polyline')) pl.setAttribute('points', ptsAttr(strokes[k]));
+      } else {
+        const t0 = performance.now();
+        for (;;) {
+          await frame();
+          if (me !== run) return false;
+          const d = Math.min(lengths[k], ((performance.now() - t0) / 1000) * PEN_SPEED);
+          for (const pl of g.querySelectorAll('polyline')) pl.setAttribute('points', ptsAttr(upTo(strokes[k], d)));
+          if (d >= lengths[k]) break;
+        }
+      }
+      dot.remove();
+      g.append(arrowHead(arrowPath(strokes[k])));
+      await sleep(PAUSE_MS);
+      if (me !== run) return false;
+    }
+    delete svg.dataset.playing;
+    svg.dataset.played = String((+svg.dataset.played || 0) + 1);
+    return true;
+  }
+  return { svg, play, stop() { run++; cancelAnimationFrame(raf); delete svg.dataset.playing; } };
 }

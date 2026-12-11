@@ -6,7 +6,8 @@
 //     modelAlpha  opacity of the model glyph (0 = none); pad.setModel(a) changes it
 //     layout      a word box (write/word.js wordLayout): {w, h, base, head, mid, cells: [{text, x, size, x0, x1}]}
 //                 default: one letter in a 1000 x 1000 box at placement(text)
-//   pad.strokes() -> [[x, y], ...][] in box units · pad.timed() -> [{pts, t}] (t: ms from the stroke's start)
+//   pad.strokes() -> [[x, y], ...][] in box units · pad.timed() -> [{pts, t, at}] (t: ms from the stroke's start;
+//     at: the stroke's start on the event clock, null for test ink) · pad.pointer() · pad.size() -> {w, h, css} (S21)
 //   pad.undo() · pad.clear() · pad.inkLength() · pad.count()
 //   pad.mark(res) draws a failed grade: the model, missing parts as a soft "wrong"-tinted band with a dotted line, extra ink circled,
 //     res.cell (a word's cell index) tinted; pad.unmark()
@@ -34,6 +35,13 @@ import { placement, FAMILY, inkBox } from './glyph.js';
 import * as wsound from './sounds.js';
 
 export const BASE_W = 44;
+export const SPOT_TIGHT_PAD = 26;   // S21 item 3: pad units around a subscript's own bounds
+/** S21 item 3: a rounded box path (no ctx.roundRect on older Safari). */
+export function roundRect(c, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
 const PALM_PX = 60;      // a touch contact wider or taller than this (CSS px) is a palm, not a finger
 const OUT = 30;          // box units past the edge before a point counts as outside
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -244,13 +252,16 @@ export function mountPad(root, opts = {}) {
       if (sp) {
         const T = follow([[(sp[0] + sp[2]) / 2, (sp[1] + sp[3]) / 2]]);
         const a = T([sp[0], sp[1]]), b = T([sp[2], sp[3]]);
-        const R = Math.max(60, 0.06 * Math.min(W, H) + 30);
+        const tight = !!marks.res.spotTight;   // S21 item 3: a subscript's own bounds, a small rounded box
+        const R = tight ? SPOT_TIGHT_PAD : Math.max(60, 0.06 * Math.min(W, H) + 30);
         const E = 12;   // the ring stays inside the pad
         const rx = Math.min(Math.abs(b[0] - a[0]) / 2 + R, W / 2 - E), ry = Math.min(Math.abs(b[1] - a[1]) / 2 + R, H / 2 - E);
         const cx = clamp((a[0] + b[0]) / 2, rx + E, W - rx - E), cy = clamp((a[1] + b[1]) / 2, ry + E, H - ry - E);
         spotDrawn = [cx - rx, cy - ry, cx + rx, cy + ry];
         c.save();
-        c.beginPath(); c.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2);
+        c.beginPath();
+        if (tight) roundRect(c, (cx - rx) * k, (cy - ry) * k, 2 * rx * k, 2 * ry * k, 40 * k);
+        else c.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2);
         c.globalAlpha = 0.35; c.fillStyle = C.closeBg; c.fill();
         c.globalAlpha = 1; c.strokeStyle = C.closeBg; c.lineWidth = 16 * k; c.stroke();   // a halo: readable on the pink cell
         c.strokeStyle = C.close; c.lineWidth = 9 * k; c.setLineDash([22 * k, 12 * k]); c.stroke();
@@ -330,6 +341,7 @@ export function mountPad(root, opts = {}) {
   }
 
   const ptrs = new Map();
+  let lastPointer = '';   // S21: the pointer type of the last kept stroke (writing samples)
   let cancelled = false;
   function onDown(e) {
     if (replaying) return;
@@ -386,7 +398,8 @@ export function mountPad(root, opts = {}) {
     const d = live;
     live = null; tail = [];
     if (e.type === 'pointercancel' || cancelled) { inkDirty = true; schedule(); return; }
-    strokes.push({ pts: d.pts, w: d.w, t: d.t });
+    strokes.push({ pts: d.pts, w: d.w, t: d.t, at: d.t0 });
+    lastPointer = e.pointerType || lastPointer;
     // finish the stroke on the ink layer: its last piece (or all of it if the layer was rebuilt meanwhile)
     if (!inkDirty && !bgDirty && C) { inkStyle(inkx, C.ink); inkPieces(inkx, k, d.pts, d.w, d.drawn + 1); }
     else inkDirty = true;
@@ -465,7 +478,9 @@ export function mountPad(root, opts = {}) {
     el,
     layout: L,
     strokes: () => strokes.map(s => s.pts.map(p => [p[0], p[1]])),
-    timed: () => strokes.map(s => ({ pts: s.pts.map(p => [p[0], p[1]]), t: (s.t || []).slice() })),
+    timed: () => strokes.map(s => ({ pts: s.pts.map(p => [p[0], p[1]]), t: (s.t || []).slice(), at: s.at ?? null })),
+    pointer: () => lastPointer,
+    size: () => ({ w: W, h: H, css: Math.round(cssW) }),
     inkLength: () => strokes.reduce((a, s) => a + s.pts.reduce((b, p, i) => b + (i ? dist(s.pts[i - 1], p) : 0), 0), 0),
     count: () => strokes.length,
     undo() { strokes.pop(); marks = null; unsettle(); setFits(null); redrawAll(); },
@@ -507,7 +522,8 @@ export function mountPad(root, opts = {}) {
     pl: L.pl || null,
     layout: L,
     // S20 review: the compare models' pad boxes as drawn, and the pad size (tests: they stay inside)
-    drawn: () => ({ W, H, fits: fits ? fits.map(f => f.box) : [], spot: marks && marks.res && marks.res.spot ? spotDrawn : null }),
+    drawn: () => ({ W, H, fits: fits ? fits.map(f => f.box) : [], spot: marks && marks.res && marks.res.spot ? spotDrawn : null,
+      tight: !!(marks && marks.res && marks.res.spotTight) }),
     // measurement hook: how long the pointer handlers take (S18 performance check)
     handlers: { onDown, onMove, onUp },
   };

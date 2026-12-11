@@ -85,6 +85,7 @@
 }
 .conf-native { color: var(--right); }
 .conf-low { color: var(--close); }
+.conf-reviewed { color: var(--right); }
 .conf-help { font-size: var(--en-small); color: var(--ink-2); }
 
 /* intro card */

@@ -299,12 +299,14 @@ const CONF = {
   attested: ['book', 'From textbook'],
   checked: ['cpu', 'AI-checked'],
   low: ['question', 'Unverified'],
+  reviewed: ['shield', 'Checked'],   // S21: stroke order a native writer marked "Looks right"
 };
 const CONF_HELP = {
   native: 'A native speaker in the family has checked this.',
   attested: 'This Telugu is a whole line from a published source; its English is AI-checked.',
   checked: 'Checked by AI tools only; a native speaker has not seen it yet.',
   low: 'Not checked yet. It may contain mistakes.',
+  reviewed: 'A native writer looked at this stroke order and said it looks right.',
 };
 
 /** Confidence label (DESIGN 7); `source` picks "From Tatoeba" for an attested Tatoeba line. */

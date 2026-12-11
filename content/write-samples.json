@@ -1,0 +1,270 @@
+{
+ "v": 1,
+ "source": "checks/write/accuracy.txt, block 'AFTER: --q \"\"' (tools/make_write_samples.py)",
+ "items": [
+  {
+   "kind": "letter",
+   "id": "u",
+   "text": "u",
+   "score": 12,
+   "rival": "uu"
+  },
+  {
+   "kind": "letter",
+   "id": "chha",
+   "text": "chha",
+   "score": 10,
+   "rival": "cha"
+  },
+  {
+   "kind": "letter",
+   "id": "gha",
+   "text": "gha",
+   "score": 6,
+   "rival": "ga"
+  },
+  {
+   "kind": "letter",
+   "id": "sign-ii",
+   "text": "sign-ii",
+   "score": 6,
+   "rival": "sign-i"
+  },
+  {
+   "kind": "letter",
+   "id": "uu",
+   "text": "uu",
+   "score": 6,
+   "rival": "u"
+  },
+  {
+   "kind": "letter",
+   "id": "jha",
+   "text": "jha",
+   "score": 5,
+   "rival": "ja"
+  },
+  {
+   "kind": "letter",
+   "id": "ya",
+   "text": "ya",
+   "score": 5,
+   "rival": "ma"
+  },
+  {
+   "kind": "letter",
+   "id": "pha",
+   "text": "pha",
+   "score": 4,
+   "rival": "pa"
+  },
+  {
+   "kind": "syllable",
+   "id": "వృ",
+   "text": "వృ",
+   "score": 8
+  },
+  {
+   "kind": "syllable",
+   "id": "సి",
+   "text": "సి",
+   "score": 5
+  },
+  {
+   "kind": "syllable",
+   "id": "హీ",
+   "text": "హీ",
+   "score": 5
+  },
+  {
+   "kind": "syllable",
+   "id": "ఘే",
+   "text": "ఘే",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "ఘై",
+   "text": "ఘై",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "ఛు",
+   "text": "ఛు",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "జృ",
+   "text": "జృ",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "పః",
+   "text": "పః",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "హృ",
+   "text": "హృ",
+   "score": 4
+  },
+  {
+   "kind": "syllable",
+   "id": "చృ",
+   "text": "చృ",
+   "score": 3
+  },
+  {
+   "kind": "joined",
+   "id": "cl-ddda",
+   "text": "డ్డ",
+   "score": 10,
+   "rival": "డ్ఢ"
+  },
+  {
+   "kind": "joined",
+   "id": "cl-rtha",
+   "text": "ర్థ",
+   "score": 9,
+   "rival": "ర్ధ"
+  },
+  {
+   "kind": "joined",
+   "id": "cl-pra",
+   "text": "ప్ర",
+   "score": 6
+  },
+  {
+   "kind": "joined",
+   "id": "cl-bba",
+   "text": "బ్బ",
+   "score": 5,
+   "rival": "బ్భ"
+  },
+  {
+   "kind": "joined",
+   "id": "cl-ppa",
+   "text": "ప్ప",
+   "score": 4,
+   "rival": "ప్ఫ"
+  },
+  {
+   "kind": "joined",
+   "id": "cl-sta",
+   "text": "స్త",
+   "score": 4
+  },
+  {
+   "kind": "joined",
+   "id": "cl-chcha",
+   "text": "చ్చ",
+   "score": 3,
+   "rival": "చ్ఛ"
+  },
+  {
+   "kind": "joined",
+   "id": "cl-ttta",
+   "text": "ట్ట",
+   "score": 3,
+   "rival": "ట్ఠ"
+  },
+  {
+   "kind": "word",
+   "id": "పర్వాలేదు",
+   "text": "పర్వాలేదు",
+   "score": 6,
+   "rival": "పన్వాలేదు"
+  },
+  {
+   "kind": "word",
+   "id": "ధన్యవాదాలు",
+   "text": "ధన్యవాదాలు",
+   "score": 5
+  },
+  {
+   "kind": "word",
+   "id": "క్షమించండి",
+   "text": "క్షమించండి",
+   "score": 4
+  },
+  {
+   "kind": "word",
+   "id": "నమస్కారం",
+   "text": "నమస్కారం",
+   "score": 3,
+   "rival": "నమస్కానం"
+  },
+  {
+   "kind": "word",
+   "id": "అవునండి",
+   "text": "అవునండి",
+   "score": 2
+  },
+  {
+   "kind": "word",
+   "id": "జాగ్రత్త",
+   "text": "జాగ్రత్త",
+   "score": 2
+  }
+ ],
+ "more": [
+  "na",
+  "ma",
+  "sign-aa",
+  "a",
+  "ra",
+  "aa",
+  "anusvara",
+  "ka",
+  "va",
+  "sign-i",
+  "i",
+  "la",
+  "ii",
+  "ta",
+  "da",
+  "sign-u",
+  "pa",
+  "sign-uu",
+  "ga",
+  "cha",
+  "sign-e",
+  "e",
+  "dda",
+  "sign-ee",
+  "ee",
+  "sa",
+  "sign-o",
+  "o",
+  "tta",
+  "sign-oo",
+  "oo",
+  "ba",
+  "ja",
+  "sign-ai",
+  "ai",
+  "lla",
+  "nna",
+  "sign-au",
+  "au",
+  "ha",
+  "sha",
+  "ssa",
+  "virama",
+  "kha",
+  "tha",
+  "dha",
+  "bha",
+  "ttha",
+  "ddha",
+  "rra",
+  "sign-ri",
+  "ri",
+  "nga",
+  "nya"
+ ]
+}

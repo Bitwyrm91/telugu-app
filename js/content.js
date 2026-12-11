@@ -53,6 +53,8 @@ export const loadLetters = () => load('letters.json');
 export const loadOnboard = () => load('onboard.json');
 // S16: optional. A missing or broken file means "no stroke data": callers catch and carry on.
 export const loadStrokes = () => load('strokes.json');
+// S21: the writing-samples page's target list (tools/make_write_samples.py); optional like strokes.json.
+export const loadWriteSamples = () => load('write-samples.json');
 
 // Every id a stored card or lesson entry can have that is in the compiled content.
 // A card or lesson whose id is not here is kept in the store but not counted (SPECS S3).

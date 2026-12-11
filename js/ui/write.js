@@ -16,6 +16,7 @@
 
 import * as store from '../store.js';
 import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
+import { confidenceKind } from './draw.js';
 import { teNode } from './te.js';
 import { describe, mountLadder, STAGE_NAMES, firstStage, starsNode } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
@@ -76,6 +77,9 @@ export async function render(el, route) {
     const id = route.params.id;
     if (id === 'practice') { session(prog.pickSession(P.ids, SESSION, Date.now()), true); return stop; }
     if (id === 'free') { free(); return stop; }
+    // S21: the stroke review for a native writer and the optional handwriting samples (own modules, local data)
+    if (id === 'review-strokes') return (await import('./write-review.js')).mountReview(page, P);
+    if (id === 'samples') return (await import('./write-samples.js')).mountSamples(page, P);
     // S20: the run started from a lesson's "Write the letters you just met" card (ids kept by ui/lesson.js)
     if (id === 'meet') {
       let ids = [];
@@ -110,10 +114,14 @@ export async function render(el, route) {
   }
 
   function honesty(item) {
+    // S21: a letter whose stroke order a native writer marked "Looks right" (data or this device) says Checked
+    const kind = item.entry ? confidenceKind(item.entry, item.id) : null;
+    const ok = kind === 'native' || kind === 'reviewed';
     return h('div', { class: 'ww-honest' },
-      item.entry ? confidenceLabel('low') : null,
+      item.entry ? confidenceLabel(ok ? kind : 'low') : null,
       h('p', { class: 'ww-honest-text', text: item.entry
-        ? 'Stroke order is not yet confirmed by a native writer. The writing stages check the shape only.'
+        ? (ok ? 'A native writer has checked this stroke order. The writing stages check the shape only.'
+          : 'Stroke order is not yet confirmed by a native writer. The writing stages check the shape only.')
         : item.word ? 'The app checks the shape of each syllable, not the stroke order or the spacing.'
           : 'The app checks the shape of your writing, not the stroke order.' }));
   }

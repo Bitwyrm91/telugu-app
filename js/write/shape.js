@@ -490,7 +490,7 @@ export function diffVerdict(f, L) {
  *  -> { text, rival, own: [pts], other: [pts], box: [x0, y0, x1, y1] (both marks, target space; the
  *  look-alike drawn in the target's frame shares it), where: 'under'|'over'|'left'|'right'|'inside',
  *  has: 'target'|'rival'|'both', small, sentence } or null when no mark is found. */
-export function diffInfo(t, r, S = SHAPE) {
+export function diffInfo(t, r, S = SHAPE, base = null) {
   if (!t || !r || !t.bbox) return null;
   const mr = markRegions(t, r, S);
   const own = mr.own, other = mr.other;   // both in target space (markRegions moves the look-alike onto it)
@@ -513,8 +513,12 @@ export function diffInfo(t, r, S = SHAPE) {
   const v = [bx0, by0, bx1, by1];
   for (const b of [rf && rf.bbox, [x0, y0, x1, y1]]) if (b) { v[0] = Math.min(v[0], b[0]); v[1] = Math.min(v[1], b[1]); v[2] = Math.max(v[2], b[2]); v[3] = Math.max(v[3], b[3]); }
   const P = 80, view = [v[0] - P, v[1] - P, v[2] + P, v[3] + P];
-  const ring = ringBox(t, all, [x0, y0, x1, y1]);
-  return { text: t.text, rival: r.text, own, other, box: [x0, y0, x1, y1], ring, view, framed: !!rf, where, has, small,
+  // S21 item 3: a joined letter's difference in its subscript: ring the subscript's own bounds, not the marks' window
+  const sb = subBox(t, base);
+  const tight = !!sb && inShare(all, sb, 2 * t.cell) >= 0.7;
+  const ring = tight ? sb : ringBox(t, all, [x0, y0, x1, y1]);
+  const ringR = tight && rf ? subBox(rf, base) : null;   // the look-alike's own subscript, in the same frame
+  return { text: t.text, rival: r.text, own, other, box: [x0, y0, x1, y1], ring, ringR, tight, view, framed: !!rf, where, has, small,
     sentence: diffSentence(t.text, r.text, has, where, small) };
 }
 
@@ -541,6 +545,25 @@ export function ringBox(t, pts, box) {
   }
   return bboxOf(best);
 }
+
+/** S21 item 3: the subscript's own bounds in a joined letter (target space): the glyph's ink cells that lie more
+ *  than SUB_GAP cells from the base letter drawn alone in the same frame (targets.js parts[0]). Null when there is
+ *  no base, or nothing (or almost nothing) is left. */
+export const SUB_GAP = 1.5;
+export function subBox(t, base) {
+  if (!t || !base || !t.mask || !base.dtM || base.w !== t.w || !t.text || !t.text.includes('్')) return null;
+  const { w, h, cell, mask } = t;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!mask[i] || (y < base.h && base.dtM[i] <= SUB_GAP)) continue;   // same width and frame: the same cells
+    n++;
+    x0 = Math.min(x0, x * cell); y0 = Math.min(y0, y * cell); x1 = Math.max(x1, (x + 1) * cell); y1 = Math.max(y1, (y + 1) * cell);
+  }
+  return n >= 6 ? [x0, y0, x1, y1] : null;
+}
+const inShare = (pts, b, pad) => pts.length
+  ? pts.filter(p => p[0] >= b[0] - pad && p[0] <= b[2] + pad && p[1] >= b[1] - pad && p[1] <= b[3] + pad).length / pts.length : 0;
 
 // the plain sentence, from where the marks lie; a pair that needs its own words is listed in DIFF_SAY
 const PLACE = { under: 'under it', over: 'on top', left: 'on its left', right: 'on its right', inside: 'inside it' };
@@ -771,7 +794,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   const stars = ok ? (q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
     ok, q, stars, R, P, L, C, s: c.s, why, hint, region, rival: rival ? rival.t.text : null, part: !!part,
-    diff: rival && !ok ? diffInfo(t, rival.t, S) : null,
+    diff: rival && !ok ? diffInfo(t, rival.t, S, (over.parts || [])[0] || null) : null,
     missing: missing.filter(m => m.length * t.cell >= 30),
     extra: extra.filter(e => (e.length - 1) * S.sample >= 30),
     map: F,

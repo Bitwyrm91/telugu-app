@@ -15,7 +15,7 @@
 //     opts.inLesson  the lesson step: no "Next" after the last stage (the step's Continue goes on)
 // Test hooks on [data-ladder]: data-stage (watch|trace|fade|copy|recall|done), data-fails,
 // data-result (pass|fail while shown), data-stars, data-mode (wide|seq for words), data-unit (seq: index);
-// el.__ladder = {item, draw(strokes), check(), next(), graded(), pad()}.
+// el.__ladder = {item, draw(strokes), check(), next(), graded(), pad(), diff()}.
 //
 // S18 feedback: Compare (the model over the ink, aligned as graded), Replay mine (the learner's strokes at
 // their speed, over the model's stroke demo when there is stroke data), a start ring in Fade and Copy
@@ -33,7 +33,7 @@ import { syllableRivals } from './rivals.js';
 import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
-import { mountPad } from './pad.js';
+import { mountPad, roundRect } from './pad.js';
 import { wordLayout, gradeWord, fitsWide, fitFor, ordinal, MAX_CELL_PX } from './word.js';
 import * as prog from './progress.js';
 import * as diag from './diag.js';
@@ -42,6 +42,7 @@ export const STAGE_NAMES = ['Watch', 'Trace', 'Fade', 'Copy', 'Recall'];
 const KEYS = prog.STAGES;
 const AUTO_MS = 1200;
 const FAILS_FOR_HELP = 3;
+export const TIGHT_PAD = 24;   // S21 item 3: target units around a subscript's own bounds in the panel
 
 export function describe(id, L, S, W = null) {
   const letters = (L && L.letters) || [];
@@ -180,7 +181,9 @@ export function mountLadder(root, item, opts = {}) {
   // S20 "teach the difference": d = a grade's diff (shape.js diffInfo) plus pl, the target's placement.
   // Both glyphs drawn at the same size in the same frame, the differing region ringed on both, and the
   // plain sentence. null: hidden.
+  let lastDiff = null;   // S21: the last panel's difference (tests: the ring boxes)
   function showDiff(d) {
+    lastDiff = d || null;
     diffBox.replaceChildren();
     diffBox.hidden = !d;
     if (!d) return;
@@ -194,18 +197,29 @@ export function mountLadder(root, item, opts = {}) {
       } catch { /* font not ready: the marks' view */ }
     }
     // S20 review: the ring (shape.js ringBox: never the whole glyph) and its padding, wholly inside the view
-    const [bx0, by0, bx1, by1] = d.ring || d.box;
-    const R = Math.max(46, 0.1 * Math.max(v[2] - v[0], v[3] - v[1]));   // a small mark still gets a ring you can see
-    const ecx = (bx0 + bx1) / 2, ecy = (by0 + by1) / 2, erx = (bx1 - bx0) / 2 + R, ery = (by1 - by0) / 2 + R, EP = 20;
-    v[0] = Math.min(v[0], ecx - erx - EP); v[1] = Math.min(v[1], ecy - ery - EP); v[2] = Math.max(v[2], ecx + erx + EP); v[3] = Math.max(v[3], ecy + ery + EP);
-    const inRing = p => ((p[0] - ecx) / erx) ** 2 + ((p[1] - ecy) / ery) ** 2 <= 1;
+    // S21 item 3: a joined letter's subscript (d.tight) gets a rounded box on its own bounds, small padding, one per glyph
+    const shapeOf = b => {
+      const [bx0, by0, bx1, by1] = b;
+      if (d.tight) {
+        const P = TIGHT_PAD;
+        return { tight: true, x0: bx0 - P, y0: by0 - P, x1: bx1 + P, y1: by1 + P, r: 28,
+          inside: p => p[0] >= bx0 - P && p[0] <= bx1 + P && p[1] >= by0 - P && p[1] <= by1 + P };
+      }
+      const R = Math.max(46, 0.1 * Math.max(v[2] - v[0], v[3] - v[1]));   // a small mark still gets a ring you can see
+      const ecx = (bx0 + bx1) / 2, ecy = (by0 + by1) / 2, erx = (bx1 - bx0) / 2 + R, ery = (by1 - by0) / 2 + R;
+      return { tight: false, ecx, ecy, erx, ery, x0: ecx - erx, y0: ecy - ery, x1: ecx + erx, y1: ecy + ery,
+        inside: p => ((p[0] - ecx) / erx) ** 2 + ((p[1] - ecy) / ery) ** 2 <= 1 };
+    };
+    const ringT = shapeOf(d.ring || d.box), ringRv = shapeOf(d.tight && d.ringR ? d.ringR : (d.ring || d.box));
+    const EP = 20;
+    for (const g of [ringT, ringRv]) { v[0] = Math.min(v[0], g.x0 - EP); v[1] = Math.min(v[1], g.y0 - EP); v[2] = Math.max(v[2], g.x1 + EP); v[3] = Math.max(v[3], g.y1 + EP); }
     const [vx0, vy0, vx1, vy1] = v;
     const vw = vx1 - vx0, vh = vy1 - vy0;
     const H = 84, W = Math.round(Math.max(56, Math.min(150, H * vw / vh)));
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const col = (n, fb) => { try { return getComputedStyle(el).getPropertyValue(n).trim() || fb; } catch { return fb; } };
     const ink = col('--ink', '#1F1A17'), ring = col('--close', '#7A4F00'), fill = col('--close-bg', '#FBF0D2');
-    const fig = (text, pl, marks, cap, cls) => {
+    const fig = (text, pl, marks, cap, cls, g) => {
       const c = h('canvas', { class: 'wl-diff-glyph', width: String(Math.round(W * dpr)), height: String(Math.round(H * dpr)),
         role: 'img', 'aria-label': `${text}, the place where they differ ringed` });
       c.style.width = `${W}px`; c.style.height = `${H}px`;
@@ -216,13 +230,14 @@ export function mountLadder(root, item, opts = {}) {
         ctx.save();
         ctx.translate((W * dpr - vw * k) / 2 - vx0 * k, (H * dpr - vh * k) / 2 - vy0 * k);
         ctx.beginPath();
-        ctx.ellipse(ecx * k, ecy * k, erx * k, ery * k, 0, 0, Math.PI * 2);
+        if (g.tight) roundRect(ctx, g.x0 * k, g.y0 * k, (g.x1 - g.x0) * k, (g.y1 - g.y0) * k, g.r * k);
+        else ctx.ellipse(g.ecx * k, g.ecy * k, g.erx * k, g.ery * k, 0, 0, Math.PI * 2);
         ctx.fillStyle = fill; ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = ring; ctx.setLineDash([4 * dpr, 3 * dpr]); ctx.stroke();
         ctx.setLineDash([]);
         try { drawText(ctx, pl, k, ink, text); } catch { /* font not ready: the ring still shows */ }
         ctx.fillStyle = ring;
-        for (const p of marks) if (inRing(p)) { ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, 7 * k, 0, Math.PI * 2); ctx.fill(); }
+        for (const p of marks) if (g.inside(p)) { ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, 7 * k, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
       return h('figure', { class: `wl-diff-fig ${cls}` }, c, h('figcaption', {}, teNode(text, { class: 'te-md' }), h('span', { class: 'wl-diff-cap', text: cap })));
@@ -230,8 +245,8 @@ export function mountLadder(root, item, opts = {}) {
     diffBox.append(
       h('p', { class: 'wl-diff-title', text: 'How they differ' }),
       h('div', { class: 'wl-diff-pair' },
-        fig(d.text, d.pl, d.own, 'Write this', 'wl-diff-t'),
-        fig(d.rival, rpl, d.other, 'Not this', 'wl-diff-r')),
+        fig(d.text, d.pl, d.own, 'Write this', 'wl-diff-t', ringT),
+        fig(d.rival, rpl, d.other, 'Not this', 'wl-diff-r', ringRv)),
       h('p', { class: 'wl-diff-say', text: d.sentence }));
   }
 
@@ -590,7 +605,7 @@ export function mountLadder(root, item, opts = {}) {
     const ff = cell ? cell.fit : (res.fits || [])[0];
     const rb = dif && (dif.ring || dif.box);
     const spot = rb && dif.pl && ff ? [ff.ox + ff.s * rb[0], ff.oy + ff.s * rb[1], ff.ox + ff.s * rb[2], ff.oy + ff.s * rb[3]] : null;
-    pad.mark({ ...(res.padMarks || res), spot });
+    pad.mark({ ...(res.padMarks || res), spot, spotTight: !!(spot && dif.tight) });
     pad.compare(res.fits);
     if (key === 'recall' && fails === 1 && record) prog.record(item.id, 4, 'fail', { q: res.q, firstTry: true });
     const tail = key === 'recall' ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
@@ -674,6 +689,7 @@ export function mountLadder(root, item, opts = {}) {
     next: () => { const b = el.querySelector('.wl-next'); if (b) b.click(); },
     graded: () => graded,
     pad: () => pad,
+    diff: () => lastDiff,
   };
 
   const ready = fontReady().then(() => { if (alive) start(); return true; });

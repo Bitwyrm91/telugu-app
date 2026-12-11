@@ -161,6 +161,17 @@ function diagRow() {
     b, slot);
 }
 
+// S21: the stroke review (for a native writer) and the optional handwriting samples, each its own page
+function writeToolsRow() {
+  const link = (href, ic, title, help, data) => h('a', { class: 'set-link', href, [data]: '' },
+    icon(ic), h('span', { class: 'set-link-text' }, h('span', { class: 'set-link-title', text: title }), h('span', { class: 'set-help', text: help })));
+  return h('div', { class: 'set-row set-links', 'data-write-tools': '' },
+    link('#/write/review-strokes', 'shield', 'Check stroke order (for a native writer)',
+      'A Telugu writer looks at each letter and says if the order is right. Kept on this device until shared.', 'data-review-link'),
+    link('#/write/samples', 'pen', 'Help tune the handwriting checker',
+      'Optional. Copy a few letters and words; nothing is scored. Kept on this device until shared.', 'data-samples-link'));
+}
+
 function statusRow(kind, text) {
   return h('p', { class: `set-status set-status-${kind}`, 'data-status': kind },
     icon(kind === 'error' ? 'info' : 'tick'), h('span', { text }));
@@ -194,7 +205,7 @@ function draw(el) {
     const card = h('section', { class: 'set-card', 'aria-labelledby': `set-g-${title.toLowerCase()}` },
       h('h2', { class: 'set-h2', id: `set-g-${title.toLowerCase()}`, text: title }));
     for (const k of keys) card.append(CHOICES[k] ? choiceGroup(k, settings[k]) : switchRow(k, settings[k]));
-    if (title === 'Writing') card.append(diagRow());
+    if (title === 'Writing') card.append(writeToolsRow(), diagRow());
     page.append(card);
   }
 
