@@ -57,6 +57,18 @@
 .wl-help-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .wl-help-actions .btn { min-height: 44px; }
 
+/* S20 "how they differ": target and look-alike side by side, the differing place ringed (under the buttons) */
+.wl-diff { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.wl-diff[hidden] { display: none; }
+.wl-diff-title { margin: 0; font-weight: 600; color: var(--ink); }
+.wl-diff-pair { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
+.wl-diff-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wl-diff-glyph { display: block; }
+.wl-diff-fig figcaption { display: flex; align-items: baseline; gap: 6px; color: var(--ink-2); font-size: 0.875rem; }
+.wl-diff-cap { white-space: nowrap; }
+.wl-diff-r .wl-diff-cap { color: var(--wrong); }
+.wl-diff-say { margin: 0; text-align: center; color: var(--ink); max-width: 34ch; }
+
 /* Left-handed: the actions (Check first) sit on the left */
 [data-left] .wl-actions { flex-direction: row-reverse; justify-content: flex-end; }
 

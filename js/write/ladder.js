@@ -30,9 +30,9 @@ import * as audio from '../audio.js';
 import * as store from '../store.js';
 import { gradeShape } from './shape.js';
 import { syllableRivals } from './rivals.js';
-import { checkTargets, clusterParts } from './targets.js';
+import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
-import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit } from './glyph.js';
+import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
 import { mountPad } from './pad.js';
 import { wordLayout, gradeWord, fitsWide, fitFor, ordinal, MAX_CELL_PX } from './word.js';
 import * as prog from './progress.js';
@@ -134,7 +134,10 @@ export function mountLadder(root, item, opts = {}) {
   const toolRow = h('div', { class: 'wl-tools', role: 'group', 'aria-label': 'Writing help' });
   const actions = h('div', { class: 'wl-actions', role: 'group', 'aria-label': 'Writing box' });
   const help = h('div', { class: 'wl-help', hidden: true });
-  el.append(dots, head, model, body, result, actions, toolRow, help, live);
+  // S20: "how they differ": the target and the look-alike side by side after a look-alike fail (under the
+  // buttons, so they never move)
+  const diffBox = h('div', { class: 'wl-diff', hidden: true });
+  el.append(dots, head, model, body, result, actions, diffBox, toolRow, help, live);
   root.replaceChildren(el);
 
   function say(text, hint = false, speak = false) {
@@ -168,10 +171,68 @@ export function mountLadder(root, item, opts = {}) {
     if (sub) { sub.destroy(); sub = null; }
     if (pad) { pad.destroy(); pad = null; }
     body.replaceChildren(); model.replaceChildren(); actions.replaceChildren(); toolRow.replaceChildren();
-    result.hidden = true; result.replaceChildren(); help.hidden = true; help.replaceChildren();
+    result.hidden = true; result.replaceChildren(); help.hidden = true; help.replaceChildren(); showDiff(null);
     el.removeAttribute('data-result'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
     fails = 0; shownHelp = false; graded = null; tools = null;
     head.hidden = false;
+  }
+
+  // S20 "teach the difference": d = a grade's diff (shape.js diffInfo) plus pl, the target's placement.
+  // Both glyphs drawn at the same size in the same frame, the differing region ringed on both, and the
+  // plain sentence. null: hidden.
+  function showDiff(d) {
+    diffBox.replaceChildren();
+    diffBox.hidden = !d;
+    if (!d) return;
+    const rpl = d.framed ? { ...d.pl, text: d.rival } : { ...placement(d.rival) };
+    // the view: the marks and both glyphs as drawn (a wider look-alike can run past the target's frame)
+    const v = [...d.view];
+    for (const [pl, text] of [[d.pl, d.text], [rpl, d.rival]]) {
+      try {
+        const b = inkBox(pl, text), P = 24;
+        v[0] = Math.min(v[0], b[0] - P); v[1] = Math.min(v[1], b[1] - P); v[2] = Math.max(v[2], b[2] + P); v[3] = Math.max(v[3], b[3] + P);
+      } catch { /* font not ready: the marks' view */ }
+    }
+    // S20 review: the ring (shape.js ringBox: never the whole glyph) and its padding, wholly inside the view
+    const [bx0, by0, bx1, by1] = d.ring || d.box;
+    const R = Math.max(46, 0.1 * Math.max(v[2] - v[0], v[3] - v[1]));   // a small mark still gets a ring you can see
+    const ecx = (bx0 + bx1) / 2, ecy = (by0 + by1) / 2, erx = (bx1 - bx0) / 2 + R, ery = (by1 - by0) / 2 + R, EP = 20;
+    v[0] = Math.min(v[0], ecx - erx - EP); v[1] = Math.min(v[1], ecy - ery - EP); v[2] = Math.max(v[2], ecx + erx + EP); v[3] = Math.max(v[3], ecy + ery + EP);
+    const inRing = p => ((p[0] - ecx) / erx) ** 2 + ((p[1] - ecy) / ery) ** 2 <= 1;
+    const [vx0, vy0, vx1, vy1] = v;
+    const vw = vx1 - vx0, vh = vy1 - vy0;
+    const H = 84, W = Math.round(Math.max(56, Math.min(150, H * vw / vh)));
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const col = (n, fb) => { try { return getComputedStyle(el).getPropertyValue(n).trim() || fb; } catch { return fb; } };
+    const ink = col('--ink', '#1F1A17'), ring = col('--close', '#7A4F00'), fill = col('--close-bg', '#FBF0D2');
+    const fig = (text, pl, marks, cap, cls) => {
+      const c = h('canvas', { class: 'wl-diff-glyph', width: String(Math.round(W * dpr)), height: String(Math.round(H * dpr)),
+        role: 'img', 'aria-label': `${text}, the place where they differ ringed` });
+      c.style.width = `${W}px`; c.style.height = `${H}px`;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        // fit the whole view (a wide pair is capped at W: scale down rather than clip), centred
+        const k = Math.min((H * dpr) / vh, (W * dpr) / vw);
+        ctx.save();
+        ctx.translate((W * dpr - vw * k) / 2 - vx0 * k, (H * dpr - vh * k) / 2 - vy0 * k);
+        ctx.beginPath();
+        ctx.ellipse(ecx * k, ecy * k, erx * k, ery * k, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = ring; ctx.setLineDash([4 * dpr, 3 * dpr]); ctx.stroke();
+        ctx.setLineDash([]);
+        try { drawText(ctx, pl, k, ink, text); } catch { /* font not ready: the ring still shows */ }
+        ctx.fillStyle = ring;
+        for (const p of marks) if (inRing(p)) { ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, 7 * k, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+      return h('figure', { class: `wl-diff-fig ${cls}` }, c, h('figcaption', {}, teNode(text, { class: 'te-md' }), h('span', { class: 'wl-diff-cap', text: cap })));
+    };
+    diffBox.append(
+      h('p', { class: 'wl-diff-title', text: 'How they differ' }),
+      h('div', { class: 'wl-diff-pair' },
+        fig(d.text, d.pl, d.own, 'Write this', 'wl-diff-t'),
+        fig(d.rival, rpl, d.other, 'Not this', 'wl-diff-r')),
+      h('p', { class: 'wl-diff-say', text: d.sentence }));
   }
 
   function sound() { return item.letter || (item.word && item.word.item) || null; }
@@ -456,13 +517,25 @@ export function mountLadder(root, item, opts = {}) {
     if (!seq) for (const r of opts.rivals || []) { try { rivals.push(await getTarget(r.text, { carrier: r.carrier })); } catch { /* skip */ } }
     // a word's akshara, one at a time: its look-alikes (first letter or a vowel sign swapped)
     if (seq) for (const x of syllableRivals(text, item.word.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
-    // S19: a syllable item gets the same look-alikes; a joined letter its look-alikes and the base-alone check
-    if (!seq && (item.syllable || item.cluster)) {
-      const x = await checkTargets(item.cluster ? 'cluster' : 'syllable', text, { id: item.id, letters: item.letters || opts.letters || [] });
-      for (const r of x.rivals) if (!rivals.includes(r)) rivals.push(r);
-      parts = x.parts;
+    // S20: an akshara holding a joined letter: the part check and look-alike joined letters, as in a word cell
+    let subRivals = [];
+    if (seq) {
+      const cc = await cellTargets(t, text, item.word.letters || []);
+      for (const r of cc.rivals) if (!rivals.includes(r)) rivals.push(r);
+      parts = cc.parts; subRivals = cc.rivals;
     }
-    const r = gradeShape(t, pad.strokes(), key, { rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}) });
+    // S19: a syllable item gets the same look-alikes; a joined letter its look-alikes and the base-alone check
+    // S20: and the kind's measured settings (targets.js CL.over / SYL.over), as checks/write/accuracy.html runs them
+    let kindOver = {};
+    if (!seq && (item.syllable || item.cluster)) {
+      const { rivals: xr, parts: xp, ...xo } = await checkTargets(item.cluster ? 'cluster' : 'syllable', text, { id: item.id, letters: item.letters || opts.letters || [] });
+      for (const r of xr) if (!rivals.includes(r)) rivals.push(r);
+      parts = xp; kindOver = xo;
+    }
+    await frameRivals(t, rivals);   // S20: look-alikes in the target's frame for the difference-region check
+    const r = gradeShape(t, pad.strokes(), key, { ...kindOver, rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
+      ...(seq ? { subRivals, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
+    if (r.diff) r.diff.pl = t.pl;
     // marks on the pad: the missing runs undo the grader's normalise, so they sit on the aligned model
     const off = r.map([0, 0]), s = r.s || 1;
     const inv = q => [(q[0] - off[0]) / s, (q[1] - off[1]) / s];
@@ -491,6 +564,7 @@ export function mountLadder(root, item, opts = {}) {
     graded = res;
     const key = KEYS[stageI];
     if (res.ok) {
+      showDiff(null);
       if (seq && seq.j < item.word.units.length - 1) { unitPassed(res); return; }
       let all = res;
       if (seq) {
@@ -508,16 +582,26 @@ export function mountLadder(root, item, opts = {}) {
     wsound.fail();
     fails += 1; setAttr();
     el.dataset.result = 'fail';
-    pad.mark(res.padMarks || res);
+    // S20: a look-alike fail shows how the two differ (under the buttons); the line names the look-alike
+    const cell = layout && res.cells ? res.cells[res.bad] : null;
+    // not at Recall: the panel draws the target, which Recall hides until a pass (S17)
+    const dif = key === 'recall' ? null : cell ? (cell.diff ? { ...cell.diff, pl: cell.pl } : null) : res.diff || null;
+    // S20 review: the differing spot on the pad too, in the panel's ring colour (target space -> pad by the fit)
+    const ff = cell ? cell.fit : (res.fits || [])[0];
+    const rb = dif && (dif.ring || dif.box);
+    const spot = rb && dif.pl && ff ? [ff.ox + ff.s * rb[0], ff.oy + ff.s * rb[1], ff.ox + ff.s * rb[2], ff.oy + ff.s * rb[3]] : null;
+    pad.mark({ ...(res.padMarks || res), spot });
     pad.compare(res.fits);
     if (key === 'recall' && fails === 1 && record) prog.record(item.id, 4, 'fail', { q: res.q, firstTry: true });
     const tail = key === 'recall' ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
+    showDiff(dif && dif.pl ? dif : null);
+    const hint = dif && dif.pl ? `That looks like ${dif.rival}. See how they differ below.` : res.hint;
     if (item.word) {
       const i = layout ? res.bad : seq.j;
       const te = item.word.units[i];
       const empty = (res.why || []).includes('empty');
-      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'te-md' }), `, needs work. ${res.hint || ''}${empty ? '' : ' ' + tail}`], true);
-    } else say(`${res.hint || 'Not quite.'} ${tail}`, true);
+      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'te-md' }), `, needs work. ${hint || ''}${empty ? '' : ' ' + tail}`], true);
+    } else say(`${hint || 'Not quite.'} ${tail}`, true);
     if (tools) tools();
     if (fails >= FAILS_FOR_HELP && !shownHelp) offerHelp(() => {
       pad.setModel(0.55);

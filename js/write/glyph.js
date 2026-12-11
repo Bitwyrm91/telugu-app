@@ -51,6 +51,12 @@ function measure(text, size) {
   return { l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent };
 }
 
+/** S20: the box [x0, y0, x1, y1] (target space) that `text` drawn at placement `pl` covers, even past the frame. */
+export function inkBox(pl, text = pl.text) {
+  const m = measure(text, pl.size);
+  return [pl.x - m.l, pl.base - m.a, pl.x + m.r, pl.base + m.d];
+}
+
 const plCache = new Map();
 export function placement(text) {
   if (plCache.has(text)) return plCache.get(text);
@@ -83,39 +89,56 @@ export function drawText(ctx, pl, k, style = '#000', text = pl.text) {
   ctx.restore();
 }
 
-function mask(pl, text, G) {
+function mask(pl, text, G, H = G) {
   const c = document.createElement('canvas');
-  c.width = c.height = G;
+  c.width = G; c.height = H;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   drawText(ctx, pl, G / BOX, '#000', text);
-  const a = ctx.getImageData(0, 0, G, G).data;
-  const m = new Uint8Array(G * G);
-  for (let i = 0; i < G * G; i++) m[i] = a[i * 4 + 3] > 127 ? 1 : 0;
+  const a = ctx.getImageData(0, 0, G, H).data;
+  const m = new Uint8Array(G * H);
+  for (let i = 0; i < G * H; i++) m[i] = a[i * 4 + 3] > 127 ? 1 : 0;
   return m;
 }
 
 const tCache = new Map();
 // frame (S19): draw `text` where the font puts it inside `frame` (a conjunct's base letter at the size and
 // place it has in the conjunct), for the "part written alone" check
-export async function getTarget(text, { carrier = null, frame = null } = {}) {
-  const key = `${text}|${carrier || ''}|${frame || ''}`;
+// below (S20): extra grid rows under the box (box units), so a look-alike drawn in a frame that is too small
+// for it (a deeper subscript) keeps its lowest marks
+export async function getTarget(text, { carrier = null, frame = null, below = 0 } = {}) {
+  const key = `${text}|${carrier || ''}|${frame || ''}${below ? '|' + below : ''}`;
   if (tCache.has(key)) return tCache.get(key);
   const p = (async () => {
     await fontReady();
-    const G = SHAPE.grid;
+    const G = SHAPE.grid, H = G + Math.ceil(below * G / BOX);
     const pl = frame ? { ...placement(frame), text } : placement(text);
-    const full = mask(pl, text, G);
+    const full = mask(pl, text, G, H);
     let cm = null;
     if (carrier) {
-      cm = mask(pl, carrier, G);
+      cm = mask(pl, carrier, G, H);
       for (let i = 0; i < cm.length; i++) cm[i] = cm[i] && full[i] ? 1 : 0;   // the part of the carrier still drawn
     }
-    const t = prepareTarget({ mask: full, w: G, h: G, carrier: cm });
+    const t = prepareTarget({ mask: full, w: G, h: H, carrier: cm });
     t.text = text; t.carrier = carrier; t.pl = pl;
     return t;
   })();
   tCache.set(key, p);
   return p;
+}
+
+/** S20: each look-alike also drawn in the target's own frame (its size and place), so the parts the two
+ *  glyphs share fall on the same cells and the difference-region check sees only the marks that differ.
+ *  Stored on the look-alike: r.inFrame.get(t). Returns the rivals. */
+const FRAME_BELOW = 250;
+export async function frameRivals(t, rivals = []) {
+  if (!t || !t.pl) return rivals;
+  for (const r of rivals) {
+    if (!r || r === t || !r.text) continue;
+    r.inFrame ||= new Map();
+    if (r.inFrame.has(t)) continue;
+    try { r.inFrame.set(t, await getTarget(r.text, { carrier: r.carrier || null, frame: t.pl.text, below: FRAME_BELOW })); } catch { /* skip */ }
+  }
+  return rivals;
 }
 
 /** A shape target from S16 stroke data (its own frame): the strokes drawn as round lines of the entry

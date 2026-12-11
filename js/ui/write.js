@@ -6,6 +6,8 @@
 //                     lessons (locked until their letters reach Copy), "Practise now", "Free writing"
 //   #/write/<id>      one item's ladder from its stored stage to Recall (W:<item id> for a word)
 //   #/write/practice  a practice run (the Home card opens it); #/write/free the scratchpad
+//   #/write/meet      S20: the run from a lesson's "Write the letters you just met" card (ids in sessionStorage
+//                     'telugu.write-meet', at most 8); it ends with "Back to Home" ([data-session][data-meet])
 //   reviewTail(slot, ids, {onDone})   S18 "Writing in reviews": up to 2 Recall items, not scored
 // Test hooks: [data-write-screen], [data-write-cell][data-item][data-stage][data-due][data-locked],
 // [data-session] (data-at, data-total), [data-summary] with [data-sum-item][data-stars][data-moved],
@@ -74,6 +76,13 @@ export async function render(el, route) {
     const id = route.params.id;
     if (id === 'practice') { session(prog.pickSession(P.ids, SESSION, Date.now()), true); return stop; }
     if (id === 'free') { free(); return stop; }
+    // S20: the run started from a lesson's "Write the letters you just met" card (ids kept by ui/lesson.js)
+    if (id === 'meet') {
+      let ids = [];
+      try { ids = JSON.parse(sessionStorage.getItem('telugu.write-meet') || '[]'); } catch { ids = []; }
+      session((Array.isArray(ids) ? ids : []).filter(x => typeof x === 'string' && desc(x)).slice(0, 8), true, true);
+      return stop;
+    }
     one(id);
     return stop;
   }
@@ -222,8 +231,9 @@ export async function render(el, route) {
   }
 
   // ---- a practice run ----
-  function session(list, fromHome = false) {
+  function session(list, fromHome = false, meet = false) {
     stop();
+    if (!list.length && meet) { location.hash = '#/'; return; }   // nothing left to write: back to Home
     if (!list.length) {
       page.replaceChildren(h('a', { class: 'btn btn-quiet ww-back', href: '#/write', text: 'All writing' }),
         h('h1', { class: 'screen-title', text: 'Writing' }),
@@ -232,7 +242,7 @@ export async function render(el, route) {
     }
     let at = 0, passed = 0, skipped = 0;
     const rows = [];   // {id, before, after, stars}
-    const box = h('div', { class: 'ww-session', 'data-session': '', 'data-total': String(list.length) });
+    const box = h('div', { class: 'ww-session', 'data-session': '', 'data-total': String(list.length), ...(meet ? { 'data-meet': '' } : {}) });
     const count = h('p', { class: 'ww-count' });
     const bar = h('div', { class: 'ww-bar', role: 'progressbar', 'aria-label': 'Practice', 'aria-valuemin': '0', 'aria-valuemax': String(list.length) },
       h('span', { class: 'ww-bar-fill' }));
@@ -282,8 +292,9 @@ export async function render(el, route) {
         h('h2', { class: 'ww-h2', text: 'Practice done' }),
         h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} moved up a stage.` : ''}`.trim() }),
         sum,
-        h('a', { class: 'btn btn-main', href: '#/write', text: 'Back to writing' }));
-      msg.querySelector('a.btn-main').addEventListener('click', e => { e.preventDefault(); if (location.hash !== '#/write') location.hash = '#/write'; else grid(); });
+        meet ? h('a', { class: 'btn btn-main', href: '#/', text: 'Back to Home' }) : h('a', { class: 'btn btn-main', href: '#/write', text: 'Back to writing' }));
+      if (meet) { try { sessionStorage.removeItem('telugu.write-meet'); } catch { /* storage blocked */ } }
+      else msg.querySelector('a.btn-main').addEventListener('click', e => { e.preventDefault(); if (location.hash !== '#/write') location.hash = '#/write'; else grid(); });
       slot.replaceChildren(msg);
       count.textContent = 'Done';
       quit.hidden = true;

@@ -29,6 +29,10 @@ export const SHAPE = {
   // shorter than diffMin units are not judged; diffPad: how far from the other glyph's centre-line a cell
   // must be; a cell is written when the ink passes within diffNear x its distance to the other glyph
   diff: true, diffPad: 40, diffMin: 4, diffNear: 0.5, diffOwn: 0.35, diffOther: 0.65,
+  // S20 difference-region check (diffLocal): window pad, local refit (max shift, scale range), written-cell
+  // tolerance, and the verdict [k, d, minLen]: the look-alike wins when its local cost < the target's x k - d
+  // and its region is at least minLen units (null: off)
+  diffWin: 80, diffShift: 60, diffScale: [0.8, 1.2], diffTol: 40, diffL: { k: 0.7, hit: 0.5, small: 30 }, diffMark: 8, diffMarkMin: 16, diffSep: 24,
   partOwn: 0.5,              // S19: a conjunct's joined letter: at least half of its own cells written
   subFit: null,              // review r3: [max shift, min scale, max scale] of a conjunct's joined-letter refit (null: off)
   diffK: null,               // review r3: a look-alike region verdict also needs the look-alike's cost under diffK x the target's (null: off)
@@ -334,6 +338,227 @@ export function diffRegions(t, r, S = SHAPE) {
   return out;
 }
 
+// ---- marks: where two look-alikes' filled shapes differ (S20) ------------------------------------------
+// The rival is moved onto the target as in diffRegions. own: the target's glyph cells farther than diffMark
+// units from the rival's glyph, thinned to a centre-line; other: the same for the rival's glyph against the
+// target's. Filled shapes, not centre-lines: an aspirate's tick or a dot is a short, thick mark that the
+// centre-line pruning and the diffPad margin would swallow. Parts under diffMarkMin units are dropped.
+// Also the two hypotheses' centre-lines (the pruned centre-line plus its marks) and their distance fields.
+const markCache = new WeakMap();
+export function markRegions(t, r, S = SHAPE) {
+  let m = markCache.get(t);
+  if (!m) { m = new WeakMap(); markCache.set(t, m); }
+  const key = r;
+  if (m.has(key) && m.get(key).pad === S.diffMark && m.get(key).min === S.diffMarkMin && m.get(key).sep === S.diffSep) return m.get(key);
+  // the look-alike drawn in the target's frame (glyph.js frameRivals) needs no shift; else the centre-line fit
+  const rf = r.inFrame && r.inFrame.get(t);
+  const d = rf ? { shift: [0, 0] } : diffRegions(t, r, S);
+  if (rf) r = rf;
+  const { w, cell } = t;
+  // a framed look-alike may have rows under the box (glyph.js `below`): the marks are found on the taller grid
+  const h = Math.max(t.h, r.h);
+  const sx = Math.round(d.shift[0] / cell), sy = Math.round(d.shift[1] / cell);
+  const rAt = (field, x, y) => {   // the rival's field at target cell (x, y)
+    const X = x - sx, Y = y - sy;
+    if (X < 0 || Y < 0 || X >= r.w || Y >= r.h) return null;
+    return field[Y * r.w + X];
+  };
+  const tAt = (field, x, y, out) => (y < t.h ? field[y * w + x] : out(y));
+  const pad = S.diffMark / cell;
+  const ownM = new Uint8Array(w * h), othM = new Uint8Array(w * h), rSk = new Uint8Array(w * h), tSk = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    const rm = rAt(r.mask, x, y), rd = rAt(r.dtM, x, y);
+    const tm = tAt(t.mask, x, y, () => 0), td = tAt(t.dtM, x, y, Y => t.dtM[(t.h - 1) * w + x] + (Y - t.h + 1));
+    if (tm && (rd == null || rd > pad)) ownM[i] = 1;
+    if (rm && td > pad) othM[i] = 1;
+    if (rAt(r.graded, x, y)) rSk[i] = 1;
+    if (tAt(t.graded, x, y, () => 0)) tSk[i] = 1;
+  }
+  const minCells = Math.ceil(S.diffMarkMin / cell);
+  const keep = M => {
+    const th = thin(M, w, h), seen = new Uint8Array(w * h), out = [];
+    for (let i0 = 0; i0 < w * h; i0++) {
+      if (!th[i0] || seen[i0]) continue;
+      const comp = [], st = [i0]; seen[i0] = 1;
+      while (st.length) {
+        const i = st.pop(); comp.push(i);
+        const x = i % w, y = (i / w) | 0;
+        for (const [dx, dy] of N8) {
+          const X = x + dx, Y = y + dy, j = Y * w + X;
+          if (X >= 0 && Y >= 0 && X < w && Y < h && th[j] && !seen[j]) { seen[j] = 1; st.push(j); }
+        }
+      }
+      if (comp.length >= minCells) out.push(...comp);
+    }
+    return out;
+  };
+  // a mark cell that lies within diffSep of the other glyph's centre-line cannot tell the two apart (a stroke
+  // drawn a little to one side): dropped, then the short pieces left are dropped
+  const sep = S.diffSep / cell, dR = edt(rSk, w, h), dT = edt(tSk, w, h);
+  for (let i = 0; i < w * h; i++) { if (dR[i] <= sep) ownM[i] = 0; if (dT[i] <= sep) othM[i] = 0; }
+  const own = keep(ownM), other = keep(othM);
+  const pt = i => [((i % w) + 0.5) * cell, (((i / w) | 0) + 0.5) * cell];
+  const Th = tSk, Rh = rSk;
+  for (const i of own) Th[i] = 1;
+  for (const i of other) Rh[i] = 1;
+  const cellsOf = M => { const o = []; for (let i = 0; i < w * h; i++) if (M[i]) o.push(pt(i)); return o; };
+  // fields over the taller grid; a grid-shaped stand-in so look() clamps to it
+  const grid = { w, h, cell };
+  const out = { pad: S.diffMark, min: S.diffMarkMin, sep: S.diffSep, framed: !!rf, shift: d.shift, own: own.map(pt), other: other.map(pt),
+    th: cellsOf(Th), rh: cellsOf(Rh), grid, dtTh: edt(Th, w, h), dtRh: edt(Rh, w, h) };
+  m.set(key, out);
+  return out;
+}
+
+// ---- the difference-region check (S20) ---------------------------------------------------------------
+// Judges the ink only where the target and one look-alike differ (markRegions). Window: the box around both
+// marks, padded by diffWin. Two hypotheses there: the target's centre-line with its marks, and the look-
+// alike's (moved onto the target). Each is fitted to the ink in the window on its own (shift up to diffShift,
+// scale in diffScale about the window centre: a hand moves and resizes a small mark). Then:
+//   ownMiss   share of the target's own mark cells the ink does not reach (within diffTol), target fit
+//   otherHit  share of the look-alike's mark cells reached (within diffTol) by ink the target's centre-line
+//             does not explain (farther than diffTol from it), look-alike fit
+//   costT, costR  the symmetric capped chamfer cost of each hypothesis in the window
+// ink: ink samples in target space (the grader's fit); cellToInk(q): target-space point -> distance to the
+// ink. -> features, or null when the two glyphs have no mark of at least diffMarkMin units.
+const LCAP = 80;
+export function diffLocal(t, r, ink, cellToInk, S = SHAPE) {
+  const mr = markRegions(t, r, S);
+  const reg = [...mr.own, ...mr.other];
+  if (!reg.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of reg) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const W = S.diffWin;
+  const inW = p => p[0] >= x0 - W && p[0] <= x1 + W && p[1] >= y0 - W && p[1] <= y1 + W;
+  const c0 = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const tc = mr.th.filter(inW), rc = mr.rh.filter(inW);
+  const q = ink.filter(inW);
+  if (!tc.length || !rc.length) return null;
+  const tDist = p => look(mr.grid, mr.dtTh, p), rDist = p => look(mr.grid, mr.dtRh, p);
+  const fwOf = f => p => [c0[0] + (p[0] - c0[0]) * f.k + f.d[0], c0[1] + (p[1] - c0[1]) * f.k + f.d[1]];
+  const bwOf = f => p => [c0[0] + (p[0] - f.d[0] - c0[0]) / f.k, c0[1] + (p[1] - f.d[1] - c0[1]) / f.k];
+  const costOf = (cells, dist, f) => {
+    const fw = fwOf(f), bw = bwOf(f);
+    let a = 0, b = 0;
+    for (const p of cells) a += Math.min(LCAP, cellToInk(fw(p)));
+    for (const p of q) b += Math.min(LCAP, dist(bw(p)) * f.k);
+    return a / cells.length + (q.length ? b / q.length : LCAP);
+  };
+  const fit = (cells, dist) => {
+    let bf = { k: 1, d: [0, 0] }, bc = costOf(cells, dist, bf);
+    const [K0, K1] = S.diffScale, D = S.diffShift;
+    for (const [step, kk] of [[D / 3, 1.08], [D / 6, 1.04], [D / 12, 1.02]]) {
+      let moved = true;
+      while (moved) {
+        moved = false;
+        for (const [dx, dy, k2] of [[step, 0, 1], [-step, 0, 1], [0, step, 1], [0, -step, 1], [0, 0, kk], [0, 0, 1 / kk]]) {
+          const f = { k: Math.max(K0, Math.min(K1, bf.k * k2)), d: [bf.d[0] + dx, bf.d[1] + dy] };
+          if (Math.hypot(f.d[0], f.d[1]) > D) continue;
+          const c = costOf(cells, dist, f);
+          if (c < bc - 1e-6) { bf = f; bc = c; moved = true; }
+        }
+      }
+    }
+    return { f: bf, cost: bc };
+  };
+  const T = fit(tc, tDist), R = fit(rc, rDist);
+  const tol = S.diffTol;
+  const fwT = fwOf(T.f), fwR = fwOf(R.f), bwT = bwOf(T.f);
+  const ownMiss = mr.own.length ? mr.own.filter(p => cellToInk(fwT(p)) > tol).length / mr.own.length : null;
+  // ink the target does not explain, then the look-alike's mark cells it reaches
+  const loose = q.filter(p => tDist(bwT(p)) * T.f.k > tol);
+  const near = p => loose.some(u => Math.hypot(u[0] - p[0], u[1] - p[1]) <= tol);
+  const otherHit = mr.other.length ? mr.other.filter(p => near(fwR(p))).length / mr.other.length : null;
+  return { costT: T.cost, costR: R.cost, ownLen: mr.own.length * t.cell, otherLen: mr.other.length * t.cell,
+    ownMiss, otherHit, n: q.length, region: [x0, y0, x1, y1], marks: mr };
+}
+
+/** The verdict on diffLocal features. L = { k, hit, small }: the ink reads as the look-alike when, in the
+ *  window round the differing marks, the look-alike fits the ink clearly better (costR < k * costT), or
+ *  when the look-alike has a small mark of its own (no longer than `small` units: an aspirate tick, an
+ *  inner dot) and more than `hit` of it is written with ink the target does not explain. Measured on the
+ *  human-like and neat ink sets (checks/write/accuracy.txt, S20); the share of the target's own mark left
+ *  unwritten (ownMiss) is kept as a feature for the feedback but did not separate well enough to judge by. */
+export function diffVerdict(f, L) {
+  if (!f || !L) return false;
+  if (f.costR < f.costT * L.k) return true;
+  return f.otherHit != null && f.otherLen <= L.small && f.otherHit > L.hit;
+}
+
+/** S20 feedback: where a target and a look-alike differ, for "teach the difference" (ladder.js).
+ *  -> { text, rival, own: [pts], other: [pts], box: [x0, y0, x1, y1] (both marks, target space; the
+ *  look-alike drawn in the target's frame shares it), where: 'under'|'over'|'left'|'right'|'inside',
+ *  has: 'target'|'rival'|'both', small, sentence } or null when no mark is found. */
+export function diffInfo(t, r, S = SHAPE) {
+  if (!t || !r || !t.bbox) return null;
+  const mr = markRegions(t, r, S);
+  const own = mr.own, other = mr.other;   // both in target space (markRegions moves the look-alike onto it)
+  const all = [...own, ...other];
+  if (!all.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of all) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const len = Math.max(own.length, other.length) * t.cell;
+  const has = own.length * t.cell >= S.diffMarkMin && other.length * t.cell >= S.diffMarkMin ? 'both'
+    : own.length >= other.length ? 'target' : 'rival';
+  // where: the marks' centre against the target's own box (the body both share)
+  const [bx0, by0, bx1, by1] = t.bbox, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const fx = (cx - bx0) / Math.max(1, bx1 - bx0), fy = (cy - by0) / Math.max(1, by1 - by0);
+  // a joined letter's subscript sits in the lower half of its own box: a mark there is "the lower part"
+  const sub = t.text.includes('్') && fy > 0.5;
+  const where = fy > 0.8 || sub ? 'under' : fy < 0.2 ? 'over' : fx < 0.2 ? 'left' : fx > 0.8 ? 'right' : 'inside';
+  const small = len <= 90;
+  // what to show: both glyphs (the look-alike in the target's frame when there is one) and the marks
+  const rf = r.inFrame && r.inFrame.get(t);
+  const v = [bx0, by0, bx1, by1];
+  for (const b of [rf && rf.bbox, [x0, y0, x1, y1]]) if (b) { v[0] = Math.min(v[0], b[0]); v[1] = Math.min(v[1], b[1]); v[2] = Math.max(v[2], b[2]); v[3] = Math.max(v[3], b[3]); }
+  const P = 80, view = [v[0] - P, v[1] - P, v[2] + P, v[3] + P];
+  const ring = ringBox(t, all, [x0, y0, x1, y1]);
+  return { text: t.text, rival: r.text, own, other, box: [x0, y0, x1, y1], ring, view, framed: !!rf, where, has, small,
+    sentence: diffSentence(t.text, r.text, has, where, small) };
+}
+
+/** S20 review: what to ring. The marks' box, unless it covers more than RING_MAX of the glyph's box (ringing the
+ *  whole glyph teaches nothing): then a joined letter keeps only marks in the lower part of its box (the
+ *  subscript), and the ring is the densest window of half the glyph's width and height. */
+export const RING_MAX = 0.45;
+const bboxOf = pts => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+export function ringBox(t, pts, box) {
+  const [gx0, gy0, gx1, gy1] = t.bbox, gw = Math.max(1, gx1 - gx0), gh = Math.max(1, gy1 - gy0);
+  const share = b => (Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1])) / (gw * gh);
+  if (share(box) <= RING_MAX || pts.length < 2) return box;
+  let P = pts;
+  if (t.text.includes('్')) {
+    const low = pts.filter(p => p[1] > gy0 + 0.55 * gh);
+    if (low.length >= 2) P = low;
+    if (P !== pts && share(bboxOf(P)) <= RING_MAX) return bboxOf(P);
+  }
+  const hw = gw / 4, hh = gh / 4;
+  let best = null, bn = -1;
+  for (const c of P) {
+    const inW = P.filter(p => Math.abs(p[0] - c[0]) <= hw && Math.abs(p[1] - c[1]) <= hh);
+    if (inW.length > bn) { bn = inW.length; best = inW; }
+  }
+  return bboxOf(best);
+}
+
+// the plain sentence, from where the marks lie; a pair that needs its own words is listed in DIFF_SAY
+const PLACE = { under: 'under it', over: 'on top', left: 'on its left', right: 'on its right', inside: 'inside it' };
+export const DIFF_SAY = {
+  // a dot (ర్థ) against a short line (ర్ధ) at the same place: "has a mark / does not" would mislead
+  'ర్థ|ర్ధ': 'ర్థ has a dot inside its lower part; ర్ధ has a short line there.',
+  'ర్ధ|ర్థ': 'ర్ధ has a short line inside its lower part; ర్థ has a dot there.',
+};
+export function diffSentence(a, b, has, where, small) {
+  if (DIFF_SAY[`${a}|${b}`]) return DIFF_SAY[`${a}|${b}`];
+  const mark = small ? 'a small stroke' : 'an extra stroke';
+  const at = PLACE[where] || 'there';
+  if (has === 'target') return `${a} has ${mark} ${at}; ${b} does not.`;
+  if (has === 'rival') return `${b} has ${mark} ${at}; ${a} does not.`;
+  const part = { under: 'lower part', over: 'top', left: 'left side', right: 'right side', inside: 'middle' }[where] || 'shape';
+  return `${a} and ${b} differ in the ${part}: copy the ${part} of ${a}.`;
+}
+
 // ---- the grade ------------------------------------------------------------------------------------
 
 export function gradeShape(t, strokes, stage = 'copy', over = {}) {
@@ -411,19 +636,36 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   const hit = best.dq.map(d => d <= tolM);
   const F = fwd(c);
   // look-alikes, by the regions where the two glyphs differ
-  if (S.diff && !rival) {
+  if (S.diff && (!rival || over.probe)) {
     const I = inv(c);
+    const cellToInk = q => look(t, dtI, I(q)) * c.s;
+    let inkT = null;
+    const isSub = r => !!(over.subRivals && over.subRivals.includes(r));
     for (const r of over.rivals || []) {
       if (!r || !r.skel.length || r === t) continue;
       const d = diffRegions(t, r, S);
+      if (over.probe || S.diffL) {
+        inkT ||= pts.map(F);
+        const f = diffLocal(t, r, inkT, cellToInk, S);
+        if (over.probe) {
+          const { marks, ...fx } = f || {};
+          over.probe.push({ t: t.text, r: r.text, g: align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost / Math.max(1e-6, bcost), ...fx });
+        }
+        // a word cell's look-alike joined letters (over.subRivals) take the joined-letter verdict (diffLSub)
+        const L = isSub(r) && S.diffLSub ? S.diffLSub : S.diffL;
+        if (f && L && !rival && diffVerdict(f, L)) { rival = { t: r, cost: null, local: f, d }; if (!over.probe) break; }
+      }
+      if (rival) continue;
       // a cell counts as written when the ink passes nearer to it than half its distance to the other glyph
       const near = o => look(t, dtI, I(sub ? sub.local(o.p) : o.p)) * c.s < o.d * S.diffNear;
       const ownBad = d.own.length * t.cell >= S.diffMin && d.own.filter(near).length / d.own.length < S.diffOwn;
       const otherBad = d.other.length * t.cell >= S.diffMin && d.other.filter(near).length / d.other.length > S.diffOther;
       // review r3 #3 (diffK, joined letters): a region verdict counts only when the look-alike also fits the
       // ink about as well as the target (its cost under diffK x the target's)
-      if ((ownBad || otherBad) && S.diffK != null && align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost > bcost * S.diffK) continue;
-      if (ownBad || otherBad) { rival = { t: r, cost: null, own: ownBad, other: otherBad }; break; }
+      // (a word cell's look-alike joined letters take the joined letters' guard: diffKSub)
+      const dK = isSub(r) && S.diffKSub != null ? S.diffKSub : S.diffK;
+      if ((ownBad || otherBad) && dK != null && align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost > bcost * dK) continue;
+      if (ownBad || otherBad) { rival = { t: r, cost: null, own: ownBad, other: otherBad, d }; if (!over.probe) break; }
     }
   }
   // S19: a part of the target written alone (a conjunct's base letter without the joined letter): the
@@ -529,6 +771,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   const stars = ok ? (q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
     ok, q, stars, R, P, L, C, s: c.s, why, hint, region, rival: rival ? rival.t.text : null, part: !!part,
+    diff: rival && !ok ? diffInfo(t, rival.t, S) : null,
     missing: missing.filter(m => m.length * t.cell >= 30),
     extra: extra.filter(e => (e.length - 1) * S.sample >= 30),
     map: F,

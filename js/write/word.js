@@ -12,8 +12,9 @@
 
 import { split } from '../aksharas.js';
 import { gradeShape } from './shape.js';
-import { getTarget, placement, FAMILY } from './glyph.js';
+import { getTarget, placement, FAMILY, frameRivals } from './glyph.js';
 import { syllableRivals } from './rivals.js';
+import { cellTargets } from './targets.js';
 
 export const CW = 600, WH = 1000;
 const SIZE = 820, MARGIN = 40;   // WH: the most a word box can be tall
@@ -171,7 +172,10 @@ export const ordinal = i => ORD[i] || `${i + 1}th`;
 //   scores >= 70, and at most one cell (two in words of 4+ aksharas) is borderline. A look-alike (rival) or
 //   empty cell is never borderline.
 export const WORD = {
-  over: { rivalK: 0.75, diffOwn: 0.25, diffOther: 0.75 },
+  // S20 diffL: the difference-region verdict for a cell (marks up to 70 units: a cell is drawn smaller)
+  // diffLSub: a look-alike joined letter in a cell takes the joined-letter verdict (targets.js CL)
+  over: { rivalK: 0.75, diffOwn: 0.25, diffOther: 0.75, diffL: { k: 0.65, hit: 0.5, small: 70 }, diffLSub: { k: 0.65, hit: 0.9, small: 30 }, diffKSub: 0.95 },
+  conjunct: true,
   borderline: { why: ['missing', 'extra', 'recall'], Rmin: 0.8, q: 85, missMax: 360, others: 70, twoFrom: 4 },
   spill: 0.3,   // S19 "Spill" below; 0 turns it off
 };
@@ -208,11 +212,15 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
   const per = assignInk(strokes, L);
   const cells = [];
   const rivalCache = new Map();
-  const rivalsOf = async text => {
+  const rivalsOf = async (text, t) => {
     if (!rivalCache.has(text)) {
       const rs = [];
       for (const x of syllableRivals(text, opts.letters || [])) { try { rs.push(await getTarget(x)); } catch { /* skip */ } }
-      rivalCache.set(text, rs);
+      // S20: a cell holding a joined letter: the part check (the akshara without its joined letter) and
+      // look-alike joined letters (WORD.conjunct false: off, for the before/after measure)
+      const cc = WORD.conjunct ? await cellTargets(t, text, opts.letters || []) : { parts: [], rivals: [] };
+      for (const r of cc.rivals) if (!rs.includes(r)) rs.push(r);
+      rivalCache.set(text, { rivals: await frameRivals(t, rs), parts: cc.parts, subRivals: cc.rivals });
     }
     return rivalCache.get(text);
   };
@@ -223,8 +231,8 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
     const m = letterMap(L, i, pl);
     const ink = inkW.map(s => s.map(apply(m)));
     // look-alikes of this akshara (its first letter or a vowel sign swapped): the rival check of the letters
-    const rivals = ink.length ? await rivalsOf(text) : [];
-    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, rivalQ: null })
+    const { rivals, parts, subRivals } = ink.length ? await rivalsOf(text, t) : { rivals: [], parts: [], subRivals: [] };
+    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, parts, subRivals, rivalQ: null })
       : { ok: false, q: 0, stars: 0, R: 0, P: 0, L: 0, C: 0, s: 1, why: ['empty'], hint: 'Its box is empty: write it in the shaded box.', missing: [], extra: [], map: p => p };
     return { r, t, pl, m, ink };
   };

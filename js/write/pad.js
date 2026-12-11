@@ -14,7 +14,9 @@
 //     fits: [{text, size, x, base, s, ox, oy}]: the text at its own placement, then p -> [ox + s x, oy + s y]
 //   pad.setHint([x, y] | null) a start ring · pad.replay(model?) -> Promise (the learner's strokes, timed)
 //   pad.destroy()
-//   Test hook on the element: el.__pad = {add(strokes), pl, layout} draws strokes without a pointer.
+//   Test hook on the element: el.__pad = {add(strokes), pl, layout, drawn()} draws strokes without a pointer.
+//   S20 review: every compare model is kept inside the pad (fitInside); missing-part marks and the look-alike
+//   spot (res.spot, pad box, drawn in the --close ring colours) follow it.
 //
 // Drawing: the guides, model and marks live on an offscreen layer that is rebuilt only when they change;
 // committed ink is kept on a second offscreen layer; a pointer move appends only the new segments of the
@@ -28,7 +30,7 @@
 // pad.settle() (S19): after a pass the ink turns the accent colour (a short pulse unless reduced motion).
 
 import { BOX } from './shape.js';
-import { placement, FAMILY } from './glyph.js';
+import { placement, FAMILY, inkBox } from './glyph.js';
 import * as wsound from './sounds.js';
 
 export const BASE_W = 44;
@@ -43,6 +45,29 @@ function cssVar(el, name, fb) {
 }
 function reducedMotion() {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+}
+
+/** S20 review: keeps a compare fit's model inside the pad. A fit draws its text (letter units) at pad point
+ *  [ox + s x, oy + s y]; aligned to large or offset ink it can run past the pad. The model is never drawn
+ *  larger than FIT_MAX times its guide (layout) size, and its box stays m inside the pad (room for the
+ *  missing-part bands drawn along it; less where the guide itself is closer to the edge): scaled down
+ *  about its centre (never up) and moved in.
+ *  -> { fit, box0: the model's pad box as given, box: as drawn, T: pad point -> pad point (the same move, so
+ *  marks on the model follow it) } */
+export const FIT_MAX = 1;   // the guide's own size: a word cell's guide already fills the pad's height
+export function fitInside(f, W, H, m = 56) {
+  const b = inkBox({ x: f.x, base: f.base, size: f.size }, f.text);
+  const mx = Math.max(0, Math.min(m, b[0], W - b[2])), my = Math.max(0, Math.min(m, b[1], H - b[3]));   // never tighter than the guide
+  const box0 = [f.ox + f.s * b[0], f.oy + f.s * b[1], f.ox + f.s * b[2], f.oy + f.s * b[3]];
+  const bw = Math.max(1, box0[2] - box0[0]), bh = Math.max(1, box0[3] - box0[1]);
+  const a = Math.min(1, FIT_MAX / Math.max(1e-6, f.s), (W - 2 * mx) / bw, (H - 2 * my) / bh);
+  const cx = (box0[0] + box0[2]) / 2, cy = (box0[1] + box0[3]) / 2;
+  const hw = (a * bw) / 2, hh = (a * bh) / 2;
+  const nx = clamp(cx, mx + hw, W - mx - hw), ny = clamp(cy, my + hh, H - my - hh);
+  const T = p => [nx + a * (p[0] - cx), ny + a * (p[1] - cy)];
+  const box = [nx - hw, ny - hh, nx + hw, ny + hh];
+  if (a === 1 && Math.abs(nx - cx) < 1e-6 && Math.abs(ny - cy) < 1e-6) return { fit: f, box0, box, T: p => p };
+  return { fit: { ...f, s: a * f.s, ox: nx + a * (f.ox - cx), oy: ny + a * (f.oy - cy) }, box0, box, T };
 }
 
 /** The default layout: one letter in the 1000 box. */
@@ -95,6 +120,7 @@ export function mountPad(root, opts = {}) {
   let tail = [];           // predicted points (display only)
   let marks = null;        // {res}
   let fits = null;         // compare overlay
+  let spotDrawn = null;    // the look-alike spot ring as last drawn (pad box)
   let hint = null;         // start ring [x, y]
   let penSeen = false, settled = false;
   let bgDirty = true, inkDirty = true, raf = 0, alive = true, replaying = null;
@@ -106,6 +132,7 @@ export function mountPad(root, opts = {}) {
       ink: cssVar(el, '--ink', '#1F1A17'), line: cssVar(el, '--line', '#DDD2C1'), border: cssVar(el, '--border', '#8C7F70'),
       wrong: cssVar(el, '--wrong', '#A8231C'), wrongBg: cssVar(el, '--wrong-bg', 'rgba(168,35,28,0.08)'),
       primary: cssVar(el, '--primary', '#0B6B63'), carrier: cssVar(el, '--ink-2', '#574C44'), accent: cssVar(el, '--accent', '#E9A100'),
+      close: cssVar(el, '--close', '#7A4F00'), closeBg: cssVar(el, '--close-bg', '#FBF0D2'),
     };
   }
 
@@ -174,10 +201,11 @@ export function mountPad(root, opts = {}) {
       };
       c.save();
       c.strokeStyle = C.wrong; c.lineCap = 'round'; c.lineJoin = 'round';
+      const missing = (marks.res.missing || []).map(run => run.map(follow(run)));   // on the model as drawn (fitInside)
       c.globalAlpha = 0.14; c.lineWidth = 96 * k;
-      for (const run of marks.res.missing || []) { path(run); c.stroke(); }
+      for (const run of missing) { path(run); c.stroke(); }
       c.globalAlpha = 1; c.lineWidth = 9 * k; c.setLineDash([0.1, 22 * k]);
-      for (const run of marks.res.missing || []) { path(run); c.stroke(); }
+      for (const run of missing) { path(run); c.stroke(); }
       c.restore();
     }
     if (hint && !marks) {
@@ -193,7 +221,7 @@ export function mountPad(root, opts = {}) {
   function overlays(c) {
     if (fits) {
       c.save(); c.globalAlpha = 0.45; c.fillStyle = C.primary; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-      for (const f of fits) {
+      for (const { fit: f } of fits) {
         c.setTransform(k * f.s, 0, 0, k * f.s, k * f.ox, k * f.oy);
         c.font = fontStr(f.size); c.fillText(f.text, f.x, f.base);
       }
@@ -201,16 +229,48 @@ export function mountPad(root, opts = {}) {
     }
     if (marks && marks.res) {
       c.save();
-      c.strokeStyle = C.wrong; c.lineWidth = 6 * k; c.setLineDash([16 * k, 10 * k]);
-      for (const run of marks.res.extra || []) {
+      c.strokeStyle = C.wrong; c.lineWidth = 7 * k; c.setLineDash([16 * k, 10 * k]);
+      // with a look-alike spot the spot names the difference: no second, red ring on the same cell
+      for (const run of marks.res.spot ? [] : marks.res.extra || []) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const p of run) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
         const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-        const rx = (x1 - x0) / 2 + 40, ry = (y1 - y0) / 2 + 40;
+        const rx = Math.max(56, (x1 - x0) / 2 + 40), ry = Math.max(56, (y1 - y0) / 2 + 40);
         c.beginPath(); c.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2); c.stroke();
       }
       c.restore();
+      // S20 review: the place where the look-alike differs, ringed in the "How they differ" panel's colours
+      const sp = marks.res.spot;
+      if (sp) {
+        const T = follow([[(sp[0] + sp[2]) / 2, (sp[1] + sp[3]) / 2]]);
+        const a = T([sp[0], sp[1]]), b = T([sp[2], sp[3]]);
+        const R = Math.max(60, 0.06 * Math.min(W, H) + 30);
+        const E = 12;   // the ring stays inside the pad
+        const rx = Math.min(Math.abs(b[0] - a[0]) / 2 + R, W / 2 - E), ry = Math.min(Math.abs(b[1] - a[1]) / 2 + R, H / 2 - E);
+        const cx = clamp((a[0] + b[0]) / 2, rx + E, W - rx - E), cy = clamp((a[1] + b[1]) / 2, ry + E, H - ry - E);
+        spotDrawn = [cx - rx, cy - ry, cx + rx, cy + ry];
+        c.save();
+        c.beginPath(); c.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2);
+        c.globalAlpha = 0.35; c.fillStyle = C.closeBg; c.fill();
+        c.globalAlpha = 1; c.strokeStyle = C.closeBg; c.lineWidth = 16 * k; c.stroke();   // a halo: readable on the pink cell
+        c.strokeStyle = C.close; c.lineWidth = 9 * k; c.setLineDash([22 * k, 12 * k]); c.stroke();
+        c.restore();
+      }
     }
+  }
+
+  // the move a model mark follows: the kept fit whose given box holds the run's centre (one fit: that one)
+  function follow(run) {
+    if (!fits || !run.length) return p => p;
+    if (fits.length === 1) return fits[0].T;
+    const x = run.reduce((s, p) => s + p[0], 0) / run.length, y = run.reduce((s, p) => s + p[1], 0) / run.length;
+    let best = fits[0], bd = Infinity;
+    for (const f of fits) {
+      const b = f.box0;
+      const d = Math.max(b[0] - x, 0, x - b[2]) + Math.max(b[1] - y, 0, y - b[3]);
+      if (d < bd) { bd = d; best = f; }
+    }
+    return best.T;
   }
 
   // the committed layer: bg, every stroke, the overlays; then the live stroke so far
@@ -343,7 +403,8 @@ export function mountPad(root, opts = {}) {
 
   const redrawAll = () => { bgDirty = true; schedule(); };
   const unsettle = () => { if (settled) { settled = false; el.removeAttribute('data-settled'); } };
-  const setFits = f => { fits = f && f.length ? f : null; el.toggleAttribute('data-compare', !!fits); };
+  // S20 review: each fit kept inside the pad (fitInside); marks on the model follow the same move
+  const setFits = f => { fits = f && f.length ? f.map(x => fitInside(x, W, H)) : null; el.toggleAttribute('data-compare', !!fits); };
 
   // ---- replay: the learner's own strokes, at their speed, over the model's demo when given ----
   function replay(model = null) {
@@ -445,6 +506,8 @@ export function mountPad(root, opts = {}) {
     },
     pl: L.pl || null,
     layout: L,
+    // S20 review: the compare models' pad boxes as drawn, and the pad size (tests: they stay inside)
+    drawn: () => ({ W, H, fits: fits ? fits.map(f => f.box) : [], spot: marks && marks.res && marks.res.spot ? spotDrawn : null }),
     // measurement hook: how long the pointer handlers take (S18 performance check)
     handlers: { onDown, onMove, onUp },
   };

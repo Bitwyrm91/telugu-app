@@ -1142,6 +1142,10 @@ export async function render(el, route) {
       text: anyClose && !anyWrong ? 'Almost right: look at these again' : isLetters ? 'Letters to revisit' : 'Words to revisit' }),
       h('ul', { class: 'sum-words' }, revisit), more) : null,
     h('div', { class: 'sum-actions' }, cont));
+    // S20 lesson-to-writing bridge: a quiet card under Continue (it never blocks it). Decided here from the
+    // lesson, the writing record and the stroke data already loaded for the lesson: no writing module loads.
+    const meet = isLetters ? newToWriting(lesson, letters, strokes) : [];
+    if (meet.length) box.append(meetCard(meet));
     el.replaceChildren(box);
     try { cont.focus({ preventScroll: true }); } catch { /* ignore */ }
     // S18 "Writing in reviews" (default off): after a "Practise again" run, up to two letters from memory.
@@ -1155,6 +1159,58 @@ export async function render(el, route) {
   }
 
   return cleanup;
+}
+
+// S20 lesson-to-writing bridge. The letters and syllables a letter lesson introduced that the learner has
+// not yet written: a letter or joined letter below stage 2 (Trace not passed), a syllable below 4 (Copy,
+// its first stage, not passed). A letter needs usable stroke data, a syllable its built entry. Read only:
+// nothing here touches cards, progress or the writing record.
+export const MEET_KEY = 'telugu.write-meet';
+export const MEET_RUN = 8;
+const MEET_SHOW = 6;
+function newToWriting(lesson, L, strokes) {
+  if (!lesson || !L || !Array.isArray(L.letters) || !strokes || !strokes.letters) return [];
+  let w = null;
+  try { w = store.get('writing'); } catch { w = null; }
+  const rec = id => (w && w.items && w.items[id] && typeof w.items[id] === 'object' ? w.items[id] : {});
+  const stage = id => Number(rec(id).stage) || 0;
+  const byId = new Map(L.letters.map(l => [l.id, l]));
+  const out = [];
+  for (const id of lesson.letters || []) {
+    const l = byId.get(id);
+    if (!l || stage(id) >= 2) continue;
+    if (l.type === 'cluster' ? !l.glyph : !exgen.strokeEntryOk(strokes.letters[id])) continue;
+    out.push({ id, te: l.say || l.glyph });
+  }
+  const carrierId = (L.letters.find(l => l.glyph === L.carrier) || {}).id;
+  for (const s of lesson.syllables || []) {
+    const p = s && s.parts;
+    if (!p) continue;
+    const c = L.letters.find(l => l.glyph === p.c && l.type !== 'cluster' && !/sign|mark|final/.test(l.type || ''));
+    const g = L.letters.find(l => l.glyph === p.s && /sign/.test(l.type || ''));
+    if (!c || !g || c.id === carrierId || !(L.built && L.built[c.id] && L.built[c.id][g.id])) continue;
+    const id = `S:${c.id}+${g.id}`;
+    if (stage(id) >= 4 || out.some(x => x.id === id)) continue;
+    out.push({ id, te: L.built[c.id][g.id].te || s.te });
+  }
+  return out.slice(0, MEET_RUN);
+}
+
+function meetCard(meet) {
+  const shown = meet.slice(0, MEET_SHOW);
+  const rest = meet.length - shown.length;
+  const go = h('button', { type: 'button', class: 'btn btn-secondary sum-meet-go', text: 'Write them' });
+  go.addEventListener('click', () => {
+    try { sessionStorage.setItem(MEET_KEY, JSON.stringify(meet.map(x => x.id))); } catch { /* storage blocked */ }
+    router.go('#/write/meet');
+  });
+  return h('section', { class: 'sum-meet', 'data-write-meet': '', 'data-n': String(meet.length), 'aria-labelledby': 'sum-meet-h' },
+    h('h2', { class: 'sum-meet-h', id: 'sum-meet-h', text: 'Write the letters you just met' }),
+    h('p', { class: 'sum-meet-note', text: 'Optional. Writing does not change your lesson score.' }),
+    h('ul', { class: 'sum-meet-list', 'aria-label': 'New to writing' },
+      shown.map(x => h('li', { class: 'sum-meet-item', 'data-meet-item': x.id }, teNode(x.te, { class: 'te-md' }))),
+      rest > 0 ? h('li', { class: 'sum-meet-more', text: `+${rest} more` }) : null),
+    go);
 }
 
 // design 1 #4: steps whose right sheet shows the answer block (no caption)
