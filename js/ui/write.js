@@ -4,6 +4,9 @@
 //                     these"), grid of met letters (stage dots, due mark), syllables once both parts are at
 //                     Recall, joined letters (S19: locked until both letters reach Copy), words from finished
 //                     lessons (locked until their letters reach Copy), "Practise now", "Free writing"
+//                     S22: the Words section is the course word pool grouped by unit and lesson; units past the
+//                     current one are closed <details> whose cells are only built when opened; a locked word says
+//                     why ("Write న at Copy first"); runs take at most 2 new words (pool.pickRun)
 //   #/write/<id>      one item's ladder from its stored stage to Recall (W:<item id> for a word)
 //   #/write/practice  a practice run (the Home card opens it); #/write/free the scratchpad
 //   #/write/meet      S20: the run from a lesson's "Write the letters you just met" card (ids in sessionStorage
@@ -12,15 +15,18 @@
 // Test hooks: [data-write-screen], [data-write-cell][data-item][data-stage][data-due][data-locked],
 // [data-session] (data-at, data-total), [data-summary] with [data-sum-item][data-stars][data-moved],
 // [data-free] (the scratchpad), [data-review-tail], S19: [data-write-progress] with [data-group][data-n] and
-// [data-seg][data-count], [data-weak] with [data-weak-item], [data-clusters].
+// [data-seg][data-count], [data-weak] with [data-weak-item], [data-clusters]; S22: [data-words] with
+// [data-word-unit][data-open|data-collapsed] (data-built once its cells exist), [data-word-lesson], .ww-reason;
+// the screen's data-render-ms (time to build and attach the grid).
 
 import * as store from '../store.js';
 import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
 import { confidenceKind } from './draw.js';
 import { teNode } from './te.js';
-import { describe, mountLadder, STAGE_NAMES, firstStage, starsNode } from '../write/ladder.js';
+import { describe, mountLadder, STAGE_NAMES, firstStage, topStage, starsNode } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
-import { loadPool, writeItems as poolItems, SESSION, groupStats, weakest, writeCounts } from '../write/pool.js';
+import { loadPool, writeItems as poolItems, SESSION, groupStats, weakest, writeCounts, pickRun } from '../write/pool.js';
+import { unitGroups, currentUnit, reasonText } from '../write/words.js';
 import { mountPad, letterLayout } from '../write/pad.js';
 import { wordLayout } from '../write/word.js';
 import { fontReady } from '../write/glyph.js';
@@ -46,9 +52,9 @@ function rivalsFor(item, L) {
   return rivalIds(item.id, L.letters || []).map(id => describe(id, L, null)).filter(Boolean);
 }
 
-function stageDots(stage, from) {
+function stageDots(stage, from, top = 4) {
   return h('span', { class: 'ww-dots', 'aria-hidden': 'true' },
-    STAGE_NAMES.slice(from).map((_, i) => h('span', { class: `ww-dot${i + from < stage ? ' is-past' : ''}${i + from === stage ? ' is-on' : ''}` })));
+    STAGE_NAMES.slice(from, top + 1).map((_, i) => h('span', { class: `ww-dot${i + from < stage ? ' is-past' : ''}${i + from === stage ? ' is-on' : ''}` })));
 }
 
 function applyHand(el) {
@@ -75,7 +81,7 @@ export async function render(el, route) {
 
   if (route && route.name === 'writeItem') {
     const id = route.params.id;
-    if (id === 'practice') { session(prog.pickSession(P.ids, SESSION, Date.now()), true); return stop; }
+    if (id === 'practice') { session(pickRun(P), true); return stop; }
     if (id === 'free') { free(); return stop; }
     // S21: the stroke review for a native writer and the optional handwriting samples (own modules, local data)
     if (id === 'review-strokes') return (await import('./write-review.js')).mountReview(page, P);
@@ -110,6 +116,14 @@ export async function render(el, route) {
       strokes: S, rivals: rivalsFor(item, L), lastLabel: 'Back to all writing',
       onFinish: () => { location.hash = '#/write'; },
     });
+    // S22: at Listen the meaning stays behind "Show meaning", so the title must not give it away
+    const lad = slot.querySelector('[data-ladder]');
+    if (lad && id.startsWith('W:')) {
+      const name = `Write: ${nameOf(item)}`;
+      const sync = () => { const t = lad.dataset.stage === 'listen' ? 'Listen and write' : name; if (title.textContent !== t) title.textContent = t; };
+      sync();
+      new MutationObserver(sync).observe(lad, { attributes: true, attributeFilter: ['data-stage'] });
+    }
     try { title.focus({ preventScroll: true }); } catch { /* ignore */ }
   }
 
@@ -129,6 +143,7 @@ export async function render(el, route) {
   // ---- grid ----
   function grid() {
     stop();
+    const t0 = performance.now();
     const { letters, syllables, words, clusters } = P;
     const now = Date.now();
     const items = prog.allItems();
@@ -142,26 +157,29 @@ export async function render(el, route) {
       return;
     }
     const go = h('button', { type: 'button', class: 'btn btn-main ww-go', text: 'Practise now' });
-    go.addEventListener('click', () => session(prog.pickSession(P.ids, SESSION, Date.now())));
+    go.addEventListener('click', () => session(pickRun(P)));
     // review r3 #4: the same due / new split as the Home card, short; never one big backlog number
+    // S22: never-written words are counted one by one only while there are at most two ("new words ready")
     const cnt = writeCounts(P.ids, now);
-    const runLen = Math.min(SESSION, cnt.due + cnt.fresh);
+    const runLen = cnt.run;
     const runTxt = `a run is ${runLen} ${runLen === 1 ? 'item' : 'items'}`;
-    const intro = h('p', { class: 'ww-intro', 'data-write-due': String(cnt.due), 'data-write-new': String(cnt.fresh), text: cnt.due
-      ? `${cnt.due} due today${cnt.fresh ? ` · ${cnt.fresh} new` : ''} · ${runTxt}`
-      : cnt.fresh ? `${cnt.fresh} new · ${runTxt}`
+    const parts = [cnt.due ? `${cnt.due} due today` : '', cnt.fresh ? `${cnt.fresh} new` : '', cnt.wordsReady ? 'new words ready' : ''].filter(Boolean);
+    const intro = h('p', { class: 'ww-intro', 'data-write-due': String(cnt.due), 'data-write-new': String(cnt.fresh),
+      'data-write-words': String(cnt.words), text: parts.length ? `${parts.join(' · ')} · ${runTxt}`
         : (dueN ? `${runTxt}` : 'Nothing is due. Practise any letter, or come back later.') });
-    const cell = (id, locked = null) => {
+    const cell = (id, locked = null, reason = null) => {
       const it = desc(id);
       if (!it) return null;
       const r = items[id] ? prog.getItem(id) : null;
       const from = firstStage(it);
+      const top = topStage(it);
       const stage = Math.max(from, r ? r.stage : 0);
       const due = r && r.stage >= 4 && prog.isDue(r, now);
       const kids = [it.word ? teNode(it.display, { class: 'ww-glyph ww-word' }) : teNode(it.display, { class: 'ww-glyph' }),
-        h('span', { class: 'ww-rom', text: it.word ? it.en : it.rom }), stageDots(stage, from),
-        due ? h('span', { class: 'ww-due', text: 'Due' }) : null];
-      const label = `${nameOf(it)}: ${locked ? `locked until ${locked}` : stage >= 4 ? 'writing from memory' : `next step ${STAGE_NAMES[stage]}`}${due ? ', due' : ''}`;
+        h('span', { class: 'ww-rom', text: it.word ? it.en : it.rom }), stageDots(stage, from, top),
+        due ? h('span', { class: 'ww-due', text: 'Due' }) : null,
+        reason ? h('span', { class: 'ww-reason', text: reason }) : null];
+      const label = `${nameOf(it)}: ${locked ? `locked until ${locked}${reason ? `. ${reason}` : ''}` : stage >= 4 ? 'writing from memory' : `next step ${STAGE_NAMES[stage]}`}${due ? ', due' : ''}`;
       const attrs = { class: `ww-cell${it.word ? ' ww-cell-word' : ''}`, 'data-write-cell': '', 'data-item': id,
         'data-stage': String(stage), 'data-due': String(!!due), 'aria-label': label };
       if (locked) return h('div', { ...attrs, role: 'img', 'data-locked': '' }, ...kids);
@@ -181,13 +199,49 @@ export async function render(el, route) {
         h('div', { class: 'ww-grid' }, clusters.map(c => cell(c.id, c.unlocked ? null
           : `you can copy ${(c.need.length ? c.need : c.ids.filter(Boolean)).map(rom).join(' and ')}`)).filter(Boolean))));
     }
-    if (words.length) {
-      blocks.push(h('section', { class: 'ww-group', 'data-words': '' }, h('h2', { class: 'ww-h2', text: 'Words' }),
-        h('p', { class: 'ww-note', text: 'Words from your lessons. Copy them, then write them from their meaning. A word opens when you can copy each of its letters.' }),
-        h('div', { class: 'ww-grid ww-grid-words' }, words.map(w => cell(w.id, w.unlocked ? null
-          : `you can copy ${w.needs.filter(n => prog.getItem(n).stage < 3).map(rom).join(', ')}`)).filter(Boolean))));
-    }
+    if (words.length) blocks.push(wordsSection(words, rom, cell));
     page.replaceChildren(head, intro, h('div', { class: 'ww-actions' }, go, freeBtn), ...blocks);
+    page.dataset.renderMs = (performance.now() - t0).toFixed(1);   // S22: build + attach, no layout read
+  }
+
+  // ---- S22: the Words section, by unit and lesson ----
+  function wordsSection(words, rom, cell) {
+    const wordCell = w => {
+      if (w.unlocked) return cell(w.id);
+      const r = w.reason || {};
+      const locked = r.kind === 'letters' ? `you can copy ${(r.ids || []).map(rom).join(', ')}` : `you finish its lesson`;
+      return cell(w.id, locked, reasonText(w.reason));
+    };
+    const lessonsNode = u => u.lessons.map(ls => h('section', { class: 'ww-lesson', 'data-word-lesson': ls.lesson || '' },
+      h('h4', { class: 'ww-h4', text: (P.lessonTitle && P.lessonTitle(ls.lesson)) || 'Words' }),
+      h('div', { class: 'ww-grid ww-grid-words' }, ls.words.map(wordCell).filter(Boolean))));
+    const groups = unitGroups(words);
+    const cur = currentUnit(words);
+    const curI = Math.max(0, groups.findIndex(u => u.unit === cur));
+    const unitName = u => {
+      const n = parseInt(String(u.unit).replace(/\D+/g, ''), 10);
+      const t = P.unitTitle && P.unitTitle(u.unit);
+      return `${Number.isFinite(n) ? `Unit ${n}` : u.unit}${t ? ` · ${t}` : ''}`;
+    };
+    const countTxt = u => `${u.open} of ${u.n} open`;
+    const units = groups.map((u, i) => {
+      if (i <= curI) {
+        return h('section', { class: 'ww-unit', 'data-word-unit': u.unit, 'data-open': '', 'data-built': '' },
+          h('h3', { class: 'ww-h3' }, unitName(u), ' ', h('span', { class: 'ww-unit-n', text: countTxt(u) })), ...lessonsNode(u));
+      }
+      // a later unit: closed; its cells (and their Telugu text) are only made when it is opened
+      const d = h('details', { class: 'ww-unit', 'data-word-unit': u.unit, 'data-collapsed': '' },
+        h('summary', { class: 'ww-h3 ww-sum-unit' }, unitName(u), ' ', h('span', { class: 'ww-unit-n', text: `${u.n} ${u.n === 1 ? 'word' : 'words'}` })));
+      d.addEventListener('toggle', () => {
+        if (!d.open || d.hasAttribute('data-built')) return;
+        d.setAttribute('data-built', '');
+        d.append(...lessonsNode(u));
+      });
+      return d;
+    });
+    return h('section', { class: 'ww-group', 'data-words': '' }, h('h2', { class: 'ww-h2', text: 'Words' }),
+      h('p', { class: 'ww-note', text: 'Words from your lessons. Copy them, write them from their meaning, then from their sound. A word opens when its lesson is done and you can copy each of its letters.' }),
+      ...units);
   }
 
   // ---- S19: the progress view ----
@@ -217,10 +271,11 @@ export async function render(el, route) {
     });
     const legend = h('ul', { class: 'wp-legend', 'aria-hidden': 'true' },
       [...used].sort().map(i => h('li', {}, h('span', { class: `wp-key wp-s${i}` }), NAMES[i])));
-    const { due, fresh } = writeCounts(P.ids, now);
+    const { due, fresh, wordsReady } = writeCounts(P.ids, now);
+    const ready = wordsReady ? ' New words are ready.' : '';
     const dueLine = h('p', { class: 'wp-due', 'data-due-today': String(due) }, due
-      ? [h('strong', { text: `${due} due today` }), ` to write from memory${fresh ? `, and ${fresh} still being learnt` : ''}.`]
-      : [fresh ? `Nothing due from memory today. ${fresh} still being learnt.` : 'Nothing due today.']);
+      ? [h('strong', { text: `${due} due today` }), ` to write from memory${fresh ? `, and ${fresh} still being learnt` : ''}.${ready}`]
+      : [fresh ? `Nothing due from memory today. ${fresh} still being learnt.${ready}` : `Nothing due today.${ready}`]);
     const weak = weakest(P.ids, 3);
     const weakBox = weak.length ? h('div', { class: 'wp-weak', 'data-weak': '' },
       h('p', { class: 'wp-weak-text', text: 'Hardest for you:' }),
@@ -270,7 +325,7 @@ export async function render(el, route) {
       if (!item) { at += 1; nextItem(); return; }
       const r = prog.getItem(item.id);
       const from = Math.max(firstStage(item), r.stage);
-      const to = from >= 4 ? 4 : Math.min(4, from + 1);
+      const to = from >= 4 ? from : from + 1;   // S22: at Listen (5) the review is Listen
       const row = { id: item.id, item, before: from, after: from, stars: 0, done: false };
       rows.push(row);
       current = mountLadder(slot, item, {
@@ -295,7 +350,7 @@ export async function render(el, route) {
       teNode(r.item.display, { class: 'ww-sum-te' }),
       h('span', { class: 'ww-sum-name', text: nameOf(r.item) }),
       r.stars ? starsNode(r.stars) : h('span', { class: 'ww-sum-skip', text: 'Skipped' }),
-      h('span', { class: 'ww-sum-move', text: r.after > r.before ? `Up to ${STAGE_NAMES[Math.min(4, r.after)]}` : r.before >= 4 ? 'Recall kept' : `At ${STAGE_NAMES[r.before]}` }))));
+      h('span', { class: 'ww-sum-move', text: r.after > r.before ? `Up to ${STAGE_NAMES[Math.min(5, r.after)]}` : r.before >= 4 ? `${STAGE_NAMES[Math.min(5, r.before)]} kept` : `At ${STAGE_NAMES[r.before]}` }))));
       const msg = h('div', { class: 'ww-done', tabindex: '-1', 'data-summary': '' },
         h('h2', { class: 'ww-h2', text: 'Practice done' }),
         h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} moved up a stage.` : ''}`.trim() }),
@@ -325,9 +380,10 @@ export async function render(el, route) {
       if (t) og1.append(h('option', { value: t, text: `${l.glyph}  ${l.rom || l.id}` }));
     }
     sel.append(og1);
-    if (P.words.length) {
+    const learnt = P.words.filter(w => w.lessonDone);   // S22: the words of finished lessons, not the whole course
+    if (learnt.length) {
       const og2 = h('optgroup', { label: 'Words' });
-      for (const w of P.words) og2.append(h('option', { value: w.item.te, text: `${w.item.te}  ${w.item.en || ''}` }));
+      for (const w of learnt) og2.append(h('option', { value: w.item.te, text: `${w.item.te}  ${w.item.en || ''}` }));
       sel.append(og2);
     }
     const lab = h('label', { class: 'ww-label', for: 'ww-model', text: 'Faint model' });

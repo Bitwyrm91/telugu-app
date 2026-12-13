@@ -7,13 +7,18 @@
 //     words: Map 'W:<item id>' -> {item, units} (write/word.js wordList) for word ids
 //   mountLadder(root, item, opts) -> {ready, destroy()}
 //     opts.from      first stage (default: the stored stage; syllables and words start at Copy)
-//     opts.to        last stage (default 4)
+//     opts.to        last stage (default: topStage(item): 4; 5 for a word with audio)
 //     opts.record    false: nothing is stored (default true)
 //     opts.rivals    look-alike items ([item]) for the rival check
 //     opts.onStage(i, outcome, res)  after each stage: outcome 'pass' | 'skip'
 //     opts.onFinish({passed, skipped}) after the last stage
 //     opts.inLesson  the lesson step: no "Next" after the last stage (the step's Continue goes on)
-// Test hooks on [data-ladder]: data-stage (watch|trace|fade|copy|recall|done), data-fails,
+//   topStage(item) -> 4 | 5   S22: a word with audio has a last stage, Listen (5): dictation after Recall
+//   memoryStage(key) -> bool  Recall and Listen: written from memory (no model until a pass or a fail)
+// S22 Listen: the word's audio plays (the learner's voice and slow settings; on its own only after the page has
+// had a user gesture, else from the Play button), Replay, the meaning behind "Show meaning"; graded as Recall.
+// Test hooks on [data-ladder]: data-stage (watch|trace|fade|copy|recall|listen|done), data-fails, data-played
+// (sounds started), data-meaning (Listen: shown after "Show meaning"),
 // data-result (pass|fail while shown), data-stars, data-mode (wide|seq for words), data-unit (seq: index);
 // el.__ladder = {item, draw(strokes), check(), next(), graded(), pad(), diff()}.
 //
@@ -38,8 +43,16 @@ import { wordLayout, gradeWord, fitsWide, fitFor, ordinal, MAX_CELL_PX } from '.
 import * as prog from './progress.js';
 import * as diag from './diag.js';
 
-export const STAGE_NAMES = ['Watch', 'Trace', 'Fade', 'Copy', 'Recall'];
+export const STAGE_NAMES = ['Watch', 'Trace', 'Fade', 'Copy', 'Recall', 'Listen'];
 const KEYS = prog.STAGES;
+const hasAudio = a => !!(a && (a.f || a.m || typeof a === 'string'));
+export const topStage = item => (item && item.word && item.word.item && hasAudio(item.word.item.audio) ? 5 : 4);
+export const memoryStage = key => key === 'recall' || key === 'listen';
+// the grader knows four stage settings: Listen is graded as Recall
+const gradeKey = key => (key === 'listen' ? 'recall' : key);
+const soundSettings = () => { try { const s = store.get('settings') || {}; return { voice: s.voice || 'f', slow: !!s.slow }; } catch { return { voice: 'f', slow: false }; } };
+// nothing plays on its own before the page has had a user gesture (browsers block it; S17 sounds rule)
+const mayAutoplay = () => { const u = typeof navigator !== 'undefined' ? navigator.userActivation : null; return !u || !!u.hasBeenActive; };
 const AUTO_MS = 1200;
 const FAILS_FOR_HELP = 3;
 export const TIGHT_PAD = 24;   // S21 item 3: target units around a subscript's own bounds in the panel
@@ -107,13 +120,15 @@ function praise(res) {
   return tips.length ? `${res.stars === 2 ? 'Good shape' : 'It counts'}. Next time ${tips[0]}.` : PRAISE[res.stars];
 }
 
+let uid = 0;
 export function mountLadder(root, item, opts = {}) {
   drawStyles();
   let alive = true;
   const stored = prog.getItem(item.id);
   const first = firstStage(item);
-  let stageI = Math.max(first, Math.min(4, opts.from ?? stored.stage));
-  const to = Math.min(4, opts.to ?? 4);
+  const top = topStage(item);
+  let stageI = Math.max(first, Math.min(top, opts.from ?? stored.stage));
+  const to = Math.min(top, opts.to ?? top);
   if (stageI > to) stageI = to;
   const record = opts.record !== false;
   let passed = 0, skipped = 0;
@@ -124,7 +139,7 @@ export function mountLadder(root, item, opts = {}) {
 
   const el = h('div', { class: 'wl', 'data-ladder': '', 'data-item': item.id });
   if (item.word) el.dataset.word = '';
-  const dots = h('ol', { class: 'wl-dots', 'aria-label': 'Stages' }, STAGE_NAMES.map((n, i) => h('li', { 'data-i': String(i) },
+  const dots = h('ol', { class: 'wl-dots', 'aria-label': 'Stages' }, STAGE_NAMES.slice(0, top + 1).map((n, i) => h('li', { 'data-i': String(i) },
     h('span', { class: 'wl-dot', 'aria-hidden': 'true' }), h('span', { class: 'wl-dot-name', text: n }))));
   if (first) [...dots.children].slice(0, first).forEach(d => { d.hidden = true; });
   const head = h('p', { class: 'wl-line', tabindex: '-1' });
@@ -163,7 +178,7 @@ export function mountLadder(root, item, opts = {}) {
     });
   }
   function setAttr() {
-    el.dataset.stage = stageI > to || stageI > 4 ? 'done' : KEYS[stageI];
+    el.dataset.stage = stageI > to || stageI > top ? 'done' : KEYS[stageI];
     el.dataset.fails = String(fails);
   }
 
@@ -251,10 +266,12 @@ export function mountLadder(root, item, opts = {}) {
   }
 
   function sound() { return item.letter || (item.word && item.word.item) || null; }
+  let played = 0;
   function playSound() {
     const s = sound();
     if (!s) return;
-    audio.play(s).catch(() => { later(() => { live.textContent = 'The sound did not play.'; }, 30); });
+    played += 1; el.dataset.played = String(played);
+    audio.play(s, soundSettings()).catch(() => { later(() => { live.textContent = 'The sound did not play.'; }, 30); });
   }
 
   // ---- stages ----
@@ -275,7 +292,7 @@ export function mountLadder(root, item, opts = {}) {
 
   function stageDone(outcome, res = null, firstTry = true, override = false) {
     const st = stageI;
-    if (record) prog.record(item.id, st, outcome, { q: res ? res.q : 0, firstTry, override });
+    if (record) prog.record(item.id, st, outcome, { q: res ? res.q : 0, firstTry, override, top });
     if (outcome === 'pass') passed += 1; else if (outcome === 'skip') skipped += 1;
     if (typeof opts.onStage === 'function') opts.onStage(st, outcome, res);
   }
@@ -345,7 +362,8 @@ export function mountLadder(root, item, opts = {}) {
 
   function padStage(key) {
     const word = item.word;
-    const recall = key === 'recall';
+    const recall = memoryStage(key);
+    const listen = key === 'listen';
     seq = null; layout = null; t0 = null; fit = null;
     if (word) {
       const n = word.units.length;
@@ -357,6 +375,7 @@ export function mountLadder(root, item, opts = {}) {
     const instr = word ? {
       copy: seq ? 'Copy the word, one syllable at a time.' : 'Copy the word in the box, one syllable in each space.',
       recall: `Write the word for “${item.en}”.${seq ? ' One syllable at a time.' : ''}`,
+      listen: `Write the word you hear.${seq ? ' One syllable at a time.' : ''}`,
     }[key] : {
       trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : 'Trace over the grey letter.',
       fade: 'Write it again. The letter fades as you write.',
@@ -370,7 +389,17 @@ export function mountLadder(root, item, opts = {}) {
         : h('div', { class: 'wl-copy-model' }, teNode(item.display, { class: 'te-lg' }));
       model.append(m);
     }
-    if (recall) {
+    if (listen) {
+      // S22 dictation: the sound is the prompt; the meaning stays hidden until asked for
+      delete el.dataset.meaning;
+      const en = h('span', { class: 'wl-en', id: `wl-en-${++uid}`, text: `“${item.en}”`, hidden: true });
+      const play = btn(mayAutoplay() ? 'Replay' : 'Play the word', 'btn-secondary wl-hear wl-play', () => { playSound(); play.textContent = 'Replay'; });
+      const show = btn('Show meaning', 'btn-quiet wl-meaning', () => {
+        en.hidden = false; show.hidden = true; show.setAttribute('aria-expanded', 'true'); el.dataset.meaning = '';
+      }, { 'aria-expanded': 'false', 'aria-controls': en.id });
+      model.append(h('div', { class: 'wl-recall wl-listen' }, play, show, en));
+      if (mayAutoplay()) playSound();
+    } else if (recall) {
       const s = sound();
       model.append(h('div', { class: 'wl-recall' },
         word ? h('span', { class: 'wl-en', text: `“${item.en}”` }) : h('span', { class: 'wl-rom', text: item.rom }),
@@ -466,7 +495,7 @@ export function mountLadder(root, item, opts = {}) {
 
   // the tools row: Hints (Fade / Copy with stroke data), Compare, Replay mine, I wrote it right
   function toolsFor(key) {
-    const recall = key === 'recall';
+    const recall = memoryStage(key);
     // S18: in a lesson the row stays short (shorter Tab loop): no Hints toggle (the Write screen's setting
     // applies), and Compare / Replay mine only after a failed check
     const lesson = !!opts.inLesson;
@@ -520,7 +549,7 @@ export function mountLadder(root, item, opts = {}) {
   async function grade() {
     const key = KEYS[stageI];
     if (layout) {
-      const r = await gradeWord(layout, pad.strokes(), key, { letters: item.word.letters || [] });
+      const r = await gradeWord(layout, pad.strokes(), gradeKey(key), { letters: item.word.letters || [] });
       r.fits = r.cells.map(c => c.fit).filter(Boolean);
       r.__strokes = pad.count();
       return r;
@@ -548,7 +577,7 @@ export function mountLadder(root, item, opts = {}) {
       parts = xp; kindOver = xo;
     }
     await frameRivals(t, rivals);   // S20: look-alikes in the target's frame for the difference-region check
-    const r = gradeShape(t, pad.strokes(), key, { ...kindOver, rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
+    const r = gradeShape(t, pad.strokes(), gradeKey(key), { ...kindOver, rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
       ...(seq ? { subRivals, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
     if (r.diff) r.diff.pl = t.pl;
     // marks on the pad: the missing runs undo the grader's normalise, so they sit on the aligned model
@@ -600,15 +629,15 @@ export function mountLadder(root, item, opts = {}) {
     // S20: a look-alike fail shows how the two differ (under the buttons); the line names the look-alike
     const cell = layout && res.cells ? res.cells[res.bad] : null;
     // not at Recall: the panel draws the target, which Recall hides until a pass (S17)
-    const dif = key === 'recall' ? null : cell ? (cell.diff ? { ...cell.diff, pl: cell.pl } : null) : res.diff || null;
+    const dif = memoryStage(key) ? null : cell ? (cell.diff ? { ...cell.diff, pl: cell.pl } : null) : res.diff || null;
     // S20 review: the differing spot on the pad too, in the panel's ring colour (target space -> pad by the fit)
     const ff = cell ? cell.fit : (res.fits || [])[0];
     const rb = dif && (dif.ring || dif.box);
     const spot = rb && dif.pl && ff ? [ff.ox + ff.s * rb[0], ff.oy + ff.s * rb[1], ff.ox + ff.s * rb[2], ff.oy + ff.s * rb[3]] : null;
     pad.mark({ ...(res.padMarks || res), spot, spotTight: !!(spot && dif.tight) });
     pad.compare(res.fits);
-    if (key === 'recall' && fails === 1 && record) prog.record(item.id, 4, 'fail', { q: res.q, firstTry: true });
-    const tail = key === 'recall' ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
+    if (memoryStage(key) && fails === 1 && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
+    const tail = memoryStage(key) ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
     showDiff(dif && dif.pl ? dif : null);
     const hint = dif && dif.pl ? `That looks like ${dif.rival}. See how they differ below.` : res.hint;
     if (item.word) {
@@ -635,9 +664,9 @@ export function mountLadder(root, item, opts = {}) {
   }
 
   function override() {
-    if (!pad || el.dataset.result !== 'fail' || KEYS[stageI] !== 'recall') return;
+    if (!pad || el.dataset.result !== 'fail' || !memoryStage(KEYS[stageI])) return;
     const res = graded;
-    diag.log({ id: item.id, stage: 'recall', kind: 'override', tries: fails, text: item.text, scores: res || {}, ...diagInk(res) });
+    diag.log({ id: item.id, stage: KEYS[stageI], kind: 'override', tries: fails, text: item.text, scores: res || {}, ...diagInk(res) });
     const r = { q: 0, stars: 1, override: true };
     stageDone('pass', r, false, true);
     showPass(r, 'Counted as right, with one star. Thank you: this helps make the checker fairer.');
@@ -669,8 +698,13 @@ export function mountLadder(root, item, opts = {}) {
     // (replaceChildren would print a null as the text "null", so the optional reveal is spread in)
     result.replaceChildren(starsNode(n), h('p', { class: 'wl-praise', text }),
       // Recall hides the target until it is written; after the pass it is shown to compare
-      ...(KEYS[stageI] === 'recall' ? [h('p', { class: 'wl-reveal' }, item.word ? 'The word: ' : 'The letter: ', teNode(item.display, { class: 'te-md' }))] : []));
+      ...(memoryStage(KEYS[stageI]) ? [h('p', { class: 'wl-reveal' }, item.word ? 'The word: ' : 'The letter: ', teNode(item.display, { class: 'te-md' }))] : []));
     say(`${STAGE_NAMES[stageI]} passed.`, false, true);
+    if (KEYS[stageI] === 'listen') {   // after the pass the meaning is shown too
+      const en = model.querySelector('.wl-listen .wl-en'), sm = model.querySelector('.wl-meaning');
+      if (en) en.hidden = false;
+      if (sm) sm.hidden = true;
+    }
     if (pad && pad.marked()) pad.unmark();
     if (seq) { seq.j = item.word.units.length; stripNode(true); }
     help.hidden = true;

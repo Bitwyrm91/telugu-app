@@ -1,0 +1,3047 @@
+{
+ "v": 1,
+ "limits": {
+  "min": 2,
+  "max": 6
+ },
+ "count": 102,
+ "words": [
+  {
+   "id": "W:u01.namaskaram",
+   "text": "నమస్కారం",
+   "units": [
+    "న",
+    "మ",
+    "స్కా",
+    "రం"
+   ],
+   "gloss": "hello (polite)",
+   "rom": "namaskāram",
+   "lesson": "u01.l1",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.namaskaram",
+   "audio": {
+    "f": "../audio/u01/c818b9b43a21ee8c.f.mp3",
+    "m": "../audio/u01/79de0d097f6d4797.m.mp3"
+   },
+   "base": [
+    "na",
+    "ma",
+    "sa",
+    "ka",
+    "ra"
+   ],
+   "letters": [
+    "na",
+    "ma",
+    "cl-ska",
+    "sa",
+    "ka",
+    "sign-aa",
+    "ra",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u01.bagunnara",
+   "text": "బాగున్నారా",
+   "units": [
+    "బా",
+    "గు",
+    "న్నా",
+    "రా"
+   ],
+   "gloss": "how are you? (polite)",
+   "rom": "bāgunnārā?",
+   "lesson": "u01.l1",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.bagunnara",
+   "audio": {
+    "f": "../audio/u01/e34c9a1f651a8294.f.mp3",
+    "m": "../audio/u01/975d4248e1229aa8.m.mp3"
+   },
+   "base": [
+    "ba",
+    "ga",
+    "na",
+    "ra"
+   ],
+   "letters": [
+    "ba",
+    "sign-aa",
+    "ga",
+    "sign-u",
+    "cl-nna",
+    "na",
+    "ra"
+   ]
+  },
+  {
+   "id": "W:u01.bagunnanu",
+   "text": "బాగున్నాను",
+   "units": [
+    "బా",
+    "గు",
+    "న్నా",
+    "ను"
+   ],
+   "gloss": "I'm fine",
+   "rom": "bāgunnānu",
+   "lesson": "u01.l1",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.bagunnanu",
+   "audio": {
+    "f": "../audio/u01/c17a02adbce86c7d.f.mp3",
+    "m": "../audio/u01/1ae54d0259408845.m.mp3"
+   },
+   "base": [
+    "ba",
+    "ga",
+    "na"
+   ],
+   "letters": [
+    "ba",
+    "sign-aa",
+    "ga",
+    "sign-u",
+    "cl-nna",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u01.miru",
+   "text": "మీరు",
+   "units": [
+    "మీ",
+    "రు"
+   ],
+   "gloss": "you (polite)",
+   "rom": "mīru",
+   "lesson": "u01.l1",
+   "unit": "u01",
+   "also": [
+    "u03.a1"
+   ],
+   "source": "item",
+   "item": "u01.miru",
+   "audio": {
+    "f": "../audio/u01/bd360f06aff8b626.f.mp3",
+    "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3"
+   },
+   "base": [
+    "ma",
+    "ra"
+   ],
+   "letters": [
+    "ma",
+    "sign-ii",
+    "ra",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.w.mari",
+   "text": "మరి",
+   "units": [
+    "మ",
+    "రి"
+   ],
+   "gloss": "and, then",
+   "rom": "mari",
+   "lesson": "u01.l1",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ma",
+    "ra"
+   ],
+   "letters": [
+    "ma",
+    "ra",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u01.avunu",
+   "text": "అవును",
+   "units": [
+    "అ",
+    "వు",
+    "ను"
+   ],
+   "gloss": "yes",
+   "rom": "avunu",
+   "lesson": "u01.l2",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.avunu",
+   "audio": {
+    "f": "../audio/u01/a0509ad66c1c5cee.f.mp3",
+    "m": "../audio/u01/4b5bac492049be21.m.mp3"
+   },
+   "base": [
+    "a",
+    "va",
+    "na"
+   ],
+   "letters": [
+    "a",
+    "va",
+    "sign-u",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u01.avunandi",
+   "text": "అవునండి",
+   "units": [
+    "అ",
+    "వు",
+    "నం",
+    "డి"
+   ],
+   "gloss": "yes (respectful)",
+   "rom": "avunaṇḍi",
+   "lesson": "u01.l2",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.avunandi",
+   "audio": {
+    "f": "../audio/u01/4e9ebcaad1f3bde8.f.mp3",
+    "m": "../audio/u01/1992bf15083a6eb1.m.mp3"
+   },
+   "base": [
+    "a",
+    "va",
+    "na",
+    "dda"
+   ],
+   "letters": [
+    "a",
+    "va",
+    "sign-u",
+    "na",
+    "anusvara",
+    "dda",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u01.kadu",
+   "text": "కాదు",
+   "units": [
+    "కా",
+    "దు"
+   ],
+   "gloss": "no, it isn't",
+   "rom": "kādu",
+   "lesson": "u01.l2",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.kadu",
+   "audio": {
+    "f": "../audio/u01/2976442da02896c8.f.mp3",
+    "m": "../audio/u01/b1d91cd7eb240467.m.mp3"
+   },
+   "base": [
+    "ka",
+    "da"
+   ],
+   "letters": [
+    "ka",
+    "sign-aa",
+    "da",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.sare",
+   "text": "సరే",
+   "units": [
+    "స",
+    "రే"
+   ],
+   "gloss": "okay",
+   "rom": "sarē",
+   "lesson": "u01.l2",
+   "unit": "u01",
+   "also": [
+    "u05.a1"
+   ],
+   "source": "item",
+   "item": "u01.sare",
+   "audio": {
+    "f": "../audio/u01/50290acd742bbda8.f.mp3",
+    "m": "../audio/u01/08de37d643578d58.m.mp3"
+   },
+   "base": [
+    "sa",
+    "ra"
+   ],
+   "letters": [
+    "sa",
+    "ra",
+    "sign-ee"
+   ]
+  },
+  {
+   "id": "W:u01.manchidi",
+   "text": "మంచిది",
+   "units": [
+    "మం",
+    "చి",
+    "ది"
+   ],
+   "gloss": "good, fine",
+   "rom": "mañchidi",
+   "lesson": "u01.l2",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.manchidi",
+   "audio": {
+    "f": "../audio/u01/1f4b083b58d258d1.f.mp3",
+    "m": "../audio/u01/234ebc54641aab8a.m.mp3"
+   },
+   "base": [
+    "ma",
+    "cha",
+    "da"
+   ],
+   "letters": [
+    "ma",
+    "anusvara",
+    "cha",
+    "sign-i",
+    "da"
+   ]
+  },
+  {
+   "id": "W:u01.dhanyavadalu",
+   "text": "ధన్యవాదాలు",
+   "units": [
+    "ధ",
+    "న్య",
+    "వా",
+    "దా",
+    "లు"
+   ],
+   "gloss": "thank you (formal)",
+   "rom": "dhanyavādālu",
+   "lesson": "u01.l3",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.dhanyavadalu",
+   "audio": {
+    "f": "../audio/u01/0b7dc4e0fd58efca.f.mp3",
+    "m": "../audio/u01/ca6f5549ed12a0f5.m.mp3"
+   },
+   "base": [
+    "dha",
+    "na",
+    "ya",
+    "va",
+    "da",
+    "la"
+   ],
+   "letters": [
+    "dha",
+    "cl-nya",
+    "na",
+    "ya",
+    "va",
+    "sign-aa",
+    "da",
+    "la",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.kshaminchandi",
+   "text": "క్షమించండి",
+   "units": [
+    "క్ష",
+    "మిం",
+    "చం",
+    "డి"
+   ],
+   "gloss": "sorry, pardon me (formal)",
+   "rom": "kṣamiñchaṇḍi",
+   "lesson": "u01.l3",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.kshaminchandi",
+   "audio": {
+    "f": "../audio/u01/c0761162403a610d.f.mp3",
+    "m": "../audio/u01/cfe2e2f3ff2815e9.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ssa",
+    "ma",
+    "cha",
+    "dda"
+   ],
+   "letters": [
+    "cl-ksha",
+    "ka",
+    "ssa",
+    "ma",
+    "sign-i",
+    "anusvara",
+    "cha",
+    "dda"
+   ]
+  },
+  {
+   "id": "W:u01.sorry",
+   "text": "సారీ",
+   "units": [
+    "సా",
+    "రీ"
+   ],
+   "gloss": "sorry (everyday)",
+   "rom": "sārī",
+   "lesson": "u01.l3",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.sorry",
+   "audio": {
+    "f": "../audio/u01/cdc0c5421dd94394.f.mp3",
+    "m": "../audio/u01/8a7d569df94f0739.m.mp3"
+   },
+   "base": [
+    "sa",
+    "ra"
+   ],
+   "letters": [
+    "sa",
+    "sign-aa",
+    "ra",
+    "sign-ii"
+   ]
+  },
+  {
+   "id": "W:u01.parvaledu",
+   "text": "పర్వాలేదు",
+   "units": [
+    "ప",
+    "ర్వా",
+    "లే",
+    "దు"
+   ],
+   "gloss": "it's okay, no problem",
+   "rom": "parvālēdu",
+   "lesson": "u01.l3",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.parvaledu",
+   "audio": {
+    "f": "../audio/u01/e5f7d14e799c0007.f.mp3",
+    "m": "../audio/u01/941bae33ab2204a2.m.mp3"
+   },
+   "base": [
+    "pa",
+    "ra",
+    "va",
+    "la",
+    "da"
+   ],
+   "letters": [
+    "pa",
+    "ra",
+    "va",
+    "sign-aa",
+    "la",
+    "sign-ee",
+    "da",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.konchem",
+   "text": "కొంచెం",
+   "units": [
+    "కొం",
+    "చెం"
+   ],
+   "gloss": "a little",
+   "rom": "koñchem",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.konchem",
+   "audio": {
+    "f": "../audio/u01/993162394c2f38aa.f.mp3",
+    "m": "../audio/u01/dab241f5cb8f1fd1.m.mp3"
+   },
+   "base": [
+    "ka",
+    "cha"
+   ],
+   "letters": [
+    "ka",
+    "sign-o",
+    "anusvara",
+    "cha",
+    "sign-e"
+   ]
+  },
+  {
+   "id": "W:u01.w.naku",
+   "text": "నాకు",
+   "units": [
+    "నా",
+    "కు"
+   ],
+   "gloss": "to me",
+   "rom": "nāku",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "na",
+    "ka"
+   ],
+   "letters": [
+    "na",
+    "sign-aa",
+    "ka",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.w.telugu",
+   "text": "తెలుగు",
+   "units": [
+    "తె",
+    "లు",
+    "గు"
+   ],
+   "gloss": "Telugu",
+   "rom": "telugu",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ta",
+    "la",
+    "ga"
+   ],
+   "letters": [
+    "ta",
+    "sign-e",
+    "la",
+    "sign-u",
+    "ga"
+   ]
+  },
+  {
+   "id": "W:u01.w.vachchu",
+   "text": "వచ్చు",
+   "units": [
+    "వ",
+    "చ్చు"
+   ],
+   "gloss": "comes (= know how to)",
+   "rom": "vachchu",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "va",
+    "cha"
+   ],
+   "letters": [
+    "va",
+    "cl-chcha",
+    "cha",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.w.artham",
+   "text": "అర్థం",
+   "units": [
+    "అ",
+    "ర్థం"
+   ],
+   "gloss": "meaning",
+   "rom": "artham",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [
+    "u09.a2"
+   ],
+   "source": "token",
+   "audio": {
+    "f": "../audio/letters/7c05873dc4ecd15a.f.mp3",
+    "m": "../audio/letters/270ef8ff1056b89e.m.mp3"
+   },
+   "base": [
+    "a",
+    "ra",
+    "tha"
+   ],
+   "letters": [
+    "a",
+    "cl-rtha",
+    "ra",
+    "tha",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u01.w.kaledu",
+   "text": "కాలేదు",
+   "units": [
+    "కా",
+    "లే",
+    "దు"
+   ],
+   "gloss": "didn't become",
+   "rom": "kālēdu",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ka",
+    "la",
+    "da"
+   ],
+   "letters": [
+    "ka",
+    "sign-aa",
+    "la",
+    "sign-ee",
+    "da",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.w.mellaga",
+   "text": "మెల్లగా",
+   "units": [
+    "మె",
+    "ల్ల",
+    "గా"
+   ],
+   "gloss": "slowly",
+   "rom": "mellagā",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ma",
+    "la",
+    "ga"
+   ],
+   "letters": [
+    "ma",
+    "sign-e",
+    "cl-lla",
+    "la",
+    "ga",
+    "sign-aa"
+   ]
+  },
+  {
+   "id": "W:u01.w.cheppandi",
+   "text": "చెప్పండి",
+   "units": [
+    "చె",
+    "ప్పం",
+    "డి"
+   ],
+   "gloss": "please say",
+   "rom": "cheppaṇḍi",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "cha",
+    "pa",
+    "dda"
+   ],
+   "letters": [
+    "cha",
+    "sign-e",
+    "cl-ppa",
+    "pa",
+    "anusvara",
+    "dda",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u01.w.malli",
+   "text": "మళ్ళీ",
+   "units": [
+    "మ",
+    "ళ్ళీ"
+   ],
+   "gloss": "again",
+   "rom": "maḷḷī",
+   "lesson": "u01.l4",
+   "unit": "u01",
+   "also": [
+    "u01.l5"
+   ],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ma",
+    "lla"
+   ],
+   "letters": [
+    "ma",
+    "cl-llla",
+    "lla",
+    "sign-ii"
+   ]
+  },
+  {
+   "id": "W:u01.vellostanu",
+   "text": "వెళ్ళొస్తాను",
+   "units": [
+    "వె",
+    "ళ్ళొ",
+    "స్తా",
+    "ను"
+   ],
+   "gloss": "goodbye (\"I'll go and come back\")",
+   "rom": "veḷḷostānu",
+   "lesson": "u01.l5",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.vellostanu",
+   "audio": {
+    "f": "../audio/u01/ae72df3f22d977e0.f.mp3",
+    "m": "../audio/u01/d6ef556bf1714b9f.m.mp3"
+   },
+   "base": [
+    "va",
+    "lla",
+    "sa",
+    "ta",
+    "na"
+   ],
+   "letters": [
+    "va",
+    "sign-e",
+    "cl-llla",
+    "lla",
+    "sign-o",
+    "cl-sta",
+    "sa",
+    "ta",
+    "sign-aa",
+    "na",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u01.w.kaluddam",
+   "text": "కలుద్దాం",
+   "units": [
+    "క",
+    "లు",
+    "ద్దాం"
+   ],
+   "gloss": "let's meet",
+   "rom": "kaluddām",
+   "lesson": "u01.l5",
+   "unit": "u01",
+   "also": [],
+   "source": "token",
+   "audio": null,
+   "base": [
+    "ka",
+    "la",
+    "da"
+   ],
+   "letters": [
+    "ka",
+    "la",
+    "sign-u",
+    "cl-dda",
+    "da",
+    "sign-aa",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u01.jagratta",
+   "text": "జాగ్రత్త",
+   "units": [
+    "జా",
+    "గ్ర",
+    "త్త"
+   ],
+   "gloss": "take care",
+   "rom": "jāgratta",
+   "lesson": "u01.l5",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.jagratta",
+   "audio": {
+    "f": "../audio/u01/fd09767a71862824.f.mp3",
+    "m": "../audio/u01/aa73d06b7d87f088.m.mp3"
+   },
+   "base": [
+    "ja",
+    "ga",
+    "ra",
+    "ta"
+   ],
+   "letters": [
+    "ja",
+    "sign-aa",
+    "ga",
+    "ra",
+    "cl-tta",
+    "ta"
+   ]
+  },
+  {
+   "id": "W:u01.randi",
+   "text": "రండి",
+   "units": [
+    "రం",
+    "డి"
+   ],
+   "gloss": "please come (in)",
+   "rom": "raṇḍi",
+   "lesson": "u01.l5",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.randi",
+   "audio": {
+    "f": "../audio/u01/b5375858f0644e1a.f.mp3",
+    "m": "../audio/u01/40542e1e3359b292.m.mp3"
+   },
+   "base": [
+    "ra",
+    "dda"
+   ],
+   "letters": [
+    "ra",
+    "anusvara",
+    "dda",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u01.kurchondi",
+   "text": "కూర్చోండి",
+   "units": [
+    "కూ",
+    "ర్చోం",
+    "డి"
+   ],
+   "gloss": "please sit",
+   "rom": "kūrchōṇḍi",
+   "lesson": "u01.l5",
+   "unit": "u01",
+   "also": [],
+   "source": "item",
+   "item": "u01.kurchondi",
+   "audio": {
+    "f": "../audio/u01/3a72ab1814b9ea15.f.mp3",
+    "m": "../audio/u01/ed1dd99599a01969.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ra",
+    "cha",
+    "dda"
+   ],
+   "letters": [
+    "ka",
+    "sign-uu",
+    "ra",
+    "cha",
+    "sign-oo",
+    "anusvara",
+    "dda",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u01.w.mana",
+   "text": "మన",
+   "units": [
+    "మ",
+    "న"
+   ],
+   "gloss": "our (including you)",
+   "rom": "mana",
+   "lesson": "u01.a1",
+   "unit": "u01",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/e09ab226c7b559c4.f.mp3",
+    "m": "../audio/letters/8e79171142e5095f.m.mp3"
+   },
+   "base": [
+    "ma",
+    "na"
+   ],
+   "letters": [
+    "ma",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u01.w.mama",
+   "text": "మామ",
+   "units": [
+    "మా",
+    "మ"
+   ],
+   "gloss": "mother's brother; father-in-law",
+   "rom": "māma",
+   "lesson": "u01.a1",
+   "unit": "u01",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/87378b2ede2529f5.f.mp3",
+    "m": "../audio/letters/f956acd747024224.m.mp3"
+   },
+   "base": [
+    "ma"
+   ],
+   "letters": [
+    "ma",
+    "sign-aa"
+   ]
+  },
+  {
+   "id": "W:u01.w.manam",
+   "text": "మనం",
+   "units": [
+    "మ",
+    "నం"
+   ],
+   "gloss": "we (including you)",
+   "rom": "manam",
+   "lesson": "u01.a2",
+   "unit": "u01",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/937933518445e091.f.mp3",
+    "m": "../audio/letters/4a4bfeed30f148be.m.mp3"
+   },
+   "base": [
+    "ma",
+    "na"
+   ],
+   "letters": [
+    "ma",
+    "na",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u02.w.karam",
+   "text": "కారం",
+   "units": [
+    "కా",
+    "రం"
+   ],
+   "gloss": "chilli powder; spicy heat",
+   "rom": "kāram",
+   "lesson": "u02.a1",
+   "unit": "u02",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/3114e5d9c24b15c8.f.mp3",
+    "m": "../audio/letters/6111b9010df9f6e6.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ra"
+   ],
+   "letters": [
+    "ka",
+    "sign-aa",
+    "ra",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u02.w.vana",
+   "text": "వాన",
+   "units": [
+    "వా",
+    "న"
+   ],
+   "gloss": "rain",
+   "rom": "vāna",
+   "lesson": "u02.a1",
+   "unit": "u02",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/109bdbb46f3d45f3.f.mp3",
+    "m": "../audio/letters/0a37110dfeef443d.m.mp3"
+   },
+   "base": [
+    "va",
+    "na"
+   ],
+   "letters": [
+    "va",
+    "sign-aa",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u02.w.kaki",
+   "text": "కాకి",
+   "units": [
+    "కా",
+    "కి"
+   ],
+   "gloss": "crow",
+   "rom": "kāki",
+   "lesson": "u02.a1",
+   "unit": "u02",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/786e9d497e9e8f28.f.mp3",
+    "m": "../audio/letters/6631251ed97440e1.m.mp3"
+   },
+   "base": [
+    "ka"
+   ],
+   "letters": [
+    "ka",
+    "sign-aa",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u02.w.ivi",
+   "text": "ఇవి",
+   "units": [
+    "ఇ",
+    "వి"
+   ],
+   "gloss": "these (things)",
+   "rom": "ivi",
+   "lesson": "u02.a1",
+   "unit": "u02",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/0c9d9918f34ea6d7.f.mp3",
+    "m": "../audio/letters/4cef9e97925e36de.m.mp3"
+   },
+   "base": [
+    "i",
+    "va"
+   ],
+   "letters": [
+    "i",
+    "va",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u02.w.kala",
+   "text": "కల",
+   "units": [
+    "క",
+    "ల"
+   ],
+   "gloss": "dream",
+   "rom": "kala",
+   "lesson": "u02.a2",
+   "unit": "u02",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/28c8fafa0d59c1a8.f.mp3",
+    "m": "../audio/letters/e1be12d02d798dd0.m.mp3"
+   },
+   "base": [
+    "ka",
+    "la"
+   ],
+   "letters": [
+    "ka",
+    "la"
+   ]
+  },
+  {
+   "id": "W:u03.w.tala",
+   "text": "తల",
+   "units": [
+    "త",
+    "ల"
+   ],
+   "gloss": "head",
+   "rom": "tala",
+   "lesson": "u03.a1",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/91714f59bcb12d77.f.mp3",
+    "m": "../audio/letters/a004d608a74f8998.m.mp3"
+   },
+   "base": [
+    "ta",
+    "la"
+   ],
+   "letters": [
+    "ta",
+    "la"
+   ]
+  },
+  {
+   "id": "W:u03.w.dari",
+   "text": "దారి",
+   "units": [
+    "దా",
+    "రి"
+   ],
+   "gloss": "way, path",
+   "rom": "dāri",
+   "lesson": "u03.a1",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/a6dd9b6c131adfb1.f.mp3",
+    "m": "../audio/letters/714ee52cba3ef1de.m.mp3"
+   },
+   "base": [
+    "da",
+    "ra"
+   ],
+   "letters": [
+    "da",
+    "sign-aa",
+    "ra",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u03.w.undi",
+   "text": "ఉంది",
+   "units": [
+    "ఉం",
+    "ది"
+   ],
+   "gloss": "there is, it is there",
+   "rom": "undi",
+   "lesson": "u03.a1",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/93be9d25dafca315.f.mp3",
+    "m": "../audio/letters/45126d057bc506ae.m.mp3"
+   },
+   "base": [
+    "u",
+    "da"
+   ],
+   "letters": [
+    "u",
+    "anusvara",
+    "da",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u03.w.pani",
+   "text": "పని",
+   "units": [
+    "ప",
+    "ని"
+   ],
+   "gloss": "work",
+   "rom": "pani",
+   "lesson": "u03.a2",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/1d0774d7f4f296c6.f.mp3",
+    "m": "../audio/letters/8fe6825bed078965.m.mp3"
+   },
+   "base": [
+    "pa",
+    "na"
+   ],
+   "letters": [
+    "pa",
+    "na",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u03.w.pulu",
+   "text": "పూలు",
+   "units": [
+    "పూ",
+    "లు"
+   ],
+   "gloss": "flowers",
+   "rom": "pūlu",
+   "lesson": "u03.a2",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/c52623da2d7f2be8.f.mp3",
+    "m": "../audio/letters/a9522b6bb7afd856.m.mp3"
+   },
+   "base": [
+    "pa",
+    "la"
+   ],
+   "letters": [
+    "pa",
+    "sign-uu",
+    "la",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u03.w.uru",
+   "text": "ఊరు",
+   "units": [
+    "ఊ",
+    "రు"
+   ],
+   "gloss": "village, home town",
+   "rom": "ūru",
+   "lesson": "u03.a2",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/9bb4db2e7252baef.f.mp3",
+    "m": "../audio/letters/256ee57326bd2bc9.m.mp3"
+   },
+   "base": [
+    "uu",
+    "ra"
+   ],
+   "letters": [
+    "uu",
+    "ra",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u03.w.amma",
+   "text": "అమ్మ",
+   "units": [
+    "అ",
+    "మ్మ"
+   ],
+   "gloss": "mother",
+   "rom": "amma",
+   "lesson": "u03.a2",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/8e117cb772ff3e7c.f.mp3",
+    "m": "../audio/letters/f41663f33137d870.m.mp3"
+   },
+   "base": [
+    "a",
+    "ma"
+   ],
+   "letters": [
+    "a",
+    "cl-mma",
+    "ma"
+   ]
+  },
+  {
+   "id": "W:u03.w.anna",
+   "text": "అన్న",
+   "units": [
+    "అ",
+    "న్న"
+   ],
+   "gloss": "older brother",
+   "rom": "anna",
+   "lesson": "u03.a3",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/dcbd0df368bfd1e7.f.mp3",
+    "m": "../audio/letters/62f0fc4e865e4f58.m.mp3"
+   },
+   "base": [
+    "a",
+    "na"
+   ],
+   "letters": [
+    "a",
+    "cl-nna",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u03.w.akka",
+   "text": "అక్క",
+   "units": [
+    "అ",
+    "క్క"
+   ],
+   "gloss": "older sister",
+   "rom": "akka",
+   "lesson": "u03.a3",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/ea56674311e38543.f.mp3",
+    "m": "../audio/letters/276c28205f2d1c93.m.mp3"
+   },
+   "base": [
+    "a",
+    "ka"
+   ],
+   "letters": [
+    "a",
+    "cl-kka",
+    "ka"
+   ]
+  },
+  {
+   "id": "W:u03.w.pillalu",
+   "text": "పిల్లలు",
+   "units": [
+    "పి",
+    "ల్ల",
+    "లు"
+   ],
+   "gloss": "children",
+   "rom": "pillalu",
+   "lesson": "u03.a3",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/864e7a8e80e561d5.f.mp3",
+    "m": "../audio/letters/dd8a4e62887cd8c6.m.mp3"
+   },
+   "base": [
+    "pa",
+    "la"
+   ],
+   "letters": [
+    "pa",
+    "sign-i",
+    "cl-lla",
+    "la",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u03.w.navvu",
+   "text": "నవ్వు",
+   "units": [
+    "న",
+    "వ్వు"
+   ],
+   "gloss": "laugh, smile",
+   "rom": "navvu",
+   "lesson": "u03.a3",
+   "unit": "u03",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/92f1fa92762c7e32.f.mp3",
+    "m": "../audio/letters/171d8750adc9750d.m.mp3"
+   },
+   "base": [
+    "na",
+    "va"
+   ],
+   "letters": [
+    "na",
+    "cl-vva",
+    "va",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u04.w.gadi",
+   "text": "గది",
+   "units": [
+    "గ",
+    "ది"
+   ],
+   "gloss": "room",
+   "rom": "gadi",
+   "lesson": "u04.a1",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/d3d0e72a9caffcbc.f.mp3",
+    "m": "../audio/letters/bc8d3f94605b0905.m.mp3"
+   },
+   "base": [
+    "ga",
+    "da"
+   ],
+   "letters": [
+    "ga",
+    "da",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u04.w.chalu",
+   "text": "చాలు",
+   "units": [
+    "చా",
+    "లు"
+   ],
+   "gloss": "enough",
+   "rom": "chālu",
+   "lesson": "u04.a1",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/fd547be55e6c90e3.f.mp3",
+    "m": "../audio/letters/6fc297b8cbfd805f.m.mp3"
+   },
+   "base": [
+    "cha",
+    "la"
+   ],
+   "letters": [
+    "cha",
+    "sign-aa",
+    "la",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u04.w.nela",
+   "text": "నెల",
+   "units": [
+    "నె",
+    "ల"
+   ],
+   "gloss": "month",
+   "rom": "nela",
+   "lesson": "u04.a1",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/6d84719d70799a7b.f.mp3",
+    "m": "../audio/letters/12f98f3c39c925bc.m.mp3"
+   },
+   "base": [
+    "na",
+    "la"
+   ],
+   "letters": [
+    "na",
+    "sign-e",
+    "la"
+   ]
+  },
+  {
+   "id": "W:u04.w.evaru",
+   "text": "ఎవరు",
+   "units": [
+    "ఎ",
+    "వ",
+    "రు"
+   ],
+   "gloss": "who",
+   "rom": "evaru",
+   "lesson": "u04.a1",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/7dcd6dffee92551c.f.mp3",
+    "m": "../audio/letters/024caa5812cbdacc.m.mp3"
+   },
+   "base": [
+    "e",
+    "va",
+    "ra"
+   ],
+   "letters": [
+    "e",
+    "va",
+    "ra",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u04.w.gudi",
+   "text": "గుడి",
+   "units": [
+    "గు",
+    "డి"
+   ],
+   "gloss": "temple",
+   "rom": "guḍi",
+   "lesson": "u04.a2",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/6391910a7e635316.f.mp3",
+    "m": "../audio/letters/202360198cc86c6c.m.mp3"
+   },
+   "base": [
+    "ga",
+    "dda"
+   ],
+   "letters": [
+    "ga",
+    "sign-u",
+    "dda",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u04.w.nenu",
+   "text": "నేను",
+   "units": [
+    "నే",
+    "ను"
+   ],
+   "gloss": "I",
+   "rom": "nēnu",
+   "lesson": "u04.a2",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/25f679e0d12b73b2.f.mp3",
+    "m": "../audio/letters/6494784fee258ece.m.mp3"
+   },
+   "base": [
+    "na"
+   ],
+   "letters": [
+    "na",
+    "sign-ee",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u04.w.atta",
+   "text": "అత్త",
+   "units": [
+    "అ",
+    "త్త"
+   ],
+   "gloss": "father's sister; mother-in-law",
+   "rom": "atta",
+   "lesson": "u04.a3",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/33ac75fe0b9da8b8.f.mp3",
+    "m": "../audio/letters/a5565a86c67ee0ec.m.mp3"
+   },
+   "base": [
+    "a",
+    "ta"
+   ],
+   "letters": [
+    "a",
+    "cl-tta",
+    "ta"
+   ]
+  },
+  {
+   "id": "W:u04.w.tappu",
+   "text": "తప్పు",
+   "units": [
+    "త",
+    "ప్పు"
+   ],
+   "gloss": "mistake",
+   "rom": "tappu",
+   "lesson": "u04.a3",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/fca51d0f832a987f.f.mp3",
+    "m": "../audio/letters/96080ecee7cdd3fa.m.mp3"
+   },
+   "base": [
+    "ta",
+    "pa"
+   ],
+   "letters": [
+    "ta",
+    "cl-ppa",
+    "pa",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u04.w.pedda",
+   "text": "పెద్ద",
+   "units": [
+    "పె",
+    "ద్ద"
+   ],
+   "gloss": "big, elder",
+   "rom": "pedda",
+   "lesson": "u04.a3",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/d3e8ad8b4a4e1326.f.mp3",
+    "m": "../audio/letters/0d5c76bf02fd3d37.m.mp3"
+   },
+   "base": [
+    "pa",
+    "da"
+   ],
+   "letters": [
+    "pa",
+    "sign-e",
+    "cl-dda",
+    "da"
+   ]
+  },
+  {
+   "id": "W:u04.w.vachchanu",
+   "text": "వచ్చాను",
+   "units": [
+    "వ",
+    "చ్చా",
+    "ను"
+   ],
+   "gloss": "I came",
+   "rom": "vachchānu",
+   "lesson": "u04.a3",
+   "unit": "u04",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/e314dd0da0345bb3.f.mp3",
+    "m": "../audio/letters/f37a9f93b07a6ab9.m.mp3"
+   },
+   "base": [
+    "va",
+    "cha",
+    "na"
+   ],
+   "letters": [
+    "va",
+    "cl-chcha",
+    "cha",
+    "sign-aa",
+    "na",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u05.w.vayasu",
+   "text": "వయసు",
+   "units": [
+    "వ",
+    "య",
+    "సు"
+   ],
+   "gloss": "age",
+   "rom": "vayasu",
+   "lesson": "u05.a1",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/8d2166941e9ce584.f.mp3",
+    "m": "../audio/letters/16ad77b7ec9b5ebf.m.mp3"
+   },
+   "base": [
+    "va",
+    "ya",
+    "sa"
+   ],
+   "letters": [
+    "va",
+    "ya",
+    "sa",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u05.w.koduku",
+   "text": "కొడుకు",
+   "units": [
+    "కొ",
+    "డు",
+    "కు"
+   ],
+   "gloss": "son",
+   "rom": "koḍuku",
+   "lesson": "u05.a1",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/c729bb26f9d54d11.f.mp3",
+    "m": "../audio/letters/d9c4fcead989a1ce.m.mp3"
+   },
+   "base": [
+    "ka",
+    "dda"
+   ],
+   "letters": [
+    "ka",
+    "sign-o",
+    "dda",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u05.w.oka",
+   "text": "ఒక",
+   "units": [
+    "ఒ",
+    "క"
+   ],
+   "gloss": "a, one (before a noun)",
+   "rom": "oka",
+   "lesson": "u05.a1",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/b987ed27cc16882d.f.mp3",
+    "m": "../audio/letters/0f20f618bac1f419.m.mp3"
+   },
+   "base": [
+    "o",
+    "ka"
+   ],
+   "letters": [
+    "o",
+    "ka"
+   ]
+  },
+  {
+   "id": "W:u05.w.mata",
+   "text": "మాట",
+   "units": [
+    "మా",
+    "ట"
+   ],
+   "gloss": "word, something said",
+   "rom": "māṭa",
+   "lesson": "u05.a2",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/6bb8eee028b4ca6d.f.mp3",
+    "m": "../audio/letters/55b11b00ed5e82db.m.mp3"
+   },
+   "base": [
+    "ma",
+    "tta"
+   ],
+   "letters": [
+    "ma",
+    "sign-aa",
+    "tta"
+   ]
+  },
+  {
+   "id": "W:u05.w.koti",
+   "text": "కోతి",
+   "units": [
+    "కో",
+    "తి"
+   ],
+   "gloss": "monkey",
+   "rom": "kōti",
+   "lesson": "u05.a2",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/98c389bb9d101c82.f.mp3",
+    "m": "../audio/letters/82dd796b430a8a1d.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ta"
+   ],
+   "letters": [
+    "ka",
+    "sign-oo",
+    "ta",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u05.w.otu",
+   "text": "ఓటు",
+   "units": [
+    "ఓ",
+    "టు"
+   ],
+   "gloss": "vote",
+   "rom": "ōṭu",
+   "lesson": "u05.a2",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/aff5831f8e97851a.f.mp3",
+    "m": "../audio/letters/ccea0e07e7dc8e53.m.mp3"
+   },
+   "base": [
+    "oo",
+    "tta"
+   ],
+   "letters": [
+    "oo",
+    "tta",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u05.w.ayyo",
+   "text": "అయ్యో",
+   "units": [
+    "అ",
+    "య్యో"
+   ],
+   "gloss": "oh no",
+   "rom": "ayyō",
+   "lesson": "u05.a2",
+   "unit": "u05",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/cc8c249e95f1346a.f.mp3",
+    "m": "../audio/letters/c8277e1fb2815652.m.mp3"
+   },
+   "base": [
+    "a",
+    "ya"
+   ],
+   "letters": [
+    "a",
+    "cl-yya",
+    "ya",
+    "sign-oo"
+   ]
+  },
+  {
+   "id": "W:u06.w.baga",
+   "text": "బాగా",
+   "units": [
+    "బా",
+    "గా"
+   ],
+   "gloss": "well, nicely",
+   "rom": "bāgā",
+   "lesson": "u06.a1",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/4f5dc5da6718f211.f.mp3",
+    "m": "../audio/letters/783b9b86f3041665.m.mp3"
+   },
+   "base": [
+    "ba",
+    "ga"
+   ],
+   "letters": [
+    "ba",
+    "sign-aa",
+    "ga"
+   ]
+  },
+  {
+   "id": "W:u06.w.roju",
+   "text": "రోజు",
+   "units": [
+    "రో",
+    "జు"
+   ],
+   "gloss": "day",
+   "rom": "rōju",
+   "lesson": "u06.a1",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/b784804091df4180.f.mp3",
+    "m": "../audio/letters/a65102287f0fa0f6.m.mp3"
+   },
+   "base": [
+    "ra",
+    "ja"
+   ],
+   "letters": [
+    "ra",
+    "sign-oo",
+    "ja",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u06.w.paina",
+   "text": "పైన",
+   "units": [
+    "పై",
+    "న"
+   ],
+   "gloss": "on top, above",
+   "rom": "paina",
+   "lesson": "u06.a1",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/c3c018869fa3d904.f.mp3",
+    "m": "../audio/letters/af3ebb8a377e6cc1.m.mp3"
+   },
+   "base": [
+    "pa",
+    "na"
+   ],
+   "letters": [
+    "pa",
+    "sign-ai",
+    "na"
+   ]
+  },
+  {
+   "id": "W:u06.w.aidu",
+   "text": "ఐదు",
+   "units": [
+    "ఐ",
+    "దు"
+   ],
+   "gloss": "five",
+   "rom": "aidu",
+   "lesson": "u06.a1",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/9cb67f9c370009ab.f.mp3",
+    "m": "../audio/letters/740c740a6001439a.m.mp3"
+   },
+   "base": [
+    "ai",
+    "da"
+   ],
+   "letters": [
+    "ai",
+    "da",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u06.w.talam",
+   "text": "తాళం",
+   "units": [
+    "తా",
+    "ళం"
+   ],
+   "gloss": "lock",
+   "rom": "tāḷam",
+   "lesson": "u06.a2",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/e35763e6a03b80fd.f.mp3",
+    "m": "../audio/letters/56fb27d9f345582f.m.mp3"
+   },
+   "base": [
+    "ta",
+    "lla"
+   ],
+   "letters": [
+    "ta",
+    "sign-aa",
+    "lla",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u06.w.karanam",
+   "text": "కారణం",
+   "units": [
+    "కా",
+    "ర",
+    "ణం"
+   ],
+   "gloss": "reason",
+   "rom": "kāraṇam",
+   "lesson": "u06.a2",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/4fee11eda1cd814e.f.mp3",
+    "m": "../audio/letters/5412d6d67ab9cfb0.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ra",
+    "nna"
+   ],
+   "letters": [
+    "ka",
+    "sign-aa",
+    "ra",
+    "nna",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u06.w.gauravam",
+   "text": "గౌరవం",
+   "units": [
+    "గౌ",
+    "ర",
+    "వం"
+   ],
+   "gloss": "respect",
+   "rom": "gauravam",
+   "lesson": "u06.a2",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/46449b1b964c0663.f.mp3",
+    "m": "../audio/letters/c5f20135b8c8d387.m.mp3"
+   },
+   "base": [
+    "ga",
+    "ra",
+    "va"
+   ],
+   "letters": [
+    "ga",
+    "sign-au",
+    "ra",
+    "va",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u06.w.aunu",
+   "text": "ఔను",
+   "units": [
+    "ఔ",
+    "ను"
+   ],
+   "gloss": "yes (a less common spelling of అవును)",
+   "rom": "aunu",
+   "lesson": "u06.a2",
+   "unit": "u06",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/4cd590ec23274d8b.f.mp3",
+    "m": "../audio/letters/48835e1fa4d30020.m.mp3"
+   },
+   "base": [
+    "au",
+    "na"
+   ],
+   "letters": [
+    "au",
+    "na",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u07.w.hayi",
+   "text": "హాయి",
+   "units": [
+    "హా",
+    "యి"
+   ],
+   "gloss": "ease, comfort",
+   "rom": "hāyi",
+   "lesson": "u07.a1",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/0a668126fd0b84f5.f.mp3",
+    "m": "../audio/letters/5ae26cdb8e3b49dc.m.mp3"
+   },
+   "base": [
+    "ha",
+    "ya"
+   ],
+   "letters": [
+    "ha",
+    "sign-aa",
+    "ya",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u07.w.desam",
+   "text": "దేశం",
+   "units": [
+    "దే",
+    "శం"
+   ],
+   "gloss": "country",
+   "rom": "dēśam",
+   "lesson": "u07.a1",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/f5dd9bf16299bf34.f.mp3",
+    "m": "../audio/letters/7f31c7380d06c38e.m.mp3"
+   },
+   "base": [
+    "da",
+    "sha"
+   ],
+   "letters": [
+    "da",
+    "sign-ee",
+    "sha",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u07.w.visayam",
+   "text": "విషయం",
+   "units": [
+    "వి",
+    "ష",
+    "యం"
+   ],
+   "gloss": "matter, topic",
+   "rom": "viṣayam",
+   "lesson": "u07.a1",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/c19a2e6274caf0b1.f.mp3",
+    "m": "../audio/letters/2c9963ee9a136a52.m.mp3"
+   },
+   "base": [
+    "va",
+    "ssa",
+    "ya"
+   ],
+   "letters": [
+    "va",
+    "sign-i",
+    "ssa",
+    "ya",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u07.w.prema",
+   "text": "ప్రేమ",
+   "units": [
+    "ప్రే",
+    "మ"
+   ],
+   "gloss": "love",
+   "rom": "prēma",
+   "lesson": "u07.a2",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/f82a0444a5b4d3a5.f.mp3",
+    "m": "../audio/letters/ca49d794405f3f1a.m.mp3"
+   },
+   "base": [
+    "pa",
+    "ra",
+    "ma"
+   ],
+   "letters": [
+    "cl-pra",
+    "pa",
+    "ra",
+    "sign-ee",
+    "ma"
+   ]
+  },
+  {
+   "id": "W:u07.w.skulu",
+   "text": "స్కూలు",
+   "units": [
+    "స్కూ",
+    "లు"
+   ],
+   "gloss": "school",
+   "rom": "skūlu",
+   "lesson": "u07.a2",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/67f19644ad664cbe.f.mp3",
+    "m": "../audio/letters/93cf67ea30ce6bea.m.mp3"
+   },
+   "base": [
+    "sa",
+    "ka",
+    "la"
+   ],
+   "letters": [
+    "cl-ska",
+    "sa",
+    "ka",
+    "sign-uu",
+    "la",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u07.w.chettu",
+   "text": "చెట్టు",
+   "units": [
+    "చె",
+    "ట్టు"
+   ],
+   "gloss": "tree",
+   "rom": "cheṭṭu",
+   "lesson": "u07.a2",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/3651fd8719c58e7a.f.mp3",
+    "m": "../audio/letters/f447b10a5cbeb7ed.m.mp3"
+   },
+   "base": [
+    "cha",
+    "tta"
+   ],
+   "letters": [
+    "cha",
+    "sign-e",
+    "cl-ttta",
+    "tta",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u07.w.pustakam",
+   "text": "పుస్తకం",
+   "units": [
+    "పు",
+    "స్త",
+    "కం"
+   ],
+   "gloss": "book",
+   "rom": "pustakam",
+   "lesson": "u07.a2",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/08f4fbda56f055f3.f.mp3",
+    "m": "../audio/letters/83e3f5dbdbf77f47.m.mp3"
+   },
+   "base": [
+    "pa",
+    "sa",
+    "ta",
+    "ka"
+   ],
+   "letters": [
+    "pa",
+    "sign-u",
+    "cl-sta",
+    "sa",
+    "ta",
+    "ka",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u07.w.bassu",
+   "text": "బస్సు",
+   "units": [
+    "బ",
+    "స్సు"
+   ],
+   "gloss": "bus",
+   "rom": "bassu",
+   "lesson": "u07.a3",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/7ef1cdfe0f4828f7.f.mp3",
+    "m": "../audio/letters/81e87ea0d9ad3d55.m.mp3"
+   },
+   "base": [
+    "ba",
+    "sa"
+   ],
+   "letters": [
+    "ba",
+    "cl-ssa",
+    "sa",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u07.w.istam",
+   "text": "ఇష్టం",
+   "units": [
+    "ఇ",
+    "ష్టం"
+   ],
+   "gloss": "liking",
+   "rom": "iṣṭam",
+   "lesson": "u07.a3",
+   "unit": "u07",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/cc88dbd702ecb71a.f.mp3",
+    "m": "../audio/letters/9e5e86f94e07d528.m.mp3"
+   },
+   "base": [
+    "i",
+    "ssa",
+    "tta"
+   ],
+   "letters": [
+    "i",
+    "cl-shta",
+    "ssa",
+    "tta",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u08.w.sukham",
+   "text": "సుఖం",
+   "units": [
+    "సు",
+    "ఖం"
+   ],
+   "gloss": "comfort, happiness",
+   "rom": "sukham",
+   "lesson": "u08.a1",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/f1b420cbe5363fa2.f.mp3",
+    "m": "../audio/letters/9b31f1042db168dc.m.mp3"
+   },
+   "base": [
+    "sa",
+    "kha"
+   ],
+   "letters": [
+    "sa",
+    "sign-u",
+    "kha",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u08.w.ghatu",
+   "text": "ఘాటు",
+   "units": [
+    "ఘా",
+    "టు"
+   ],
+   "gloss": "strong, pungent (of spice or smell)",
+   "rom": "ghāṭu",
+   "lesson": "u08.a1",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/833972fddd9ce90f.f.mp3",
+    "m": "../audio/letters/b1acda299b5c3ee0.m.mp3"
+   },
+   "base": [
+    "gha",
+    "tta"
+   ],
+   "letters": [
+    "gha",
+    "sign-aa",
+    "tta",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u08.w.katha",
+   "text": "కథ",
+   "units": [
+    "క",
+    "థ"
+   ],
+   "gloss": "story",
+   "rom": "katha",
+   "lesson": "u08.a1",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/6ef16d1e76fe845f.f.mp3",
+    "m": "../audio/letters/ccd57603dbf1dfb7.m.mp3"
+   },
+   "base": [
+    "ka",
+    "tha"
+   ],
+   "letters": [
+    "ka",
+    "tha"
+   ]
+  },
+  {
+   "id": "W:u08.w.dhara",
+   "text": "ధర",
+   "units": [
+    "ధ",
+    "ర"
+   ],
+   "gloss": "price",
+   "rom": "dhara",
+   "lesson": "u08.a1",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/e5d6986f2e807f1c.f.mp3",
+    "m": "../audio/letters/e1e26f53c6b1bf0c.m.mp3"
+   },
+   "base": [
+    "dha",
+    "ra"
+   ],
+   "letters": [
+    "dha",
+    "ra"
+   ]
+  },
+  {
+   "id": "W:u08.w.nyayam",
+   "text": "న్యాయం",
+   "units": [
+    "న్యా",
+    "యం"
+   ],
+   "gloss": "justice, fairness",
+   "rom": "nyāyam",
+   "lesson": "u08.a2",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/ec53aec9985dca0e.f.mp3",
+    "m": "../audio/letters/09c500761a91dd1b.m.mp3"
+   },
+   "base": [
+    "na",
+    "ya"
+   ],
+   "letters": [
+    "cl-nya",
+    "na",
+    "ya",
+    "sign-aa",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u08.w.tvaraga",
+   "text": "త్వరగా",
+   "units": [
+    "త్వ",
+    "ర",
+    "గా"
+   ],
+   "gloss": "quickly",
+   "rom": "tvaragā",
+   "lesson": "u08.a2",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/b0cfc9474ee61781.f.mp3",
+    "m": "../audio/letters/a0e3515bbe3d92bb.m.mp3"
+   },
+   "base": [
+    "ta",
+    "va",
+    "ra",
+    "ga"
+   ],
+   "letters": [
+    "cl-tva",
+    "ta",
+    "va",
+    "ra",
+    "ga",
+    "sign-aa"
+   ]
+  },
+  {
+   "id": "W:u08.w.nillu",
+   "text": "నీళ్ళు",
+   "units": [
+    "నీ",
+    "ళ్ళు"
+   ],
+   "gloss": "water",
+   "rom": "nīḷḷu",
+   "lesson": "u08.a3",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/94e025f719f73018.f.mp3",
+    "m": "../audio/letters/d4062b2a8cf3a65b.m.mp3"
+   },
+   "base": [
+    "na",
+    "lla"
+   ],
+   "letters": [
+    "na",
+    "sign-ii",
+    "cl-llla",
+    "lla",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u08.w.siggu",
+   "text": "సిగ్గు",
+   "units": [
+    "సి",
+    "గ్గు"
+   ],
+   "gloss": "shyness",
+   "rom": "siggu",
+   "lesson": "u08.a3",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/a434dd2711031cf8.f.mp3",
+    "m": "../audio/letters/a1ac86be13b7243e.m.mp3"
+   },
+   "base": [
+    "sa",
+    "ga"
+   ],
+   "letters": [
+    "sa",
+    "sign-i",
+    "cl-gga",
+    "ga",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u08.w.bidda",
+   "text": "బిడ్డ",
+   "units": [
+    "బి",
+    "డ్డ"
+   ],
+   "gloss": "child; in Telangana often daughter",
+   "rom": "biḍḍa",
+   "lesson": "u08.a3",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/314ad13d4fd0e27a.f.mp3",
+    "m": "../audio/letters/26b1f62404ff5f38.m.mp3"
+   },
+   "base": [
+    "ba",
+    "dda"
+   ],
+   "letters": [
+    "ba",
+    "sign-i",
+    "cl-ddda",
+    "dda"
+   ]
+  },
+  {
+   "id": "W:u08.w.dabbu",
+   "text": "డబ్బు",
+   "units": [
+    "డ",
+    "బ్బు"
+   ],
+   "gloss": "money",
+   "rom": "ḍabbu",
+   "lesson": "u08.a3",
+   "unit": "u08",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/d45ef6516cf76f7f.f.mp3",
+    "m": "../audio/letters/34c542aa7e05258e.m.mp3"
+   },
+   "base": [
+    "dda",
+    "ba"
+   ],
+   "letters": [
+    "dda",
+    "cl-bba",
+    "ba",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u09.w.phonu",
+   "text": "ఫోను",
+   "units": [
+    "ఫో",
+    "ను"
+   ],
+   "gloss": "phone",
+   "rom": "phōnu",
+   "lesson": "u09.a1",
+   "unit": "u09",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/0abd0c38f9253a41.f.mp3",
+    "m": "../audio/letters/711d4309184c8679.m.mp3"
+   },
+   "base": [
+    "pha",
+    "na"
+   ],
+   "letters": [
+    "pha",
+    "sign-oo",
+    "na",
+    "sign-u"
+   ]
+  },
+  {
+   "id": "W:u09.w.bhasa",
+   "text": "భాష",
+   "units": [
+    "భా",
+    "ష"
+   ],
+   "gloss": "language",
+   "rom": "bhāṣa",
+   "lesson": "u09.a1",
+   "unit": "u09",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/8edb043c7e7e9797.f.mp3",
+    "m": "../audio/letters/6f37c3c632a467b8.m.mp3"
+   },
+   "base": [
+    "bha",
+    "ssa"
+   ],
+   "letters": [
+    "bha",
+    "sign-aa",
+    "ssa"
+   ]
+  },
+  {
+   "id": "W:u09.w.patham",
+   "text": "పాఠం",
+   "units": [
+    "పా",
+    "ఠం"
+   ],
+   "gloss": "lesson",
+   "rom": "pāṭham",
+   "lesson": "u09.a1",
+   "unit": "u09",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/9975e0ab11257d78.f.mp3",
+    "m": "../audio/letters/b9d5f5042e74d562.m.mp3"
+   },
+   "base": [
+    "pa",
+    "ttha"
+   ],
+   "letters": [
+    "pa",
+    "sign-aa",
+    "ttha",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u09.w.dhilli",
+   "text": "ఢిల్లీ",
+   "units": [
+    "ఢి",
+    "ల్లీ"
+   ],
+   "gloss": "Delhi",
+   "rom": "ḍhillī",
+   "lesson": "u09.a1",
+   "unit": "u09",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/b410bd634df4a104.f.mp3",
+    "m": "../audio/letters/6c1d51c46a749fb2.m.mp3"
+   },
+   "base": [
+    "ddha",
+    "la"
+   ],
+   "letters": [
+    "ddha",
+    "sign-i",
+    "cl-lla",
+    "la",
+    "sign-ii"
+   ]
+  },
+  {
+   "id": "W:u09.w.bojja",
+   "text": "బొజ్జ",
+   "units": [
+    "బొ",
+    "జ్జ"
+   ],
+   "gloss": "tummy",
+   "rom": "bojja",
+   "lesson": "u09.a2",
+   "unit": "u09",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/819dd7d8f8dfcd0e.f.mp3",
+    "m": "../audio/letters/f90c065a43d080b3.m.mp3"
+   },
+   "base": [
+    "ba",
+    "ja"
+   ],
+   "letters": [
+    "ba",
+    "sign-o",
+    "cl-jja",
+    "ja"
+   ]
+  },
+  {
+   "id": "W:u10.w.krsi",
+   "text": "కృషి",
+   "units": [
+    "కృ",
+    "షి"
+   ],
+   "gloss": "effort, hard work",
+   "rom": "kṛṣi",
+   "lesson": "u10.a1",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/a40255564495e092.f.mp3",
+    "m": "../audio/letters/e8bea05cafb902a3.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ssa"
+   ],
+   "letters": [
+    "ka",
+    "sign-ri",
+    "ssa",
+    "sign-i"
+   ]
+  },
+  {
+   "id": "W:u10.w.rtuvu",
+   "text": "ఋతువు",
+   "units": [
+    "ఋ",
+    "తు",
+    "వు"
+   ],
+   "gloss": "season",
+   "rom": "ṛtuvu",
+   "lesson": "u10.a1",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/0c9925f7922fa0e2.f.mp3",
+    "m": "../audio/letters/bafae14420321143.m.mp3"
+   },
+   "base": [
+    "ri",
+    "ta",
+    "va"
+   ],
+   "letters": [
+    "ri",
+    "ta",
+    "sign-u",
+    "va"
+   ]
+  },
+  {
+   "id": "W:u10.w.duhkham",
+   "text": "దుఃఖం",
+   "units": [
+    "దుః",
+    "ఖం"
+   ],
+   "gloss": "sorrow",
+   "rom": "duḥkham",
+   "lesson": "u10.a1",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/5663c7d87aa90f70.f.mp3",
+    "m": "../audio/letters/07c70ae17e83a8f7.m.mp3"
+   },
+   "base": [
+    "da",
+    "kha"
+   ],
+   "letters": [
+    "da",
+    "sign-u",
+    "visarga",
+    "kha",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u10.w.ksanam",
+   "text": "క్షణం",
+   "units": [
+    "క్ష",
+    "ణం"
+   ],
+   "gloss": "a moment",
+   "rom": "kṣaṇam",
+   "lesson": "u10.a1",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/8a93f8315573ba6b.f.mp3",
+    "m": "../audio/letters/0fee1981c33bc87e.m.mp3"
+   },
+   "base": [
+    "ka",
+    "ssa",
+    "nna"
+   ],
+   "letters": [
+    "cl-ksha",
+    "ka",
+    "ssa",
+    "nna",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u10.w.jnanam",
+   "text": "జ్ఞానం",
+   "units": [
+    "జ్ఞా",
+    "నం"
+   ],
+   "gloss": "knowledge",
+   "rom": "jñānam",
+   "lesson": "u10.a2",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/ff8c002f0265e59a.f.mp3",
+    "m": "../audio/letters/aff08462429333fa.m.mp3"
+   },
+   "base": [
+    "ja",
+    "nya",
+    "na"
+   ],
+   "letters": [
+    "cl-jnya",
+    "ja",
+    "nya",
+    "sign-aa",
+    "na",
+    "anusvara"
+   ]
+  },
+  {
+   "id": "W:u10.w.taksi",
+   "text": "టాక్సీ",
+   "units": [
+    "టా",
+    "క్సీ"
+   ],
+   "gloss": "taxi",
+   "rom": "ṭāksī",
+   "lesson": "u10.a2",
+   "unit": "u10",
+   "also": [],
+   "source": "example",
+   "audio": {
+    "f": "../audio/letters/1118bdd3e002afc0.f.mp3",
+    "m": "../audio/letters/0f42469e3a47cc6e.m.mp3"
+   },
+   "base": [
+    "tta",
+    "ka",
+    "sa"
+   ],
+   "letters": [
+    "tta",
+    "sign-aa",
+    "cl-ksa",
+    "ka",
+    "sa",
+    "sign-ii"
+   ]
+  }
+ ],
+ "skipped": [
+  {
+   "text": "థాంక్స్",
+   "lesson": "u01.l3",
+   "source": "item",
+   "reason": "one syllable"
+  },
+  {
+   "text": "నా",
+   "lesson": "u01.a1",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "రా",
+   "lesson": "u01.a2",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "ఆ",
+   "lesson": "u01.a2",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "మీ",
+   "lesson": "u02.a2",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "ఈ",
+   "lesson": "u02.a2",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "ఏం",
+   "lesson": "u04.a2",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "బస్",
+   "lesson": "u07.a1",
+   "source": "example",
+   "reason": "one syllable"
+  },
+  {
+   "text": "ఛీ",
+   "lesson": "u08.a2",
+   "source": "example",
+   "reason": "one syllable"
+  }
+ ]
+}

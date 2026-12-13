@@ -33,5 +33,6 @@
    "items": 39,
    "audio_bytes": 1014720
   }
- ]
+ ],
+ "write_words": "write-words.json"
 }

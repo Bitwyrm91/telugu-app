@@ -1,16 +1,19 @@
 // write/progress.js: the writing trainer's own record and SRS (SPECS S17 "Data").
 //
-//   STAGES                          ['watch', 'trace', 'fade', 'copy', 'recall'] (0..4)
+//   STAGES                          ['watch', 'trace', 'fade', 'copy', 'recall', 'listen'] (0..5; S22: 'listen' is
+//                                   the dictation stage after Recall, words with audio only)
 //   INTERVALS                       writing SRS days by box: 1, 3, 7, 16, 35
 //   getItem(id) -> record           {stage, box, due, last, passes, fails, skips, best} (a fresh one if none)
-//   record(id, stage, outcome, {q, firstTry, now})   outcome 'pass' | 'fail' | 'skip' | 'shown'
-//   isDue(rec, now), pickSession(ids, n, now) -> [id]   due recall first, then learning by lowest stage, weakest
+//   record(id, stage, outcome, {q, firstTry, now, top})   outcome 'pass' | 'fail' | 'skip' | 'shown'; top: the item's
+//                                   last stage (4; 5 for a word with audio). Stages 4 and 5 are both on the SRS.
+//   isDue(rec, now), pickSession(ids, n, now, {isNew, newMax}) -> [id]   due recall first, then learning by lowest
+//                                   stage, weakest; S22: at most newMax ids with isNew(id) (never-written words)
 //   syllableKey(consonantId, signId) -> 'S:<c>+<s>'
 // Writing never feeds recognition cards or lesson scores: nothing here touches `cards` or `progress`.
 
 import * as store from '../store.js';
 
-export const STAGES = ['watch', 'trace', 'fade', 'copy', 'recall'];
+export const STAGES = ['watch', 'trace', 'fade', 'copy', 'recall', 'listen'];
 export const INTERVALS = [1, 3, 7, 16, 35];
 const DAY = 86400000;
 
@@ -35,7 +38,7 @@ export function getItem(id) {
  * the next due date; a first-try fail at Recall resets the box and makes it due tomorrow. A skip or a
  * "Show me" never counts as a pass and changes no stage.
  */
-export function record(id, stage, outcome, { q = 0, firstTry = true, now = Date.now(), override = false } = {}) {
+export function record(id, stage, outcome, { q = 0, firstTry = true, now = Date.now(), override = false, top = 4 } = {}) {
   const w = load();
   const r = { ...fresh(), ...(w.items[id] || {}) };
   const at = new Date(now).toISOString();
@@ -46,7 +49,7 @@ export function record(id, stage, outcome, { q = 0, firstTry = true, now = Date.
       if (firstTry) r.box = Math.min(INTERVALS.length - 1, (r.box || 0) + (r.stage >= 4 ? 1 : 0));
       r.due = new Date(now + INTERVALS[r.box] * DAY).toISOString();
     }
-    if (stage >= r.stage) r.stage = Math.min(4, stage + 1);
+    if (stage >= r.stage) r.stage = Math.min(Math.max(4, top), stage + 1);
     if (r.stage >= 4 && !r.due) r.due = new Date(now + INTERVALS[r.box] * DAY).toISOString();
   } else if (outcome === 'fail') {
     r.fails += 1;
@@ -66,8 +69,15 @@ export function isDue(r, now = Date.now()) {
 }
 
 /** Up to n ids: due recall items first (oldest due), then learning items by lowest stage, then the weakest. */
-export function pickSession(ids, n = 8, now = Date.now()) {
-  const items = ids.map(id => ({ id, r: getItem(id) }));
+export function pickSession(ids, n = 8, now = Date.now(), { isNew = null, newMax = Infinity } = {}) {
+  const all = load().items;
+  let nNew = 0;
+  // S22: never-written words join a run at most newMax at a time (in the given order: lesson order)
+  const items = ids.filter(id => {
+    if (!isNew || all[id] || !isNew(id)) return true;
+    nNew += 1;
+    return nNew <= newMax;
+  }).map(id => ({ id, r: getItem(id) }));
   const due = items.filter(x => x.r.stage >= 4 && isDue(x.r, now))
     .sort((a, b) => (Date.parse(a.r.due) || 0) - (Date.parse(b.r.due) || 0));
   const learning = items.filter(x => x.r.stage < 4)

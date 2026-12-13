@@ -331,3 +331,24 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .sm-confirm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sm-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; flex: 1 1 120px; }
 .sm-bar > span { display: block; height: 100%; background: var(--primary); }
+
+/* S22: Listen (dictation after Recall) in the progress bar: the Recall green with stripes */
+.wp-s6 { background-color: var(--right); background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0 3px, transparent 3px 7px); }
+/* S22: the Words section by unit and lesson; later units closed */
+.ww-unit { display: block; margin: 0 0 12px; }
+.ww-unit + .ww-unit { border-top: 1px solid var(--line); padding-top: 10px; }
+.ww-h3 { margin: 0 0 6px; font-size: var(--en-body, 1rem); line-height: 1.4; font-weight: 700; color: var(--ink); }
+.ww-unit-n { font-weight: 400; color: var(--ink-2); font-size: var(--en-small); }
+.ww-h4 { margin: 8px 0 6px; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); }
+details.ww-unit > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0 4px; border-radius: 10px; }
+details.ww-unit > summary::-webkit-details-marker { display: none; }
+details.ww-unit > summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); margin-right: 6px; transition: transform 0.15s; flex: none; }
+details.ww-unit[open] > summary::before { transform: rotate(45deg); }
+details.ww-unit > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { details.ww-unit > summary::before { transition: none; } }
+.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
+.ww-cell[data-locked] .ww-reason { color: var(--ink); }
+/* S22: Listen: Play / Replay, and the meaning behind "Show meaning" */
+.wl-listen { flex-wrap: wrap; }
+.wl-listen .wl-en { flex-basis: 100%; text-align: center; }
+.wl-listen [hidden] { display: none; }

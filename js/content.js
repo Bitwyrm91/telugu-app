@@ -5,6 +5,7 @@
 //   loadLetters()  -> content/letters.json
 //   loadOnboard()  -> content/onboard.json
 //   loadStrokes()  -> content/strokes.json (S16 letter drawing; may be missing)
+//   loadWriteWords() -> content/write-words.json (S22 writing word pool; may be missing)
 //   contentIds(units, letters) -> Set of every item id, letter id, 'L:'+letter id and lesson id
 //   audioUrl(path) -> absolute URL of an audio path written by the build
 //
@@ -55,6 +56,8 @@ export const loadOnboard = () => load('onboard.json');
 export const loadStrokes = () => load('strokes.json');
 // S21: the writing-samples page's target list (tools/make_write_samples.py); optional like strokes.json.
 export const loadWriteSamples = () => load('write-samples.json');
+// S22: the writing word pool (tools/make_write_words.py); optional: without it words come from the finished lessons.
+export const loadWriteWords = () => load('write-words.json');
 
 // Every id a stored card or lesson entry can have that is in the compiled content.
 // A card or lesson whose id is not here is kept in the store but not counted (SPECS S3).

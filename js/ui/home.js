@@ -310,25 +310,29 @@ export async function render(el) {
 }
 
 async function writeDueCard(slot) {
-  let n = { due: 0, fresh: 0 }, cap = 8, allLetters = true;
+  let n = { due: 0, fresh: 0, words: 0, wordsReady: false, run: 0 }, allLetters = true;
   // nothing written yet: nothing can be due, so the writing content is not fetched at all
   let w = null;
   try { w = store.get('writing'); } catch { w = null; }
   if (!w || !w.items || !Object.keys(w.items).length) return;
   try {
-    const { loadPool, writeCounts, SESSION } = await import('../write/pool.js');
-    const { getItem } = await import('../write/progress.js');
+    const { loadPool, writeCounts } = await import('../write/pool.js');
+    const { getItem, allItems } = await import('../write/progress.js');
     const P = await loadPool();
     n = writeCounts(P.ids);
-    cap = SESSION;
-    allLetters = P.ids.filter(id => getItem(id).stage < 4).every(id => P.letters.includes(id));
-  } catch { n = { due: 0, fresh: 0 }; }
-  if (!(n.due + n.fresh) || !slot.isConnected) return;
+    const items = allItems();
+    // S22: never-written words past the first two are "new words ready", not counted (or named) one by one
+    allLetters = P.ids.filter(id => getItem(id).stage < 4 && !(n.wordsReady && id.startsWith('W:') && !items[id])).every(id => P.letters.includes(id));
+  } catch { n = { due: 0, fresh: 0, words: 0, wordsReady: false, run: 0 }; }
+  if (!(n.due + n.fresh) && !n.wordsReady) return;
+  if (!slot.isConnected) return;
   // due: review date passed; new: not yet written from memory (never shown as a backlog of "due" work)
-  const title = n.due ? `Writing: ${n.due} due${n.fresh ? ` · ${n.fresh} new` : ''}`
-    : `Writing: ${n.fresh} new ${allLetters ? (n.fresh === 1 ? 'letter' : 'letters') : (n.fresh === 1 ? 'item' : 'items')}`;
-  const runLen = Math.min(cap, n.due + n.fresh);
-  slot.append(h('a', { class: 'home-play home-write-due', href: '#/write/practice', 'data-write-due': String(n.due), 'data-write-new': String(n.fresh) },
+  const ready = n.wordsReady ? ' · new words ready' : '';
+  const title = n.due ? `Writing: ${n.due} due${n.fresh ? ` · ${n.fresh} new` : ''}${ready}`
+    : n.fresh ? `Writing: ${n.fresh} new ${allLetters ? (n.fresh === 1 ? 'letter' : 'letters') : (n.fresh === 1 ? 'item' : 'items')}${ready}`
+      : 'Writing: new words ready';
+  const runLen = n.run;
+  slot.append(h('a', { class: 'home-play home-write-due', href: '#/write/practice', 'data-write-due': String(n.due), 'data-write-new': String(n.fresh), 'data-write-words': String(n.words) },
     h('span', { class: 'home-play-icon' }, icon('pen')),
     h('span', { class: 'home-play-text' },
       h('span', { class: 'home-play-title', text: title }),
