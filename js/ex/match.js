@@ -40,7 +40,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     if (side === 'te') {
       revealRom(c);
       const it = cx.item(p.id);
-      if (it && it.audio) playWithMsg(it, cx, msg, { slow: false });
+      if (it && it.audio) playWithMsg(it, cx, msg);   // S26 rule 4: the slow setting, as every play
     }
     const prev = sel[side];
     if (prev) { prev.c.classList.remove('is-selected'); prev.c.setAttribute('aria-pressed', 'false'); }

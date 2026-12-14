@@ -53,6 +53,29 @@
 .ob-choice-sub { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: anywhere; }
 .ob-choice-tick { color: var(--primary); visibility: hidden; }
 .ob-choice[aria-pressed="true"] .ob-choice-tick { visibility: visible; }
+/* S28: at 180 px (360 px at 200 %) the radio, gaps and padding left the label 44 px ("Yes, I / can / read");
+   the pressed tile keeps its border, fill and tick, so the radio dot is dropped there. */
+@media (max-width: 259.98px) {
+  .ob-choice { gap: 8px; padding: 10px; }
+  .ob-radio { display: none; }
+}
+
+/* S27 G: screen 1 "More" fold; screen 3 example meanings and the ñ line (moved from app.css, S28) */
+.ob-more { margin-top: 4px; }
+.ob-more > summary {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 4px;
+  color: var(--primary); font-weight: 600; cursor: pointer; list-style: none; border-radius: 8px;
+}
+.ob-more > summary::-webkit-details-marker { display: none; }
+.ob-more > summary::after {
+  content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+.ob-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.ob-more > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ob-more[open] > * + * { margin-top: 8px; }
+.ob-en { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.ob-nasal { margin-top: 12px; color: var(--ink-2); }
 
 /* screen 3: one row per mark */
 .ob-mark-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }

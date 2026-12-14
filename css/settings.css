@@ -138,3 +138,62 @@ fieldset.set-choice + .set-row, .set-row + fieldset.set-choice { border-top: 1px
 .set-link-text { display: grid; gap: 2px; min-width: 0; }
 .set-link-title { font-weight: 600; }
 .set-link .set-help { margin: 0; }
+
+/* S12 F6: the reports list */
+.set-card .te { overflow-wrap: normal; }
+.set-report-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.set-report { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.set-report:first-child { border-top: 0; padding-top: 0; }
+.set-report-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; }
+.set-report-main > :not(.set-report-delete) { grid-column: 1; }
+.set-report-delete { grid-column: 2; grid-row: 1 / span 3; }
+.set-report-kind { font-weight: 600; }
+.set-report-item { min-width: 0; }
+.set-report-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.set-report-state { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink); }
+.set-report-state .icon { width: 18px; height: 18px; flex: none; }
+.set-report-sent .icon { color: var(--right); }
+.set-report-refused .icon { color: var(--wrong); }
+.set-report-waiting .icon { color: var(--ink-2); }
+
+/* S12 F6/F7: inline confirm and the offline copy block */
+.set-confirm { display: grid; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.set-confirm-say { margin: 0; }
+.set-confirm-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-confirm-slot:empty { display: none; }
+.set-confirm-slot { width: 100%; }
+.set-offline-state { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: 600; }
+.set-offline-state .icon { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.set-offline-state[data-offline="saved"] .icon { color: var(--right); }
+.set-offline-state[data-offline] .icon { color: var(--ink-2); }
+.set-offline-state[data-offline="saved"] .icon { color: var(--right); }
+.set-offline .set-help { margin: 0; }
+
+/* -- S27 F: "Saved" beside the control (space kept, so nothing moves) and the Advanced fold -- */
+.set-label > .set-saved {
+  display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; vertical-align: baseline;
+  font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--right);
+  visibility: hidden; opacity: 0; transition: opacity .2s;
+}
+.set-label > .set-saved .icon { width: 16px; height: 16px; }
+.set-label > .set-saved.set-saved-on { visibility: visible; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .set-label > .set-saved { transition: none; } }
+.set-advanced > summary {
+  list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px;
+  border-radius: 8px;
+}
+.set-advanced > summary::-webkit-details-marker { display: none; }
+.set-advanced > summary::after {
+  content: ""; width: 10px; height: 10px; margin-inline-start: auto; margin-inline-end: 6px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px);
+}
+.set-advanced[open] > summary::after { transform: rotate(-135deg) translateY(-3px); }
+.set-advanced > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.set-advanced-text { display: flex; flex-direction: column; min-width: 0; padding-block: 4px; }
+.set-advanced:not([open]) { gap: 0; }
+
+/* S27: under 240 px a switch row puts the switch under its words (no letter-by-letter wrap) */
+@media (max-width: 239.98px) {
+  .set-switch-label { flex-wrap: wrap; }
+  .set-switch-text { flex: 1 1 100%; }
+}

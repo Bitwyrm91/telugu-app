@@ -250,6 +250,10 @@ export function regionName(p, bbox) {
   const c = fx < 1 / 3 ? 0 : fx > 2 / 3 ? 2 : 1, r = fy < 1 / 3 ? 0 : fy > 2 / 3 ? 2 : 1;
   return REGIONS[r][c];
 }
+// S25 D3: a place is always a phrase ("at the top right", "on the right"), never a bare word
+const PHRASES = { 'top left': 'at the top left', top: 'at the top', 'top right': 'at the top right', left: 'on the left', middle: 'in the middle',
+  right: 'on the right', 'bottom left': 'at the bottom left', bottom: 'at the bottom', 'bottom right': 'at the bottom right' };
+export const placePhrase = region => PHRASES[region] || (region ? `at the ${region}` : 'there');
 
 const centroid = pts => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
 
@@ -572,6 +576,38 @@ export const DIFF_SAY = {
   'ర్థ|ర్ధ': 'ర్థ has a dot inside its lower part; ర్ధ has a short line there.',
   'ర్ధ|ర్థ': 'ర్ధ has a short line inside its lower part; ర్థ has a dot there.',
 };
+// S25 D6: hand-written sentences keyed by an unordered pair of letter ids
+const PAIRS = [
+  ['na', 'sa', 'న closes at the top: its right side runs up into the tick. స stays open: its right side ends in a free tip, with a gap under the tick.'],
+  ['ma', 'ya', 'మ has a small loop low on the left. య is wider and has a big round ring there.'],
+  ['ra', 'ttha', 'ఠ is ర with a dot in the middle. ర is empty inside.'],
+  ['pa', 'va', 'వ is closed at the top: its right side runs up into the tick. ప is open at the top: its body stops short and does not meet the tick.'],
+  ['pa', 'ssa', 'ష is ప with one extra stroke that crosses the lower right corner and hangs below with a hook.'],
+  ['pa', 'pha', 'ఫ is ప with a small stroke underneath. ప has nothing under it.'],
+  ['va', 'ssa', 'వ is closed at the top. ష is open at the top, and one extra stroke crosses its lower right corner and hangs below with a hook.'],
+  ['ba', 'bha', 'భ is బ with a tick on top and a small stroke underneath. బ has neither.'],
+  ['ba', 'ja', 'In జ the top-left curl runs on to the right and ends in a second hook at the top right. బ has only the small curl at the top left.'],
+  ['tha', 'dha', 'Both have a small stroke underneath. థ is round with a dot in the middle. ధ has no dot: it is ద with the stroke added.'],
+  ['cha', 'chha', 'ఛ is చ with a small stroke underneath. చ has nothing under it.'],
+  ['da', 'dda', "ద's right side comes down and closes the body. In డ the top stroke ends in a free tip at the upper right, and the bottom right curls into a small closed loop."],
+  ['dda', 'ddha', 'ఢ is డ with a small stroke underneath. డ has nothing under it.'],
+  ['a', 'aa', 'ఆ is అ with the right side pinched in at the middle: the top-right curl closes into a ring with a short tail.'],
+  ['u', 'uu', 'ఊ is ఉ with a second upright stroke on top and an extra curl on the right.'],
+  ['e', 'ee', 'ఏ is ఎ with one extra stroke on top.'],
+  ['o', 'oo', 'ఓ is ఒ with one extra stroke on top.'],
+  ['va', 'na', 'వ starts with a small closed loop at the lower left. న starts with a small open hook there.'],
+  ['ra', 'na', 'ర is a plain round bowl. న has a small open hook at the lower left before the bowl.'],
+  ['a', 'ma', 'మ has a tick over its left part. అ has no tick.'],
+  ['sign-i', 'sign-ii', 'The long ī sign is the short i curl with a second small twist added.'],
+  ['sign-u', 'sign-uu', 'Both add a hook on the right. The long ū sign also has a bar that runs on to the right and ends in a small hanging ring.'],
+  ['sign-e', 'sign-ee', 'The long ē sign is the short e bar with an extra upward tail.'],
+  ['sign-o', 'sign-oo', 'The long ō sign is the short o curl with an extra upward tail.'],
+  ['cl-ksa', 'cl-ksha', 'క్ష is one special shape, learnt whole. క్స is a plain క with a smaller స hanging at the lower right.'],
+];
+export const DIFF_IDS = new Map(PAIRS.map(([a, b, s]) => [[a, b].sort().join('|'), s]));
+/** The hand-written sentence for two letter ids (either order), or null. */
+export const pairSentence = (a, b) => (a && b ? DIFF_IDS.get([a, b].sort().join('|')) || null : null);
+
 export function diffSentence(a, b, has, where, small) {
   if (DIFF_SAY[`${a}|${b}`]) return DIFF_SAY[`${a}|${b}`];
   const mark = small ? 'a small stroke' : 'an extra stroke';
@@ -780,16 +816,20 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
 
   let hint = null, region = null;
   if (!ok) {
-    if (part) { region = part.region; hint = `The lower part is missing: the joined letter goes at the ${region}.`; }
+    // S25 D3 / D4: marks named by their line style, places as phrases; a scribble is not "a part is missing"
+    const scribble = !rival && !part && why.includes('precision') && (why.includes('long') || extraLen > 2 * S.extraMax);
+    if (part) { region = part.region; hint = `The lower part is missing: the joined letter goes ${placePhrase(region)}.`; }
     else if (why.length === 1 && rival) hint = `That looks like ${rival.t.text}. Look at the model again.`;
+    else if (scribble) hint = `That does not look like ${t.text} yet. Clear and try again, or tap Show me.`;
     else if (why.includes('long') && !why.includes('recall')) hint = 'Too much ink: write each line once.';
     else if ((why.includes('recall') || why.includes('missing') || why.includes('short')) && missing.length) {
       region = regionName(centroid(missing[0]), t.bbox);
-      hint = `A part is missing: ${region}.`;
+      hint = `A part is missing ${placePhrase(region)}. The dashed line shows the missing part.`;
     } else if (extra.length) {
       region = regionName(centroid(extra[0].map(F)), t.bbox);
-      hint = `Extra ink: ${region}.`;
+      hint = `There is extra ink ${placePhrase(region)}: the ring of short dashes shows it.`;
     } else hint = 'Not quite. Look at the model and try again.';
+    if (scribble) why.push('scribble');
   }
   const stars = ok ? (q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {

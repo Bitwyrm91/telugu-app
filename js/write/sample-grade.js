@@ -42,7 +42,7 @@ export async function rivalOf(e, it, L, S) {
     if (e.kind === 'letter') {
       const id = e.rival || rivalIds(e.id, letters)[0];
       const d = id ? describe(id, L, S) : null;
-      return d ? { text: d.text, carrier: d.carrier, display: d.display } : null;
+      return d ? { text: d.text, carrier: d.carrier, display: d.display, rom: d.rom || '' } : null;
     }
     if (e.kind === 'syllable') {
       const x = e.rival || syllableRivals(e.text, letters)[0];

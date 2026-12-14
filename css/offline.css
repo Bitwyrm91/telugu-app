@@ -1,0 +1,46 @@
+/* offline.css: S12 F5/F7 pieces on Home, Letters and Settings: the update line, the save
+   reminder and the audio download row. Tokens only. */
+
+/* -- "Update ready: reload" -- */
+.update-line {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  padding: 4px 4px 4px 12px; border-radius: 12px;
+  background: var(--primary-bg); color: var(--ink);
+}
+.update-line > .icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
+.update-text { font-weight: 600; }
+.update-reload { text-decoration: underline; text-underline-offset: 3px; }
+
+/* -- Home: the box under the header strip -- */
+.home-notices { display: grid; gap: 12px; margin-bottom: 24px; }
+.home-notices:empty { display: none; }
+
+/* -- the save reminder -- */
+.save-remind {
+  display: grid; gap: 8px; padding: 16px;
+  background: var(--surface); border: 2px solid var(--primary); border-radius: 16px;
+}
+.save-remind-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.save-remind-text { margin: 0; color: var(--ink-2); }
+.save-remind-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+
+/* -- "Download audio (n MB)" -- */
+.dl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.dl-text { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); font-variant-numeric: tabular-nums; }
+.dl-text:empty { display: none; }
+.dl-text .icon { flex: none; width: 18px; height: 18px; }
+.dl[data-dl-state="done"] .dl-text .icon { color: var(--right); }
+.dl[data-dl-state="missing"] .dl-text .icon { color: var(--ink-2); }
+.dl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dl-bar { width: 140px; height: 8px; accent-color: var(--primary); }
+.dl-missing { flex: 1 0 100%; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+.dl-summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--primary); font-weight: 600; }
+.dl-list { margin: 4px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+
+/* on a unit header: its own line under the text, Notes stays beside the text */
+.unit-card.has-dl { flex-wrap: wrap; }
+.unit-card.has-dl .unit-text { flex: 1 1 0; }
+.unit-card .dl { flex: 1 0 100%; order: 9; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* on Letters: under the title */
+.letters > .dl { margin: -4px 0 16px; }

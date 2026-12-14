@@ -49,7 +49,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   let done = false;
   const prompt = listen
     ? listenPrompt(ex.audio, cx, { onSkip: () => { if (done) return; done = true; onAnswer({ skip: true }); } })
-    : enPrompt(ex.prompt);
+    : enPrompt(ex.prompt, { cx, answer: (ex.accept || []).map(a => a.te) });   // S26 rules 1, 6
   const { bar, btn } = actionBar();
   let board = null;
   let input = null;

@@ -197,6 +197,15 @@ export function audioMsg() {
   return msg;
 }
 
+/**
+ * S26 rule 4: is sound wanted? The app has no sound-off setting yet; a `sound` setting of false or
+ * 'off' (should one come) turns the extra plays off.
+ */
+export function soundOn(cx) {
+  const s = (cx && cx.settings) || {};
+  return s.sound !== false && s.sound !== 'off';
+}
+
 /** Play an item's clip; a failure shows on `msg` (an audioMsg), a success clears it. */
 export function playWithMsg(it, cx, msg, opts = {}) {
   return audio.play(it, { voice: cx.settings.voice || 'f', slow: !!(opts.slow ?? cx.settings.slow) })
@@ -283,15 +292,44 @@ export function autoplay(it, cx) {
 
 // ---- chips and labels -------------------------------------------------------------------------
 
-/** Politeness chip (DESIGN 7): nothing for neutral. */
-export function politenessChip(register) {
+const CHIP_WORD = {
+  polite: { te: 'మీరు', rom: 'mīru', needs: ['ma', 'sign-ii', 'ra', 'sign-u'] },
+  familiar: { te: 'నువ్వు', rom: 'nuvvu', needs: ['na', 'sign-u', 'va'] },
+};
+
+/** Does the chip's Telugu word appear in (or as) an expected answer? (S26 rule 1) */
+function inAnswer(te, answer) {
+  const want = te.normalize('NFC');
+  const list = Array.isArray(answer) ? answer : [answer];
+  return list.some(a => {
+    const words = String(a ?? '').normalize('NFC').replace(/[.,?!"]/g, ' ').split(/\s+/).filter(Boolean);
+    return words.includes(want);
+  });
+}
+
+/**
+ * Politeness chip (DESIGN 7): nothing for neutral.
+ * opts.answer: the expected Telugu answer(s) of a production step; when the chip's word is (part of)
+ * it, the chip says only "Polite" / "Familiar" (S26 rule 1: the chip never gives the answer away).
+ * opts.cx: with it, the chip's word carries its romanization when the setting shows it (rule 6).
+ */
+export function politenessChip(register, opts = {}) {
   if (register !== 'polite' && register !== 'familiar') return null;
   const polite = register === 'polite';
+  const w = CHIP_WORD[register];
+  const label = polite ? 'Polite' : 'Familiar';
+  const hide = opts.answer != null && inAnswer(w.te, opts.answer);
+  if (hide) {
+    return h('span', { class: `chip chip-${register}`, 'data-register': register, 'data-chip-te': 'hidden' },
+      icon(polite ? 'polite' : 'familiar'), h('span', { class: 'chip-text', text: label }));
+  }
+  const mode = opts.cx ? romMode(w, opts.cx) : 'none';
+  const rom = mode === 'show' ? h('span', { class: 'rom rom-sm chip-rom', text: w.rom }) : null;
   return h('span', { class: `chip chip-${register}`, 'data-register': register },
     icon(polite ? 'polite' : 'familiar'),
     // design 1 #17: one run of text, so the chip's gap does not put spaces inside the brackets
-    h('span', { class: 'chip-text' }, polite ? 'Polite (' : 'Familiar (',
-      teNode(polite ? 'మీరు' : 'నువ్వు', { class: 'te-sm' }), ')'));
+    h('span', { class: 'chip-text' }, `${label} (`,
+      teNode(w.te, { class: 'te-sm' }), rom ? ' ' : null, rom, ')'));
 }
 
 const CONF = {
@@ -329,9 +367,9 @@ export function confidenceLabel(conf, source = null, opts = {}) {
 // ---- prompts ----------------------------------------------------------------------------------
 
 /** English prompt with its politeness chip above it. */
-export function enPrompt(p) {
+export function enPrompt(p, opts = {}) {
   return h('div', { class: 'ex-prompt ex-prompt-en' },
-    politenessChip(p.register),
+    politenessChip(p.register, opts),
     h('p', { class: 'en en-prompt', text: p.en }));
 }
 

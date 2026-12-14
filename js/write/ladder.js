@@ -13,23 +13,32 @@
 //     opts.onStage(i, outcome, res)  after each stage: outcome 'pass' | 'skip'
 //     opts.onFinish({passed, skipped}) after the last stage
 //     opts.inLesson  the lesson step: no "Next" after the last stage (the step's Continue goes on)
+//     opts.onSkip({passed, skipped})  S25 G6: "Skip" ends the item's turn with no stage change (default: onFinish)
+//     opts.close     a node for the header row (the close button), S25 B2
+//     opts.ctx       {taught, settings} (ex/common.js makeCtx): look-alikes are named only when met (S25 D6)
+//     opts.conf      false: no "unverified" line (the host says it once on its own)
+//     opts.seeIt     false: no "See it" step before a joined letter's Trace (S25 G4)
+//   newSession()     S25 D6: a new practice session (the difference sheet opens by itself again)
 //   topStage(item) -> 4 | 5   S22: a word with audio has a last stage, Listen (5): dictation after Recall
 //   memoryStage(key) -> bool  Recall and Listen: written from memory (no model until a pass or a fail)
 // S22 Listen: the word's audio plays (the learner's voice and slow settings; on its own only after the page has
 // had a user gesture, else from the Play button), Replay, the meaning behind "Show meaning"; graded as Recall.
 // Test hooks on [data-ladder]: data-stage (watch|trace|fade|copy|recall|listen|done), data-fails, data-played
 // (sounds started), data-meaning (Listen: shown after "Show meaning"),
-// data-result (pass|fail while shown), data-stars, data-mode (wide|seq for words), data-unit (seq: index);
+// data-result (pass|fail while shown), data-stars, data-mode (seq for words: S25 C1, one syllable at a time
+// everywhere), data-unit (seq: index), data-sheet (the difference sheet is open), data-showing (Show me),
+// data-sound-failed;
 // el.__ladder = {item, draw(strokes), check(), next(), graded(), pad(), diff()}.
 //
 // S18 feedback: Compare (the model over the ink, aligned as graded), Replay mine (the learner's strokes at
 // their speed, over the model's stroke demo when there is stroke data), a start ring in Fade and Copy
 // ("Hints", settings.writeHints), "I wrote it right" after a failed Recall, diagnostics (write/diag.js).
 
-import { h } from '../ex/common.js';
+import { h, icon, makeCtx, romMode, confidenceLabel } from '../ex/common.js';
 import { noteNode } from '../ex/letter.js';
 import { teNode } from '../ui/te.js';
-import { mountDraw, drawStyles } from '../ui/draw.js';
+import { mountDraw, drawStyles, CONF_LOW, confidenceKind } from '../ui/draw.js';
+import { placePhrase, pairSentence, regionName } from './shape.js';
 import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
@@ -39,7 +48,7 @@ import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
 import { mountPad, roundRect } from './pad.js';
-import { wordLayout, gradeWord, fitsWide, fitFor, ordinal, MAX_CELL_PX } from './word.js';
+import { gradeWord, fitFor, ordinal } from './word.js';
 import * as prog from './progress.js';
 import * as diag from './diag.js';
 
@@ -50,10 +59,28 @@ export const topStage = item => (item && item.word && item.word.item && hasAudio
 export const memoryStage = key => key === 'recall' || key === 'listen';
 // the grader knows four stage settings: Listen is graded as Recall
 const gradeKey = key => (key === 'listen' ? 'recall' : key);
+/** S25 A4: what plays for an item (a letter, a word, a sign syllable through its sign letter), or null. */
+export function soundOf(item, letters = null) {
+  if (!item) return null;
+  const s = item.letter || (item.word && item.word.item) || null;
+  if (s) return hasAudio(s.audio) ? s : null;
+  const L = item.letters || letters || [];
+  return L.find(l => l && (l.say === item.text || l.glyph === item.text) && hasAudio(l.audio)) || null;
+}
+/** S25 E: the app's one wording for a clip that did not play (lessons use the same words). */
+export const SOUND_FAILED = 'Audio could not play.';
+
+/** S25 A4: play an item in the learner's voice setting; resolves false when it did not play, null without sound. */
+export function playItem(item, letters = null) {
+  const s = soundOf(item, letters);
+  if (!s) return Promise.resolve(null);
+  try { return Promise.resolve(audio.play(s, soundSettings())).then(ok => ok !== false, () => false); } catch { return Promise.resolve(false); }
+}
 const soundSettings = () => { try { const s = store.get('settings') || {}; return { voice: s.voice || 'f', slow: !!s.slow }; } catch { return { voice: 'f', slow: false }; } };
 // nothing plays on its own before the page has had a user gesture (browsers block it; S17 sounds rule)
 const mayAutoplay = () => { const u = typeof navigator !== 'undefined' ? navigator.userActivation : null; return !u || !!u.hasBeenActive; };
 const AUTO_MS = 1200;
+const FADE_AT = 0.6;   // S25 D5: the Fade model goes once this share of the letter's length is written
 const FAILS_FOR_HELP = 3;
 export const TIGHT_PAD = 24;   // S21 item 3: target units around a subscript's own bounds in the panel
 
@@ -120,6 +147,11 @@ function praise(res) {
   return tips.length ? `${res.stars === 2 ? 'Good shape' : 'It counts'}. Next time ${tips[0]}.` : PRAISE[res.stars];
 }
 
+const SEEN = new Set();       // S25 G4: joined letters met ("See it") in this page's life
+const PAIRS_SHOWN = new Set(); // S25 D6: look-alike pairs whose sheet opened by itself in this session
+/** S25 D6: a new practice session: each look-alike pair's sheet opens by itself again the first time. */
+export function newSession() { PAIRS_SHOWN.clear(); }
+
 let uid = 0;
 export function mountLadder(root, item, opts = {}) {
   drawStyles();
@@ -139,30 +171,66 @@ export function mountLadder(root, item, opts = {}) {
 
   const el = h('div', { class: 'wl', 'data-ladder': '', 'data-item': item.id });
   if (item.word) el.dataset.word = '';
-  const dots = h('ol', { class: 'wl-dots', 'aria-label': 'Stages' }, STAGE_NAMES.slice(0, top + 1).map((n, i) => h('li', { 'data-i': String(i) },
-    h('span', { class: 'wl-dot', 'aria-hidden': 'true' }), h('span', { class: 'wl-dot-name', text: n }))));
-  if (first) [...dots.children].slice(0, first).forEach(d => { d.hidden = true; });
+  if (item.sign) el.dataset.sign = '';
+  // S25 A3: the stages this context really runs, as numbered dots with names for assistive tech; only the
+  // current one is printed in full ("Trace · step 2 of 5")
+  // (a context that names its first stage shows from there; otherwise the item's whole ladder, passed stages
+  // marked as past, so "Recall · step 5 of 5" stays true)
+  const shownFrom = opts.from != null ? Math.min(stageI, Math.max(first, opts.from)) : first;
+  const dots = h('ol', { class: 'wl-dots', 'aria-label': 'Stages' }, STAGE_NAMES.slice(0, top + 1).map((n, i) => {
+    const li = h('li', { 'data-i': String(i) },
+      h('span', { class: 'wl-dot', 'aria-hidden': 'true', text: String(i - shownFrom + 1) }), h('span', { class: 'wl-dot-name', text: n }));
+    li.hidden = i < shownFrom || i > to;
+    return li;
+  }));
+  const stageNow = h('p', { class: 'wl-stage-now', 'aria-hidden': 'true' });
+  const top_ = h('div', { class: 'wl-top' }, opts.close || null, h('div', { class: 'wl-ladder' }, dots, stageNow));
+  // S25 B1: the target head, one component on every stage (Telugu, romanization, meaning, speaker)
+  const target = h('div', { class: 'wl-target' });
   const head = h('p', { class: 'wl-line', tabindex: '-1' });
   const live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
-  const model = h('div', { class: 'wl-model' });
   const body = h('div', { class: 'wl-body' });
-  const result = h('div', { class: 'wl-result', hidden: true });
-  const toolRow = h('div', { class: 'wl-tools', role: 'group', 'aria-label': 'Writing help' });
   const actions = h('div', { class: 'wl-actions', role: 'group', 'aria-label': 'Writing box' });
+  const padCol = h('div', { class: 'wl-padcol' }, body, actions);
+  // S25 B2: the verdict slot is always there (two lines reserved): the legend of the marks, the message,
+  // the stars, "How they differ", the help after three fails
+  const legend = h('ul', { class: 'wl-legend', hidden: true, 'aria-label': 'Marks on the box' });
+  const sayEl = h('p', { class: 'wl-say', tabindex: '-1' });
+  const result = h('div', { class: 'wl-result', hidden: true });
+  const diffOpen = h('button', { type: 'button', class: 'btn btn-secondary wl-diff-open', hidden: true, text: 'How they differ' });
   const help = h('div', { class: 'wl-help', hidden: true });
-  // S20: "how they differ": the target and the look-alike side by side after a look-alike fail (under the
-  // buttons, so they never move)
-  const diffBox = h('div', { class: 'wl-diff', hidden: true });
-  el.append(dots, head, model, body, result, actions, diffBox, toolRow, help, live);
+  const verdict = h('div', { class: 'wl-verdict' }, legend, sayEl, result, diffOpen, help);
+  const toolRow = h('div', { class: 'wl-tools', role: 'group', 'aria-label': 'Writing help' });
+  // S25 B6: "unverified" once per screen, one line
+  const confKind = item.entry ? confidenceKind(item.entry, item.id) : 'low';
+  const conf = h('div', { class: 'wl-conf ww-honest', 'data-confidence': confKind }, confidenceLabel(confKind),
+    confKind === 'low' ? h('span', { class: 'ww-honest-text', text: CONF_LOW }) : null);
+  if (opts.conf === false || opts.inLesson) conf.hidden = true;   // a lesson step keeps its short tab loop
+  // S25 D6: "How they differ" is a sheet over the screen (the lesson feedback sheet's look); "Got it" closes it
+  const diffBox = h('div', { class: 'wl-sheet wl-diff', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `wl-diff-t-${++uid}` });
+  const sheet = h('div', { class: 'wl-sheet-backdrop', hidden: true }, diffBox);
+  el.append(top_, target, head, padCol, verdict, toolRow, conf, sheet, live);
   root.replaceChildren(el);
 
-  function say(text, hint = false, speak = false) {
+  // the instruction line: plain text, set once per stage
+  function instruct(text) {
     head.replaceChildren(...(Array.isArray(text) ? text : [text]));
-    head.toggleAttribute('data-hint', hint);
-    const spoken = head.textContent;
+    head.removeAttribute('data-hint');
+  }
+  // the verdict message (hint: a fail's message, data-hint)
+  function say(text, hint = false, speak = false) {
+    sayEl.replaceChildren(...(Array.isArray(text) ? text : [text]).filter(x => x !== null && x !== undefined));
+    sayEl.toggleAttribute('data-hint', hint);
+    const spoken = sayEl.textContent;
     live.textContent = '';
-    if (head.hidden && !speak) return;   // the stroke panel speaks for itself (its own line and live region)
+    if (!spoken || (sub && !speak)) return;   // the stroke panel speaks for itself (its own line and live region)
     later(() => { live.textContent = spoken; }, 30);
+  }
+  function speakLine() {
+    const t = head.textContent;
+    if (!t || sub) return;
+    live.textContent = '';
+    later(() => { live.textContent = t; }, 30);
   }
   function btn(text, cls, onclick, extra = {}) {
     const b = h('button', { type: 'button', class: `btn ${cls}`, text, ...extra });
@@ -176,6 +244,8 @@ export function mountLadder(root, item, opts = {}) {
       d.toggleAttribute('data-past', i < stageI);
       if (i === stageI) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
     });
+    const n = to - shownFrom + 1, k = Math.min(n, stageI - shownFrom + 1);
+    stageNow.textContent = stageI > to ? '' : n > 1 ? `${STAGE_NAMES[stageI]} · step ${k} of ${n}` : STAGE_NAMES[stageI];
   }
   function setAttr() {
     el.dataset.stage = stageI > to || stageI > top ? 'done' : KEYS[stageI];
@@ -186,11 +256,84 @@ export function mountLadder(root, item, opts = {}) {
     clearTimeout(timer);
     if (sub) { sub.destroy(); sub = null; }
     if (pad) { pad.destroy(); pad = null; }
-    body.replaceChildren(); model.replaceChildren(); actions.replaceChildren(); toolRow.replaceChildren();
+    body.replaceChildren(); actions.replaceChildren(); toolRow.replaceChildren();
     result.hidden = true; result.replaceChildren(); help.hidden = true; help.replaceChildren(); showDiff(null);
+    diffOpen.hidden = true; setLegend(null); say('');
     el.removeAttribute('data-result'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
     fails = 0; shownHelp = false; graded = null; tools = null;
     head.hidden = false;
+  }
+
+  // ---- S25 B1: the target head ----
+  const cx = (() => { try { return makeCtx(opts.ctx || {}); } catch { return { settings: {}, taught: new Set(), item: () => null }; } })();
+  let soundFail = null, soundMsg = null;
+  function buildTarget(key) {
+    const mem = memoryStage(key), listen = key === 'listen', word = item.word;
+    const te = word
+      ? h('div', { class: 'wl-target-te wl-word-te', lang: 'te' }, word.units.map((u, i) => {
+        const n = teNode(u, { class: 'wl-unit' });
+        n.dataset.u = String(i);
+        return n;
+      }))
+      : h('div', { class: 'wl-target-te' }, teNode(item.display, { class: 'wl-glyph' }));
+    if (key === 'copy') { te.classList.add('wl-copy-model'); if (word) te.classList.add('wl-copy-word'); }
+    // Recall and Listen: the Telugu is the answer; it appears after the check
+    if (mem) { te.classList.add('wl-reveal'); te.hidden = true; }
+    const rm = romMode(item, cx);
+    const rom = rm !== 'none' && item.rom ? h('span', { class: 'wl-rom rom', text: item.rom }) : null;
+    if (rom && listen) rom.hidden = true;   // dictation: the spelling would give the answer away
+    const en = word && item.en ? h('span', { class: 'wl-en', id: `wl-en-${++uid}`, text: `“${item.en}”` }) : null;
+    let hear, meaning = null;
+    const s = sound();
+    if (listen) {
+      // S22 dictation; S25 F6: Replay carries the speaker icon
+      hear = h('button', { type: 'button', class: 'btn btn-secondary wl-hear wl-play' }, icon('play'), h('span', { text: mayAutoplay() ? 'Replay' : 'Play the word' }));
+      hear.addEventListener('click', () => { playSound(); hear.lastChild.textContent = 'Replay'; });
+      if (en) {
+        en.hidden = true;
+        meaning = btn('Show meaning', 'btn-quiet wl-meaning', () => showMeaning(), { 'aria-expanded': 'false', 'aria-controls': en.id });
+      }
+    } else if (s) {
+      hear = h('button', { type: 'button', class: 'audio-btn wl-hear', 'aria-label': `Play ${word ? 'the word' : item.rom || 'the sound'}` }, icon('play'));
+      hear.addEventListener('click', () => playSound());
+    } else {
+      hear = h('button', { type: 'button', class: 'audio-btn wl-hear wl-noaudio', disabled: true, 'aria-label': 'No audio yet' }, icon('noaudio'));
+    }
+    // S25 E: a sound that cannot play says so in words, next to its button; the app's one wording and its
+    // message component (.audio-msg, as in lessons), filled only when a clip fails
+    soundMsg = h('span', { class: 'audio-msg wl-sound-fail-text' });
+    soundFail = h('div', { class: 'wl-sound-fail', hidden: true, role: 'group', 'aria-label': 'Sound' },
+      soundMsg,
+      btn('Try again', 'btn-quiet wl-sound-again', () => playSound()),
+      listen && en ? btn('Show the meaning instead', 'btn-quiet wl-sound-meaning', () => showMeaning()) : null,
+      listen ? btn('Skip this one', 'btn-quiet wl-sound-skip', () => skipItem()) : null);
+    const words = h('div', { class: 'wl-target-words' }, rom, en, meaning);
+    target.replaceChildren(te, h('div', { class: 'wl-target-row' }, hear, words), soundFail);
+    target.className = `wl-target${mem ? ' wl-recall' : ''}${listen ? ' wl-listen' : ''}`;
+    if (word) fitWord(te);
+  }
+  function showMeaning() {
+    const en = target.querySelector('.wl-en'), sm = target.querySelector('.wl-meaning');
+    if (en) en.hidden = false;
+    if (sm) { sm.hidden = true; sm.setAttribute('aria-expanded', 'true'); }
+    el.dataset.meaning = '';
+  }
+  function revealTarget() {
+    const te = target.querySelector('.wl-reveal');
+    if (te) te.hidden = false;
+    const rom = target.querySelector('.wl-rom');
+    if (rom) rom.hidden = false;
+  }
+  // a word's syllables wrap between syllables only; a long word steps its size down so the longest
+  // syllable fits the column (S25 A2: no sideways scroll at 180 px)
+  function fitWord(te) {
+    te.style.removeProperty('--wl-word-px');
+    later(() => {
+      const w = te.clientWidth;
+      if (!w) return;
+      const widest = Math.max(...[...te.children].map(c => c.scrollWidth || 0));
+      if (widest > w) te.style.setProperty('--wl-word-px', `${Math.max(18, Math.floor(36 * w / widest))}px`);
+    }, 0);
   }
 
   // S20 "teach the difference": d = a grade's diff (shape.js diffInfo) plus pl, the target's placement.
@@ -201,7 +344,7 @@ export function mountLadder(root, item, opts = {}) {
     lastDiff = d || null;
     diffBox.replaceChildren();
     diffBox.hidden = !d;
-    if (!d) return;
+    if (!d) { closeSheet(false); diffOpen.hidden = true; return; }
     const rpl = d.framed ? { ...d.pl, text: d.rival } : { ...placement(d.rival) };
     // the view: the marks and both glyphs as drawn (a wider look-alike can run past the target's frame)
     const v = [...d.view];
@@ -230,10 +373,12 @@ export function mountLadder(root, item, opts = {}) {
     for (const g of [ringT, ringRv]) { v[0] = Math.min(v[0], g.x0 - EP); v[1] = Math.min(v[1], g.y0 - EP); v[2] = Math.max(v[2], g.x1 + EP); v[3] = Math.max(v[3], g.y1 + EP); }
     const [vx0, vy0, vx1, vy1] = v;
     const vw = vx1 - vx0, vh = vy1 - vy0;
-    const H = 84, W = Math.round(Math.max(56, Math.min(150, H * vw / vh)));
+    // S25 D6: figures 120 px or more on a phone; the rest of the letter plain, the part that differs heavy,
+    // in the look-alike spot's own style (a double ring)
+    const H = 132, W = Math.round(Math.max(120, Math.min(150, H * vw / vh)));
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const col = (n, fb) => { try { return getComputedStyle(el).getPropertyValue(n).trim() || fb; } catch { return fb; } };
-    const ink = col('--ink', '#1F1A17'), ring = col('--close', '#7A4F00'), fill = col('--close-bg', '#FBF0D2');
+    const ink = col('--ink-2', '#574C44'), ring = col('--wl-spot', '#A86B00'), heavy = col('--ink', '#1F1A17');
     const fig = (text, pl, marks, cap, cls, g) => {
       const c = h('canvas', { class: 'wl-diff-glyph', width: String(Math.round(W * dpr)), height: String(Math.round(H * dpr)),
         role: 'img', 'aria-label': `${text}, the place where they differ ringed` });
@@ -244,34 +389,100 @@ export function mountLadder(root, item, opts = {}) {
         const k = Math.min((H * dpr) / vh, (W * dpr) / vw);
         ctx.save();
         ctx.translate((W * dpr - vw * k) / 2 - vx0 * k, (H * dpr - vh * k) / 2 - vy0 * k);
+        try { drawText(ctx, pl, k, ink, text); } catch { /* font not ready: the ring still shows */ }
+        // the differing part heavy: the glyph again, clipped to the ring, in full ink
+        ctx.save();
         ctx.beginPath();
         if (g.tight) roundRect(ctx, g.x0 * k, g.y0 * k, (g.x1 - g.x0) * k, (g.y1 - g.y0) * k, g.r * k);
         else ctx.ellipse(g.ecx * k, g.ecy * k, g.erx * k, g.ery * k, 0, 0, Math.PI * 2);
-        ctx.fillStyle = fill; ctx.fill();
-        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = ring; ctx.setLineDash([4 * dpr, 3 * dpr]); ctx.stroke();
-        ctx.setLineDash([]);
-        try { drawText(ctx, pl, k, ink, text); } catch { /* font not ready: the ring still shows */ }
-        ctx.fillStyle = ring;
-        for (const p of marks) if (g.inside(p)) { ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, 7 * k, 0, Math.PI * 2); ctx.fill(); }
+        ctx.clip();
+        try { drawText(ctx, pl, k, heavy, text); } catch { /* font */ }
+        ctx.fillStyle = heavy;
+        for (const p of marks) if (g.inside(p)) { ctx.beginPath(); ctx.arc(p[0] * k, p[1] * k, 9 * k, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+        // the double ring (the pad's "differs" mark)
+        ctx.strokeStyle = ring; ctx.lineWidth = 2 * dpr;
+        for (const inset of [0, 5 * dpr]) {
+          ctx.beginPath();
+          if (g.tight) roundRect(ctx, g.x0 * k + inset, g.y0 * k + inset, (g.x1 - g.x0) * k - 2 * inset, (g.y1 - g.y0) * k - 2 * inset, g.r * k);
+          else ctx.ellipse(g.ecx * k, g.ecy * k, Math.max(4, g.erx * k - inset), Math.max(4, g.ery * k - inset), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
       }
-      return h('figure', { class: `wl-diff-fig ${cls}` }, c, h('figcaption', {}, teNode(text, { class: 'te-md' }), h('span', { class: 'wl-diff-cap', text: cap })));
+      const L = item.letters || opts.letters || [];
+      const lt = L.find(l => l && (l.glyph === text || l.say === text));
+      const name = lt && lt.rom ? lt.rom : null;
+      const play = lt && hasAudio(lt.audio) ? h('button', { type: 'button', class: 'audio-btn wl-diff-play', 'aria-label': `Play ${name || text}` }, icon('play')) : null;
+      if (play) play.addEventListener('click', () => { try { audio.play(lt, soundSettings()); } catch { /* no sound */ } });
+      return h('figure', { class: `wl-diff-fig ${cls}` }, c,
+        h('figcaption', {}, ...[teNode(text, { class: 'te-md' }), name ? h('span', { class: 'wl-diff-name rom', text: name }) : null, play,
+          h('span', { class: 'wl-diff-cap', text: cap })].filter(Boolean)));
     };
+    const idOf = t => { const l = (item.letters || opts.letters || []).find(x => x && (x.glyph === t || x.say === t)); return l ? l.id : null; };
+    const listed = pairSentence(idOf(d.text), idOf(d.rival));
+    const titleId = diffBox.getAttribute('aria-labelledby');
+    const got = btn('Got it', 'btn-main wl-diff-close', () => closeSheet(true));
     diffBox.append(
-      h('p', { class: 'wl-diff-title', text: 'How they differ' }),
+      h('h2', { class: 'wl-diff-title', id: titleId, text: 'How they differ' }),
       h('div', { class: 'wl-diff-pair' },
         fig(d.text, d.pl, d.own, 'Write this', 'wl-diff-t', ringT),
         fig(d.rival, rpl, d.other, 'Not this', 'wl-diff-r', ringRv)),
-      h('p', { class: 'wl-diff-say', text: d.sentence }));
+      h('p', { class: 'wl-diff-say', text: listed || d.sentence }),
+      got);
   }
+  let sheetReturn = null;
+  function openSheet() {
+    if (!lastDiff) return;
+    sheet.hidden = false; diffBox.hidden = false;
+    el.dataset.sheet = '';
+    sheetReturn = document.activeElement;
+    later(() => { const b = diffBox.querySelector('.wl-diff-close'); if (b) focus(b); }, 0);
+  }
+  function closeSheet(toPad) {
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    delete el.dataset.sheet;
+    if (lastDiff) diffOpen.hidden = false;
+    if (toPad) {
+      const cv = el.querySelector('[data-pad] canvas');
+      focus(cv || sheetReturn || head);
+    }
+  }
+  diffOpen.addEventListener('click', () => openSheet());
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(true); });
+  sheet.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeSheet(true); }
+    if (e.key === 'Tab') {   // focus stays in the sheet
+      const f = [...diffBox.querySelectorAll('button')].filter(b => !b.disabled && !b.hidden);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      focus(f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]);
+    }
+  });
 
-  function sound() { return item.letter || (item.word && item.word.item) || null; }
+  // S25 A4: what the speaker plays: the letter, the word, or for a syllable the letter whose sound is that
+  // syllable (a sign's "say": నా); null: no recording (the button says "No audio yet")
+  function sound() { return soundOf(item, opts.letters); }
   let played = 0;
   function playSound() {
     const s = sound();
     if (!s) return;
     played += 1; el.dataset.played = String(played);
-    audio.play(s, soundSettings()).catch(() => { later(() => { live.textContent = 'The sound did not play.'; }, 30); });
+    if (soundFail) { soundFail.hidden = true; soundMsg.replaceChildren(); }
+    const failed = () => {
+      if (!alive) return;
+      if (soundFail) {
+        soundMsg.replaceChildren(h('span', { class: 'audio-msg-text', text: SOUND_FAILED }));
+        soundFail.hidden = false;
+      }
+      el.dataset.soundFailed = '';
+      later(() => { live.textContent = SOUND_FAILED; }, 30);
+    };
+    try {
+      Promise.resolve(audio.play(s, soundSettings())).then(ok => { if (ok === false) failed(); }, failed);
+    } catch { failed(); }
   }
 
   // ---- stages ----
@@ -280,9 +491,44 @@ export function mountLadder(root, item, opts = {}) {
     setDots(); setAttr();
     if (stageI > to) { finish(); return; }
     const key = KEYS[stageI];
+    buildTarget(key);
+    if (key === 'trace' && item.cluster && !seenIt()) { seeIt(); return; }
     if ((key === 'watch' || key === 'trace') && item.entry) strokeStage();
     else if (key === 'watch') watchPlain();
     else padStage(key);
+    speakLine();
+    later(sizePad, 0);
+  }
+
+  // S25 G4: the first meeting with a joined letter: "See it" before Trace (the two letters, a plus, the
+  // joined form, its sound and shape note); one line about joined letters the first time ever
+  function seenIt() {
+    if (opts.seeIt === false || SEEN.has(item.id)) return true;
+    const r = prog.getItem(item.id);
+    return !!(r.passes || r.fails || r.skips || r.last);
+  }
+  function seeIt() {
+    el.dataset.stage = 'see';
+    let firstEver = false;
+    try { const s = store.get('writing') || {}; firstEver = !s.joinedIntro; } catch { firstEver = false; }
+    const parts = (item.cluster && item.cluster.ids || []).map(id => (item.letters || []).find(l => l.id === id)).filter(Boolean);
+    instruct('See it: two letters join into one.');
+    const sum = parts.length >= 2
+      ? h('p', { class: 'wl-see-sum', lang: 'te' }, teNode(parts[0].glyph, { class: 'wl-see-te' }), h('span', { class: 'wl-see-op', 'aria-label': 'plus', text: '+' }),
+        teNode(parts[1].glyph, { class: 'wl-see-te' }), h('span', { class: 'wl-see-op', 'aria-label': 'makes', text: '=' }), teNode(item.display, { class: 'wl-see-te wl-see-joined' }))
+      : h('p', { class: 'wl-see-sum' }, teNode(item.display, { class: 'wl-see-te wl-see-joined' }));
+    const note = item.letter && item.letter.shape_note ? noteNode('p', 'wl-note', item.letter.shape_note) : null;
+    const intro = firstEver ? h('p', { class: 'wl-see-intro', text: 'Joined letters: when two consonants meet with no vowel between them, the second is written small, below or beside the first.' }) : null;
+    body.append(h('div', { class: 'wl-see' }, intro, sum, note));
+    const go = btn('Next: Trace', 'btn-main wl-next wl-see-next', () => {
+      SEEN.add(item.id);
+      if (record) prog.record(item.id, stageI, 'shown');
+      try { const s = store.get('writing') || { items: {} }; s.joinedIntro = true; store.set('writing', s); } catch { /* banner */ }
+      start(); focus(head);
+    });
+    actions.append(go);
+    playSound();
+    speakLine();
   }
 
   function finish() {
@@ -306,11 +552,10 @@ export function mountLadder(root, item, opts = {}) {
 
   // Watch without stroke data: the big glyph, its sound, the shape note
   function watchPlain() {
-    say(item.syllable ? ['Look at ', teNode(item.display, { class: 'te-md' }), '.'] : `Look at the letter ${item.rom}. Then write it.`);
+    instruct(item.syllable ? 'Look at the syllable and listen. Then write it.' : `Look at the letter ${item.rom} and listen. Then write it.`);
     const note = item.letter && item.letter.shape_note ? noteNode('p', 'wl-note', item.letter.shape_note) : null;
-    const hear = item.letter && item.letter.audio ? btn('Hear it', 'btn-secondary wl-hear', playSound) : null;
-    body.append(h('div', { class: 'wl-watch' }, teNode(item.display, { class: 'te-xl wl-big' }), note));
-    actions.append(...[hear, btn('Next: Trace', 'btn-main wl-next', () => { stageDone('pass'); stageI += 1; start(); focus(head); })].filter(Boolean));
+    body.append(h('div', { class: 'wl-watch' }, h('div', { class: 'wl-watch-box' }, teNode(item.display, { class: 'te-xl wl-big' })), note));
+    actions.append(btn('Next: Trace', 'btn-main wl-next', () => { stageDone('pass'); stageI += 1; start(); focus(head); }));
     playSound();
   }
 
@@ -335,7 +580,8 @@ export function mountLadder(root, item, opts = {}) {
         traceFails += 1; fails = traceFails; setAttr();
         if (traceFails >= FAILS_FOR_HELP && !shownHelp) offerHelp(() => {
           const panel = slot.querySelector('[data-draw]');
-          const again = panel && panel.querySelector('.draw-rewatch');
+          // the stroke animation (from Trace: "Watch again"; already watching: play it once more)
+          const again = panel && (panel.querySelector('.draw-rewatch') || panel.querySelector('.draw-again-watch'));
           if (again) again.click();
         });
       },
@@ -359,60 +605,64 @@ export function mountLadder(root, item, opts = {}) {
   let layout = null;         // the wide word box layout
   let t0 = null;             // the current target (letters, or the current akshara)
   let fit = null;            // stroke data -> pad (letters with stroke data)
+  let signT = null;          // a sign: the syllable with the carrier taken out (where the sign is)
+
+  // S25 A6: "Write the whole syllable: న with the i sign."
+  function signInstruction() {
+    const L = item.letters || [];
+    const base = L.find(l => l.glyph === item.carrier);
+    const cons = base && base.rom ? base.rom.replace(/a$/, '') : '';
+    const v = item.rom && cons && item.rom.startsWith(cons) ? item.rom.slice(cons.length) : '';
+    const mark = item.letter && item.letter.type === 'sign' && v ? `the ${v} sign` : (item.letter && item.letter.glyph ? `${item.letter.glyph.replace(/^◌/, '')} added` : 'its sign');
+    return [`Write the whole syllable: `, teNode(item.carrier || 'న', { class: 'wl-inline-te' }), ` with ${mark}.`];
+  }
+  function signName() {
+    const L = item.letters || [];
+    const base = L.find(l => l.glyph === item.carrier);
+    const cons = base && base.rom ? base.rom.replace(/a$/, '') : '';
+    const v = item.rom && cons && item.rom.startsWith(cons) ? item.rom.slice(cons.length) : '';
+    return item.letter && item.letter.type === 'sign' && v ? `${v} sign` : 'mark';
+  }
 
   function padStage(key) {
     const word = item.word;
     const recall = memoryStage(key);
     const listen = key === 'listen';
     seq = null; layout = null; t0 = null; fit = null;
-    if (word) {
-      const n = word.units.length;
-      const avail = body.clientWidth || el.clientWidth || 280;
-      const boxPx = Math.min(avail, n * MAX_CELL_PX);
-      if (fitsWide(n, boxPx)) { layout = wordLayout(word.units); el.dataset.mode = 'wide'; }
-      else { seq = { j: 0, res: [] }; el.dataset.mode = 'seq'; }
-    }
+    // S25 C1: a word is written one syllable at a time on every screen size (a strip of its syllables on top)
+    if (word) { seq = { j: 0, res: [], ink: [] }; el.dataset.mode = 'seq'; }
+    const kind = item.cluster ? 'joined letter' : item.sign || item.syllable ? 'syllable' : 'letter';
     const instr = word ? {
-      copy: seq ? 'Copy the word, one syllable at a time.' : 'Copy the word in the box, one syllable in each space.',
-      recall: `Write the word for “${item.en}”.${seq ? ' One syllable at a time.' : ''}`,
-      listen: `Write the word you hear.${seq ? ' One syllable at a time.' : ''}`,
+      copy: 'Copy the word, one syllable at a time.',
+      recall: `Write the word for “${item.en}”. One syllable at a time.`,
+      listen: 'Write the word you hear. One syllable at a time.',
     }[key] : {
-      trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : 'Trace over the grey letter.',
-      fade: 'Write it again. The letter fades as you write.',
-      copy: 'Copy the letter in the box.',
-      recall: `Write the ${item.cluster ? 'joined letter' : 'letter'} you hear: ${item.rom}.`,
+      trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : `Trace over the grey ${kind}.`,
+      fade: `Write it again. The dotted ${kind} goes once you have written most of it.`,
+      copy: `Copy the ${kind} in the box.`,
+      recall: `Write the ${kind} you hear: ${item.rom}.`,
     }[key];
-    say(item.sign && !recall ? `${instr} The grey part is already there; add the sign.` : instr);
-    if (key === 'copy') {
-      const m = word && seq
-        ? h('div', { class: 'wl-copy-model wl-copy-word', lang: 'te' }, word.units.map((u, i) => h('span', { class: 'te wl-unit', lang: 'te', 'data-u': String(i), text: u })))
-        : h('div', { class: 'wl-copy-model' }, teNode(item.display, { class: 'te-lg' }));
-      model.append(m);
-    }
+    // S25 A6: a sign is written with its consonant: the whole syllable, never a grey consonant to add to
+    const signLine = item.sign && !recall ? signInstruction() : null;
+    instruct(signLine && key !== 'trace' ? signLine : instr);
+    if (key === 'copy' && word && mayAutoplay()) playSound();   // S25 A4: the word is said once when Copy opens
     if (listen) {
-      // S22 dictation: the sound is the prompt; the meaning stays hidden until asked for
       delete el.dataset.meaning;
-      const en = h('span', { class: 'wl-en', id: `wl-en-${++uid}`, text: `“${item.en}”`, hidden: true });
-      const play = btn(mayAutoplay() ? 'Replay' : 'Play the word', 'btn-secondary wl-hear wl-play', () => { playSound(); play.textContent = 'Replay'; });
-      const show = btn('Show meaning', 'btn-quiet wl-meaning', () => {
-        en.hidden = false; show.hidden = true; show.setAttribute('aria-expanded', 'true'); el.dataset.meaning = '';
-      }, { 'aria-expanded': 'false', 'aria-controls': en.id });
-      model.append(h('div', { class: 'wl-recall wl-listen' }, play, show, en));
       if (mayAutoplay()) playSound();
-    } else if (recall) {
-      const s = sound();
-      model.append(h('div', { class: 'wl-recall' },
-        word ? h('span', { class: 'wl-en', text: `“${item.en}”` }) : h('span', { class: 'wl-rom', text: item.rom }),
-        s && s.audio ? btn('Hear it', 'btn-quiet wl-hear', playSound) : null));
-      playSound();
-    }
+    } else if (recall) playSound();
     if (seq) body.append(stripNode());
     const box = h('div', { class: 'wl-box' });
-    if (layout) { box.dataset.wide = ''; box.style.maxWidth = `${word.units.length * MAX_CELL_PX}px`; }
     body.append(box);
-    const startAlpha = key === 'trace' ? 0.35 : key === 'fade' ? 0.35 : 0;
-    const undo = btn('Undo', 'btn-secondary wl-undo', () => { pad.undo(); clearTimeout(timer); el.removeAttribute('data-result'); setUndo(); });
-    const clear = btn('Clear', 'btn-secondary wl-clear', () => { pad.clear(); clearTimeout(timer); el.removeAttribute('data-result'); setUndo(); if (key === 'fade') pad.setModel(0.35); });
+    // S25 D5: Trace: the model filled (3:1 on the pad); Fade: a dotted outline until most of it is written
+    const startAlpha = key === 'trace' || key === 'fade' ? 1 : 0;
+    const startStyle = key === 'fade' ? 'outline' : 'fill';
+    const undo = btn('Undo', 'btn-secondary wl-undo', () => { pad.undo(); clearTimeout(timer); el.removeAttribute('data-result'); setUndo(); fadeModel(); });
+    const clear = btn('Clear', 'btn-secondary wl-clear', () => { pad.clear(); clearTimeout(timer); el.removeAttribute('data-result'); clearVerdict(); setUndo(); fadeModel(); });
+    function fadeModel() {
+      if (key !== 'fade' || !pad) return;
+      const done = t0 && pad.inkLength() >= FADE_AT * Math.max(1, t0.len);
+      pad.setModel(done ? 0 : 1, 'outline');
+    }
     const chk = btn('Check', 'btn-main wl-check', () => check(false));
     function setUndo() {
       const none = !pad || !pad.count(); undo.disabled = none; clear.disabled = none; chk.disabled = none;
@@ -426,7 +676,7 @@ export function mountLadder(root, item, opts = {}) {
       box.replaceChildren();
       const text = seq ? word.units[seq.j] : item.text;
       pad = mountPad(box, {
-        text, carrier: item.carrier, modelAlpha: startAlpha,
+        text, carrier: null, modelAlpha: startAlpha, modelStyle: startStyle,
         layout: layout || undefined, cellMarks: !!layout,
         label: word ? `Writing box for the word${recall ? '' : ` ${item.rom}`}${seq ? `, syllable ${seq.j + 1} of ${word.units.length}` : ''}` : `Writing box for ${item.rom}`,
         disabled: () => busy || el.hasAttribute('data-result') && el.dataset.result === 'pass',
@@ -434,13 +684,13 @@ export function mountLadder(root, item, opts = {}) {
           clearTimeout(timer);
           if (pad && (pad.marked() || pad.comparing())) {
             const wasMarked = pad.marked();
-            pad.unmark(); el.removeAttribute('data-result');
+            pad.unmark(); pad.compare(null); el.removeAttribute('data-result'); setLegend(null);
             if (recall && wasMarked) pad.clear();
           }
           if (pad) pad.setHint(null);
         },
         onPenUp: () => {
-          if (key === 'fade' && pad && t0) pad.setModel(Math.max(0.08, 0.35 - 0.27 * Math.min(1, pad.inkLength() / Math.max(1, t0.len))));
+          fadeModel();
           setUndo();
           clearTimeout(timer);
           timer = later(() => check(true), AUTO_MS);
@@ -449,12 +699,22 @@ export function mountLadder(root, item, opts = {}) {
       if (seq) { el.dataset.unit = String(seq.j); stripNode(true); }
       t0 = null; fit = null;
       if (!layout) {
-        getTarget(text, { carrier: item.carrier }).then(t => {
+        getTarget(text).then(t => {
           if (!alive) return;
           t0 = t;
-          fit = item.entry && !seq ? strokeFit(item.entry, t) : null;
+          fit = item.entry && !seq && !item.sign ? strokeFit(item.entry, t) : null;
           setUndo();
+          fadeModel();
         }).catch(() => {});
+        // a sign's stroke data holds the sign's strokes: fitted onto the sign as the font draws it (draw.js panelFit)
+        if (item.sign && item.entry && item.carrier) {
+          getTarget(text, { carrier: item.carrier }).then(ts => {
+            if (!alive) return;
+            signT = ts;
+            fit = strokeFit({ strokes: item.entry.strokes }, ts);
+            setUndo();
+          }).catch(() => {});
+        }
       }
       setUndo();
     };
@@ -479,18 +739,46 @@ export function mountLadder(root, item, opts = {}) {
         item.word.units.map((_, i) => h('li', { class: 'wl-strip-cell', 'data-i': String(i) })));
     }
     if (update || !strip.isConnected) {
+      // S25 C1: a written syllable shows the learner's own ink, small; the current one says "now" in words
       [...strip.children].forEach((li, i) => {
         const done = seq && i < seq.j, on = seq && i === seq.j;
         li.toggleAttribute('data-done', done);
         li.toggleAttribute('data-on', on);
         if (on) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-        li.replaceChildren(done ? teNode(item.word.units[i], { class: 'te-sm' }) : h('span', { class: 'wl-strip-n', text: String(i + 1) }),
-          h('span', { class: 'visually-hidden', text: done ? ' written' : on ? ` of ${n}: now` : ` of ${n}` }));
+        const mine = done && seq.ink && seq.ink[i] ? miniInk(seq.ink[i]) : null;
+        li.replaceChildren(...[
+          mine || (done ? teNode(item.word.units[i], { class: 'te-sm' }) : h('span', { class: 'wl-strip-n', text: String(i + 1) })),
+          on ? h('span', { class: 'wl-strip-now', text: 'now' }) : null,
+          h('span', { class: 'visually-hidden', text: done ? ` ${item.word.units[i]}, written` : ` of ${n}` })].filter(Boolean));
       });
-      const cm = model.querySelector('.wl-copy-word');
-      if (cm) [...cm.children].forEach((s, i) => s.toggleAttribute('data-on', seq && i === seq.j));
+      const cm = target.querySelector('.wl-copy-word');
+      if (cm) [...cm.children].forEach((s, i) => s.toggleAttribute('data-on', !!(seq && i === seq.j)));
     }
     return strip;
+  }
+  // the learner's ink of one syllable, small (pad units -> a 40 px square, the ink's own box)
+  function miniInk(strokes) {
+    const S = 40, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const c = h('canvas', { class: 'wl-strip-ink', width: String(S * dpr), height: String(S * dpr), 'aria-hidden': 'true' });
+    c.style.width = `${S}px`; c.style.height = `${S}px`;
+    const ctx = c.getContext('2d');
+    const pts = strokes.flat();
+    if (!ctx || !pts.length) return c;
+    const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
+    const y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+    const k = (S - 8) * dpr / Math.max(1, x1 - x0, y1 - y0);
+    const ox = (S * dpr - (x1 - x0) * k) / 2 - x0 * k, oy = (S * dpr - (y1 - y0) * k) / 2 - y0 * k;
+    let ink = '#1F1A17';
+    try { ink = getComputedStyle(el).getPropertyValue('--ink').trim() || ink; } catch { /* default */ }
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.5 * dpr; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const s of strokes) {
+      if (!s.length) continue;
+      ctx.beginPath(); ctx.moveTo(s[0][0] * k + ox, s[0][1] * k + oy);
+      for (const p of s.slice(1)) ctx.lineTo(p[0] * k + ox, p[1] * k + oy);
+      if (s.length === 1) ctx.lineTo(s[0][0] * k + ox + 0.5, s[0][1] * k + oy);
+      ctx.stroke();
+    }
+    return c;
   }
 
   // the tools row: Hints (Fade / Copy with stroke data), Compare, Replay mine, I wrote it right
@@ -518,7 +806,11 @@ export function mountLadder(root, item, opts = {}) {
       // Recall: the model only after a fail or a pass (never on demand before)
       const showCmp = has && (!recall || failed || passedNow) && (!lesson || failed);
       cmp.hidden = !showCmp;
-      cmp.setAttribute('aria-pressed', String(!!(pad && pad.comparing())));
+      // S25 F6: the on state shows by more than an outline: pressed look, aria-pressed, "Hide model"
+      const on = !!(pad && pad.comparing());
+      cmp.setAttribute('aria-pressed', String(on));
+      cmp.classList.toggle('is-on', on);
+      cmp.textContent = on ? 'Hide model' : 'Compare';
       rep.hidden = !has || (lesson && !failed);
       ok.hidden = !(recall && failed && !passedNow);
       const list = [hintsBtn, cmp, rep, ok].filter(Boolean);
@@ -529,13 +821,88 @@ export function mountLadder(root, item, opts = {}) {
 
   async function compare() {
     if (!pad || !pad.count()) return;
-    if (pad.comparing()) { pad.compare(null); if (tools) tools(); return; }
+    if (pad.comparing()) { pad.compare(null); legendMarks.delete('model'); setLegend(legendMarks); if (tools) tools(); return; }
     let res = graded;
     if (!res || res.__strokes !== pad.count()) { try { res = await grade(); } catch { res = null; } }
     if (!res || !pad) return;
     pad.compare(res.fits);
+    if (res.fits && res.fits.length) { legendMarks.add('model'); setLegend(legendMarks); }
     if (tools) tools();
-    say(item.word ? 'The model is drawn over your writing.' : 'The model letter is drawn over your writing.', false, true);
+    if (el.dataset.result !== 'fail') say('The dotted outline under your writing is the model.', false, true);
+  }
+
+  // S25 D2: the legend line lists only the marks now on the pad, each with a small sample and one word
+  let legendMarks = new Set();
+  const LEGEND = [['missing', 'missing'], ['extra', 'extra'], ['differs', 'differs'], ['model', 'model']];
+  function setLegend(marks) {
+    legendMarks = marks instanceof Set ? marks : new Set(marks || []);
+    const list = LEGEND.filter(([k]) => legendMarks.has(k));
+    legend.replaceChildren(...list.map(([k, w]) => h('li', { 'data-mark': k }, h('span', { class: 'wl-lg-sample', 'aria-hidden': 'true' }), h('span', { text: w }))));
+    legend.hidden = !list.length;
+  }
+  function clearVerdict() {
+    say(''); setLegend(null); diffOpen.hidden = true;
+    if (pad) pad.compare(null);
+    if (tools) tools();
+  }
+
+  // S25 B3: the pad's side from the width and the height left in the window (everything else of B2 and any
+  // bar fixed or sticky at the bottom counted), 200-480 px; words and letters alike
+  function bottomBars() {
+    let used = 0;
+    const vh = window.innerHeight;
+    for (const n of document.querySelectorAll('.nav, .ex-actions, .lesson-foot, .fb')) {
+      if (!n.isConnected || n.contains(el)) continue;
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+      const r = n.getBoundingClientRect();
+      if (!r.height || r.top > vh || r.bottom < vh - 2 - r.height) continue;
+      if (cs.position === 'sticky' && r.bottom < vh - 1) continue;   // a sticky bar not stuck at the bottom
+      used = Math.max(used, vh - r.top);
+    }
+    return Math.max(0, used);
+  }
+  function sizePad() {
+    if (!alive) return;
+    const box = body.querySelector('.wl-box');
+    if (!box) { el.style.removeProperty('--wl-pad'); return; }
+    const vh = window.innerHeight;
+    const twoCol = getComputedStyle(el).getPropertyValue('--wl-cols').trim() === '2';
+    // two columns: the pad column takes what the 260 px text column and the 24 px gap leave
+    const colW = Math.floor(twoCol ? (el.clientWidth || 640) - 260 - 24 : (padCol.clientWidth || el.clientWidth || 320));
+    const cur = box.getBoundingClientRect().height;
+    const r = el.getBoundingClientRect();
+    const docTop = r.top + (window.scrollY || 0);
+    const vb = verdict.getBoundingClientRect(), pb = padCol.getBoundingClientRect();
+    // the lowest part that must be in view, below the pad's own height
+    const need = twoCol ? (pb.bottom - r.top) - cur : Math.max(pb.bottom, vb.bottom) - r.top - cur;
+    const room = vh - bottomBars() - Math.min(docTop, vh * 0.4) - need - 12;
+    const side = Math.max(200, Math.min(480, colW, Math.floor(room)));
+    el.style.setProperty('--wl-pad', `${side}px`);
+  }
+  const onResize = () => { if (alive) later(sizePad, 0); };
+  window.addEventListener('resize', onResize);
+
+  // S25 B5: after a check the verdict is scrolled into view (zoomed phones; the sticky bar of a lesson)
+  function showVerdict() {
+    later(() => {
+      const vb = verdict.getBoundingClientRect(), ab = actions.getBoundingClientRect();
+      const bottom = Math.max(vb.bottom, ab.bottom), vh = window.innerHeight - bottomBars();
+      if (bottom > vh || vb.top < 0) {
+        try { window.scrollBy({ top: vb.top < 0 ? vb.top - 8 : bottom - vh + 8, behavior: 'auto' }); } catch { /* old browsers */ }
+      }
+    }, 0);
+  }
+
+  // S25 G6: "Skip" ends this item's turn, with no stage change (a run goes on to the next item; single-item
+  // practice goes back to the hub)
+  function skipItem() {
+    if (!alive) return;
+    clearTimeout(timer);
+    stageDone('skip');
+    if (typeof opts.onSkip === 'function') opts.onSkip({ passed, skipped });
+    else finish();
   }
 
   async function replayMine() {
@@ -555,10 +922,11 @@ export function mountLadder(root, item, opts = {}) {
       return r;
     }
     const text = seq ? item.word.units[seq.j] : item.text;
-    const t = await getTarget(text, { carrier: item.carrier });
+    // S25 A6: a sign is graded as the whole syllable it makes (consonant and sign, both written)
+    const t = await getTarget(text);
     const rivals = [];
     let parts = [];
-    if (!seq) for (const r of opts.rivals || []) { try { rivals.push(await getTarget(r.text, { carrier: r.carrier })); } catch { /* skip */ } }
+    if (!seq) for (const r of opts.rivals || []) { try { rivals.push(await getTarget(r.text, { carrier: item.sign ? null : r.carrier })); } catch { /* skip */ } }
     // a word's akshara, one at a time: its look-alikes (first letter or a vowel sign swapped)
     if (seq) for (const x of syllableRivals(text, item.word.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
     // S20: an akshara holding a joined letter: the part check and look-alike joined letters, as in a word cell
@@ -634,28 +1002,127 @@ export function mountLadder(root, item, opts = {}) {
     const ff = cell ? cell.fit : (res.fits || [])[0];
     const rb = dif && (dif.ring || dif.box);
     const spot = rb && dif.pl && ff ? [ff.ox + ff.s * rb[0], ff.oy + ff.s * rb[1], ff.ox + ff.s * rb[2], ff.oy + ff.s * rb[3]] : null;
-    pad.mark({ ...(res.padMarks || res), spot, spotTight: !!(spot && dif.tight) });
+    // S25 D6: a look-alike is named only when the learner has met it
+    const cellText = cell ? cell.text : seq ? item.word.units[seq.j] : item.text;
+    const rivalText = (dif && dif.rival) || res.rival || (cell && cell.rival) || null;
+    const metRival = rivalText ? met(rivalText) : false;
+    const useDif = dif && dif.pl && metRival ? dif : null;
+    const marks = { ...(res.padMarks || res), spot: useDif ? spot : null, spotTight: !!(useDif && spot && dif.tight) };
+    pad.mark(marks);
     pad.compare(res.fits);
     if (memoryStage(key) && fails === 1 && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
-    const tail = memoryStage(key) ? 'The dotted red band shows what is missing. Write it again.' : 'Write over it or clear and try again.';
-    showDiff(dif && dif.pl ? dif : null);
-    const hint = dif && dif.pl ? `That looks like ${dif.rival}. See how they differ below.` : res.hint;
+    const tail = memoryStage(key) ? 'Write it again.' : 'Write over it or clear and try again.';
+    // the legend: only the marks now on the pad
+    const lg = new Set();
+    if ((marks.missing || []).some(m => m && m.length)) lg.add('missing');
+    if (marks.spot) lg.add('differs');
+    else if ((marks.extra || []).some(m => m && m.length)) lg.add('extra');
+    if (res.fits && res.fits.length && pad.comparing()) lg.add('model');
+    setLegend(lg);
+    let hint = res.hint;
+    if (rivalText && !metRival && (useDif === null) && (res.rival || dif)) hint = [`That is not `, teNode(cellText, { class: 'wl-inline-te' }), ` yet. Look at the model and try again.`];
+    else if (useDif) hint = `That looks like ${useDif.rival}.`;
+    else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
+    // the difference sheet opens by itself the first time a pair comes up in a session; then a button
+    showDiff(useDif);
+    if (useDif) {
+      const pk = [cellText, useDif.rival].sort().join('|');
+      if (!PAIRS_SHOWN.has(pk)) { PAIRS_SHOWN.add(pk); openSheet(); } else diffOpen.hidden = false;
+    }
+    const hintParts = h => (Array.isArray(h) ? h : [h || 'Not quite.']);
     if (item.word) {
       const i = layout ? res.bad : seq.j;
       const te = item.word.units[i];
       const empty = (res.why || []).includes('empty');
-      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'te-md' }), `, needs work. ${hint || ''}${empty ? '' : ' ' + tail}`], true);
-    } else say(`${hint || 'Not quite.'} ${tail}`, true);
+      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'wl-inline-te' }), `, needs work. `, ...hintParts(hint), empty ? '' : ` ${tail}`], true);
+    } else say([...hintParts(hint), ` ${tail}`], true);
+    revealAfterCheck();
     if (tools) tools();
-    if (fails >= FAILS_FOR_HELP && !shownHelp) offerHelp(() => {
-      pad.setModel(0.55);
-      later(() => { if (pad) pad.setModel(KEYS[stageI] === 'trace' || KEYS[stageI] === 'fade' ? 0.35 : 0); }, 2500);
+    showVerdict();
+    if (fails >= FAILS_FOR_HELP && !shownHelp) offerHelp(() => showModelHelp());
+  }
+
+  // met: taught by a finished letter lesson (the taught set), or the item now being practised. A syllable or
+  // joined letter is met when each of its letters is.
+  function met(text) {
+    if (!text) return false;
+    if (text === item.text || text === item.display) return true;
+    const L = item.letters || opts.letters || [];
+    const taught = id => cx.taught.has(id) || id === item.id || (item.cluster && (item.cluster.ids || []).includes(id) && cx.taught.has(item.id));
+    const whole = L.find(l => l && (l.glyph === text || l.say === text));
+    if (whole && taught(whole.id)) return true;
+    const chars = [...text].filter(ch => ch !== '్');
+    if (!chars.length) return false;
+    return chars.every(ch => {
+      const l = L.find(x => x && (x.glyph === ch || (x.glyph || '').replace(/^◌/, '') === ch));
+      return l ? taught(l.id) : false;
     });
+  }
+  // a syllable whose sign is missing: most of the missing ink sits where the sign is
+  function signMissing(res) {
+    if (!signT || !signT.bbox) return false;
+    const [x0, y0, x1, y1] = signT.bbox, P = 20;
+    const pts = (res.missing || []).flat();
+    if (pts.length < 2) return false;
+    const inside = pts.filter(p => p[0] >= x0 - P && p[0] <= x1 + P && p[1] >= y0 - P && p[1] <= y1 + P).length;
+    return inside / pts.length >= 0.6;
+  }
+  function signRegion(res) {
+    const pts = (res.missing || []).flat();
+    const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
+    try { return regionName(c, (t0 && t0.bbox) || signT.bbox); } catch { return null; }
+  }
+  // Recall / Listen: the Telugu (the answer) shows after a check
+  function revealAfterCheck() {
+    if (memoryStage(KEYS[stageI])) revealTarget();
+  }
+
+  // S25 G5: "Show me" always shows something: with stroke data the strokes are drawn one by one (the stroke
+  // animation), then the model stays large and solid on the pad, with the sound, until "My turn"
+  function showModelHelp() {
+    if (!pad) return;
+    clearTimeout(timer);
+    const key = KEYS[stageI];
+    pad.unmark(); pad.compare(null); setLegend(null);
+    const strokesOf = fit && item.entry && !seq ? item.entry.strokes.map(s => s.map(fit.map)) : null;
+    pad.clear();
+    if (strokesOf && pad.replay) {
+      pad.setModel(0);
+      el.dataset.animating = '';
+      const p = pad;
+      p.replay(strokesOf, { only: true }).then(() => {
+        delete el.dataset.animating;
+        if (pad === p && el.hasAttribute('data-showing')) p.setModel(1, 'fill');
+      });
+    } else pad.setModel(1, 'fill');
+    el.dataset.showing = '';
+    say('Here it is. Look, listen, then tap My turn.', false, true);
+    playSound();
+    const mine = btn('My turn', 'btn-main wl-myturn', () => {
+      delete el.dataset.showing;
+      if (pad) {
+        pad.clear();
+        if (key === 'trace') pad.setModel(1, 'fill');
+        else if (key === 'fade') pad.setModel(1, 'outline');
+        else pad.setModel(0);
+      }
+      el.removeAttribute('data-result');
+      mine.remove();
+      say('');
+      if (tools) tools();
+      const cv = el.querySelector('[data-pad] canvas');
+      if (cv) focus(cv);
+    });
+    const ha = help.querySelector('.wl-help-actions');
+    if (ha && !ha.querySelector('.wl-myturn')) ha.prepend(mine);
   }
 
   function unitPassed(res) {
     seq.res.push(res);
+    if (!seq.ink) seq.ink = [];
+    if (pad) seq.ink[seq.j] = pad.strokes();
     seq.j += 1;
+    setLegend(null); diffOpen.hidden = true; showDiff(null);
     fails = 0; setAttr();
     el.removeAttribute('data-result');
     say(`Good. Now the ${ordinal(seq.j)} syllable.`, false, true);
@@ -676,15 +1143,11 @@ export function mountLadder(root, item, opts = {}) {
     shownHelp = true;
     help.hidden = false;
     help.replaceChildren(
-      h('p', { class: 'wl-help-text', text: 'Stuck? See it again, or move on. Skipping does not count as a pass.' }),
+      h('p', { class: 'wl-help-text', text: 'Stuck? See it again, or skip it for now. It comes back in your next practice.' }),
       h('div', { class: 'wl-help-actions' },
         btn('Show me', 'btn-secondary wl-showme', () => showMe()),
-        btn('Skip', 'btn-quiet wl-skip', () => {
-          stageDone('skip');
-          stageI += 1;
-          start();
-          focus(head);
-        })));
+        btn('Skip', 'btn-quiet wl-skip', () => skipItem())));
+    showVerdict();
   }
 
   function showPass(res, text) {
@@ -696,21 +1159,20 @@ export function mountLadder(root, item, opts = {}) {
     const n = res.stars || 1;
     result.hidden = false;
     // (replaceChildren would print a null as the text "null", so the optional reveal is spread in)
-    result.replaceChildren(starsNode(n), h('p', { class: 'wl-praise', text }),
-      // Recall hides the target until it is written; after the pass it is shown to compare
-      ...(memoryStage(KEYS[stageI]) ? [h('p', { class: 'wl-reveal' }, item.word ? 'The word: ' : 'The letter: ', teNode(item.display, { class: 'te-md' }))] : []));
+    // Recall hides the target until it is written; after the pass it shows in the target head
+    result.replaceChildren(starsNode(n), h('p', { class: 'wl-praise', text }));
     say(`${STAGE_NAMES[stageI]} passed.`, false, true);
-    if (KEYS[stageI] === 'listen') {   // after the pass the meaning is shown too
-      const en = model.querySelector('.wl-listen .wl-en'), sm = model.querySelector('.wl-meaning');
-      if (en) en.hidden = false;
-      if (sm) sm.hidden = true;
-    }
+    setLegend(null); diffOpen.hidden = true; closeSheet(false);
+    revealAfterCheck();
+    if (KEYS[stageI] === 'listen') showMeaning();   // after the pass the meaning is shown too
     if (pad && pad.marked()) pad.unmark();
-    if (seq) { seq.j = item.word.units.length; stripNode(true); }
+    if (pad && pad.comparing()) pad.compare(null);
+    if (seq) { if (pad && seq.ink) seq.ink[seq.j] = pad.strokes(); seq.j = item.word.units.length; stripNode(true); }
     help.hidden = true;
     const nb = nextBtn();
     actions.replaceChildren(...(nb ? [nb] : []));
     if (tools) tools();
+    showVerdict();
     if (nb) later(() => focus(nb), 0);
     if (stageI >= to && opts.inLesson) later(finish, 0);
     else if (stageI >= to && opts.autoFinish) later(finish, 0);
@@ -733,6 +1195,7 @@ export function mountLadder(root, item, opts = {}) {
       alive = false;
       clearTimeout(timer);
       for (const t of timers) clearTimeout(t);
+      window.removeEventListener('resize', onResize);
       if (sub) sub.destroy();
       if (pad) pad.destroy();
     },

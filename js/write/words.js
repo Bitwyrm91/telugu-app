@@ -5,11 +5,12 @@
 //   fromDoc(doc, ctx) -> [entry]                write-words.json words -> pool entries
 //   fromList(list, ctx) -> [entry]              write/word.js wordList entries (no write-words.json) -> pool entries
 //       ctx {letters: letters.json letters, done: Set of finished lesson ids, stageOf(id) -> 0..5,
-//            lessonTitle(id) -> string | null}
+//            lessonTitle(id) -> string | null, S25: taught: Set, letterLessons: [{id, num, letters, done, open}]}
 //       entry {id, item: {id, te, rom, en, audio}, units, base, needs: base, lesson, unit, also, source,
 //              lessonDone, need: [base ids below Copy], unlocked, reason: null | {kind: 'lesson', title} |
 //              {kind: 'letters', glyphs: [glyph]}}
-//   reasonText(reason) -> string                "Finish “Greetings” first" / "Write న and మ at Copy first"
+//   reasonText(reason) -> string                "Finish “Greetings” first" / "Write న and మ at Copy first" /
+//                                               S25 G2 "Learn క and వ in Letters 3 first" (reason.href links the lesson when open)
 //   unitGroups(entries, unitTitle) -> [{unit, n, title, lessons: [{lesson, title, words: [entry]}], open: 0..n}]
 //   currentUnit(entries) -> unit id             the furthest unit with a finished lesson (else the first unit)
 //   wordCounts(ids, items, now, isDue) -> {due, fresh, words, wordsReady, run}   S22 honest header counts
@@ -52,6 +53,17 @@ function finish(e, ctx, lessonDone = null) {
   } else {
     const g = new Map(letters.map(l => [l.id, l.glyph]));
     e.reason = { kind: 'letters', ids: e.need, glyphs: e.need.map(id => g.get(id) || id) };
+    // S25 G2: a needed letter not taught yet -> "Learn క and వ in Letters 3 first" (+ link when that lesson is open)
+    const taught = ctx.taught;
+    const untaught = taught ? e.need.filter(id => !taught.has(id)) : [];
+    if (untaught.length && ctx.letterLessons) {
+      const ls = ctx.letterLessons.find(x => !x.done && x.letters.some(id => untaught.includes(id)));
+      if (ls) {
+        const ids = untaught.filter(id => ls.letters.includes(id));
+        e.reason = { kind: 'learn', ids, glyphs: ids.map(id => g.get(id) || id), num: ls.num, lessonId: ls.id,
+          href: ls.open ? '#/letters/' + encodeURIComponent(ls.id) : null };
+      }
+    }
   }
   return e;
 }
@@ -83,11 +95,12 @@ export function fromList(list, ctx = {}) {
   });
 }
 
-const listJoin = xs => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+export const listJoin = xs => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 export function reasonText(r) {
   if (!r) return '';
   if (r.kind === 'lesson') return r.title ? `Finish “${r.title}” first` : 'Finish its lesson first';
+  if (r.kind === 'learn') return `Learn ${listJoin(r.glyphs || [])} in Letters ${r.num} first`;
   return `Write ${listJoin(r.glyphs || [])} at Copy first`;
 }
 

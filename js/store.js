@@ -10,8 +10,12 @@
 // If localStorage throws (private mode, full, blocked), the app shows the banner
 // "Progress can't be saved in this browser" and carries on in memory.
 
+import { mergeTalkMap } from './talk.js';   // S23: progress.talk import merge (pure, no imports)
+import { mergeStars } from './phrases.js';   // S24: progress.stars import merge (pure, no imports)
+
 const PREFIX = 'telugu.';
-const EXPORTED = ['meta', 'settings', 'progress', 'cards', 'streak', 'reports', 'game', 'writing'];   // writing: SPECS S17
+const EXPORTED = ['meta', 'settings', 'progress', 'cards', 'streak', 'reports', 'game', 'writing', 'mistakes'];   // writing: SPECS S17; mistakes: S11
+const ONCE_USED = new Set(['game', 'writing', 'mistakes']);   // exported only once stored
 
 // Shapes returned by get() when nothing is stored yet.
 const DEFAULTS = {
@@ -27,6 +31,7 @@ const DEFAULTS = {
   meta: null,
   game: { best: {}, runs: {}, mute: false }, // game (GAME-PLAN.md): best score and runs per mode
   writing: { items: {} },   // S17 writing trainer: stage and writing SRS per letter / syllable
+  mistakes: {},             // S11 F2: {cardId: {at, n}}
 };
 
 const mem = new Map();     // key -> JSON text; this session's truth, written through to storage
@@ -147,7 +152,7 @@ export function exportAll() {
   meta.exported = nowIso();
   writeRaw('meta', JSON.stringify(meta));
   const out = {};
-  for (const k of EXPORTED) if ((k !== 'game' && k !== 'writing') || readRaw(k) != null) out[k] = get(k); // game, writing: once used
+  for (const k of EXPORTED) if (!ONCE_USED.has(k) || readRaw(k) != null) out[k] = get(k); // game, writing, mistakes: once used
   return out;
 }
 
@@ -208,6 +213,25 @@ function mergeStreak(a, b) {
   if (isObj(b?.xp)) {
     for (const [d, n] of Object.entries(b.xp)) out.xp[d] = higher(out.xp[d], n);
   }
+  // S11 F3: sessions and active seconds per date, higher per date (only when either side has them)
+  for (const k of ['count', 'secs']) {
+    if (!isObj(a?.[k]) && !isObj(b?.[k])) continue;
+    out[k] = isObj(a?.[k]) ? { ...a[k] } : {};
+    if (isObj(b?.[k])) for (const [d, n] of Object.entries(b[k])) out[k][d] = higher(out[k][d], n);
+  }
+  return out;
+}
+
+// S11 F2 mistakes: union by id; the entry with the later `at` wins.
+function mergeMistakes(a, b) {
+  const out = isObj(a) ? clone(a) : {};
+  if (!isObj(b)) return out;
+  for (const [id, v] of Object.entries(b)) {
+    if (!isObj(v)) continue;
+    const mine = out[id];
+    const tm = isObj(mine) ? time(mine.at) : null, tv = time(v.at);
+    if (!isObj(mine) || (tv !== null && (tm === null || tv > tm))) out[id] = clone(v);
+  }
   return out;
 }
 
@@ -265,6 +289,8 @@ export function importAll(obj, opts = {}) {
         ...a,
         lessons: mergeMap(a.lessons, b.lessons, mergeLesson),
         letters: mergeMap(a.letters, b.letters, mergeLetter),
+        ...(isObj(a.talk) || isObj(b.talk) ? { talk: mergeTalkMap(a.talk, b.talk) } : {}),   // S23
+        ...(isObj(a.stars) || isObj(b.stars) ? { stars: mergeStars(a.stars, b.stars) } : {}),   // S24 phrasebook stars
       };
     })(),
     cards: mergeMap(get('cards'), obj.cards, mergeCard),
@@ -272,6 +298,7 @@ export function importAll(obj, opts = {}) {
     reports: mergeReports(get('reports'), obj.reports),
     game: mergeGame(get('game'), obj.game),
     writing: mergeWriting(get('writing'), obj.writing),
+    mistakes: mergeMistakes(get('mistakes'), obj.mistakes),
   };
   if (opts && opts.settings && isObj(obj.settings)) next.settings = { ...get('settings'), ...obj.settings };
   for (const [k, v] of Object.entries(next)) {

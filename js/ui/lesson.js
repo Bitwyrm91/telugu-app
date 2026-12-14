@@ -19,9 +19,11 @@ import * as session from '../session.js';
 import * as report from '../report.js';
 import { split } from '../aksharas.js';
 import { teNode } from './te.js';
-import { pathModel } from './home.js';
+import { pathModel, lessonHeading } from './home.js';   // lessonHeading: S26 follow-up 2 "Letters N" (in home.js since S28)
+import { summaryTalkCard } from './talk-cards.js';   // S23
+import { goalToday } from '../streak.js';   // S26 follow-up 3: the Home goal count
 import {
-  h, ensureStyles, makeCtx, romMode, audioButtons, confidenceLabel, infoRow, icon, hasTelugu, teWords,
+  h, ensureStyles, makeCtx, romMode, audioButtons, confidenceLabel, infoRow, icon, hasTelugu, teWords, soundOn,
 } from '../ex/common.js';
 
 // ---- styles ---------------------------------------------------------------------------------
@@ -138,10 +140,21 @@ function vowelRoms(expRom, gotRom) {
 
 // ---- the screen -------------------------------------------------------------------------------
 
+// S11 F4: set by the notes screen's "Back to the lesson"; the lesson then carries on without asking.
+export const NOTES_BACK_KEY = 'telugu.notes-back';
+
+/** S11 F2: a review run ({kind: 'due'|'anyway'|'mistakes', ids}) drawn by this screen (called by ui/review.js). */
+export function renderReview(el, review) {
+  return render(el, { name: 'review', params: { lessonId: 'review' }, path: '/review', review });
+}
+
 export async function render(el, route) {
   lessonStyles();
-  const lessonId = route.params.lessonId;
+  const review = route.review || null;   // S11 F2: a review run, not a lesson
+  const lessonId = review ? 'review' : route.params.lessonId;
   const isLetters = route.name === 'letterLesson';
+  let notesBack = null;
+  try { notesBack = sessionStorage.getItem(NOTES_BACK_KEY); sessionStorage.removeItem(NOTES_BACK_KEY); } catch { /* storage blocked */ }
   const settings = store.get('settings');
   const cleanups = [];
   const cleanup = () => { for (const f of cleanups.splice(0)) { try { f(); } catch { /* gone */ } } };
@@ -152,7 +165,7 @@ export async function render(el, route) {
   try { doneHere = sessionStorage.getItem(DONE_KEY); sessionStorage.removeItem(DONE_KEY); } catch { /* storage blocked */ }
   const reloaded = firstRender && pageWasReloaded();
   firstRender = false;
-  if (reloaded && doneHere && doneHere === location.hash) {
+  if (!review && reloaded && doneHere && doneHere === location.hash) {
     location.replace(location.pathname + location.search + '#/');
     return cleanup;
   }
@@ -168,7 +181,9 @@ export async function render(el, route) {
     el.replaceChildren(errorState('This lesson could not be loaded. Check your connection and try again.'));
     return cleanup;
   }
-  if (isLetters) {
+  if (review) {
+    lesson = { id: 'review', title: 'Review' };
+  } else if (isLetters) {
     lesson = letters && (letters.lessons || []).find(l => l.id === lessonId) || null;
   } else {
     for (const u of units) {
@@ -181,7 +196,7 @@ export async function render(el, route) {
     return cleanup;
   }
   // S6: a lesson the home path shows as locked can't be opened from its address: go home.
-  if (lockedOnPath(index, letters, lessonId, isLetters, settings)) {
+  if (!review && lockedOnPath(index, letters, lessonId, isLetters, settings)) {
     location.replace(location.pathname + location.search + '#/');
     return cleanup;
   }
@@ -189,13 +204,51 @@ export async function render(el, route) {
   const items = new Map();
   for (const u of units) for (const it of u.items || []) items.set(it.id, it);
   const letterById = new Map(((letters && letters.letters) || []).map(l => [l.id, l]));
+  const notesShown = new Set();   // S26 rule 9: item ids whose note this session has shown
   const ids = content.contentIds(units, letters);
   const roms = romIndex(units, letters);
   const pool = unit ? units.filter(u => u !== unit).flatMap(u => u.items || []) : [];
 
+  // S11 F4: the unit that owns an item or a letter card, and whether it has a compiled note.
+  const unitOfItem = new Map();
+  for (const u of units) for (const it of u.items || []) unitOfItem.set(it.id, u);
+  const unitById = new Map(units.map(u => [u.id, u]));
+  function unitOfCard(cid) {
+    if (!cid) return null;
+    if (!cid.startsWith('L:')) return unitOfItem.get(cid) || null;
+    const ll = ((letters && letters.lessons) || []).find(l => (l.letters || []).includes(cid.slice(2)));
+    const uid = ll ? String(ll.id).split('.')[0] : isLetters ? String(lessonId).split('.')[0] : null;
+    return uid ? unitById.get(uid) || null : null;
+  }
+  function notesLink(exercise) {
+    const u = unitOfCard((exercise.itemIds || [])[0]);
+    if (!u || !Array.isArray(u.note) || !u.note.length) return null;
+    const m = /^u0*(\d+)$/.exec(String(u.id));
+    const from = !results.length && !review ? `?from=${encodeURIComponent(lessonId)}` : '';
+    const a = h('a', { class: 'btn btn-quiet fb-notes', href: `#/notes/${encodeURIComponent(u.id)}${from}`, 'data-unit': u.id },
+      icon('book'), h('span', { text: m ? `Unit ${Number(m[1])} notes` : 'Unit notes' }));
+    // the place is already saved after each answer (S11 F4): no "leave?" question for this link
+    a.addEventListener('click', () => { leaving = true; });
+    return a;
+  }
+
+  // S11 F2: what a review run is built from: its cards, the learned pool, the owning units' rules.
+  function reviewArgs() {
+    const cards = store.get('cards');
+    const sess = review.ids.map(id => (id.startsWith('L:') ? id : items.get(id))).filter(Boolean);
+    const learned = Object.keys(cards || {}).filter(id => cards[id] && ids.has(id));
+    const rpool = [...learned.filter(id => !id.startsWith('L:')).map(id => items.get(id)).filter(Boolean),
+      ...learned.filter(id => id.startsWith('L:'))];   // letters only lend their choices (as forLetters)
+    const owners = [...new Set(review.ids.map(unitOfCard).filter(Boolean))];
+    const bankAvoid = [...new Set(owners.flatMap(u => u.bank_avoid || []))];
+    const names = Object.assign({}, ...owners.map(u => exgen.namesMap(u)));
+    const loan = Object.assign({}, ...owners.map(u => u.loan || {}));
+    return { sess, rpool, bankAvoid, names, loan };
+  }
+
   // `speak` needs E9's module; without it, lessons are made without speaking.
   let canSpeak = false;
-  if (!isLetters && settings.speak) {
+  if (!isLetters && !review && settings.speak) {
     try { await import('../ex/speak.js'); canSpeak = true; } catch { canSpeak = false; }
   }
 
@@ -208,15 +261,26 @@ export async function render(el, route) {
     } catch { strokes = null; }
   }
 
+  // S26 rule 12: a replay of a finished lesson has no intro cards (fixed for the run, so a resume
+  // rebuilds the same steps)
+  const isReplay = (() => {
+    if (review || isLetters) return false;
+    try { const pr = store.get('progress'); return !!(pr && pr.lessons && pr.lessons[lessonId] && pr.lessons[lessonId].done); } catch { return false; }
+  })();
   function generate(seed) {
     const cards = store.get('cards');
+    if (review) {
+      const a = reviewArgs();
+      return exgen.forReview(a.sess, a.rpool, { seed, typing: settings.typing || 'tiles',
+        letters: (letters && letters.letters) || [], bank_avoid: a.bankAvoid, names: a.names, loan: a.loan });
+    }
     if (isLetters) {
       return exgen.forLetters(lesson, session.knownIds(cards, ids),
         { seed, built: letters.built, letters: letters.letters, lessons: letters.lessons,
           strokes: strokes ? strokes.letters : null });
     }
     return exgen.forLesson(unit, lessonId, session.priorIds(cards, ids),
-      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool });
+      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: isReplay });
   }
 
   // ---- run state ----
@@ -232,6 +296,8 @@ export async function render(el, route) {
   let lastAnswer;      // the answer given at this step (for a report)
   let keyOff = null;
   let mine = 0;
+  let paintAt = 0;     // S11 F3: when the current step was first painted
+  let answerAt = 0;
 
   const elapsed = () => base + (Date.now() - t0) / 1000;
 
@@ -254,9 +320,18 @@ export async function render(el, route) {
     flagBtn);
   const stage = h('div', { class: 'lesson-stage' });
   const sheetSlot = h('div', { class: 'lesson-sheet-slot' });
-  const page = h('section', { class: 'lesson', 'data-lesson': lessonId, 'data-kind': isLetters ? 'letters' : 'lesson' },
-    h('h1', { class: 'visually-hidden', text: lesson.title || (isLetters ? 'Letter lesson' : 'Lesson') }),
+  const page = h('section', { class: 'lesson', 'data-lesson': lessonId, 'data-kind': review ? 'review' : isLetters ? 'letters' : 'lesson' },
+    h('h1', { class: 'visually-hidden', text: (isLetters && lessonHeading(lesson.id, letters && letters.lessons)) || lesson.title || (isLetters ? 'Letter lesson' : 'Lesson') }),
     top, stage, sheetSlot);
+  // S26 rule 11: the one-line acknowledgement of a skip, shown on the step that follows it
+  const ack = h('p', { class: 'lesson-ack', role: 'status', 'aria-live': 'polite' });
+  ack.hidden = true;
+  stage.before(ack);
+  function setAck(on) {
+    ack.hidden = !on;
+    ack.textContent = on ? 'Skipped. It will come back.' : '';
+  }
+  if (review) { closeBtn.setAttribute('aria-label', 'Leave review'); page.dataset.review = review.kind; }
 
   closeBtn.addEventListener('click', () => router.go('#/'));
   flagBtn.addEventListener('click', () => openReport());
@@ -344,17 +419,22 @@ export async function render(el, route) {
 
   // (b) a resume made with other typing / speaking settings is dropped: its exercises would differ.
   const runOpts = { typing: settings.typing, speak: settings.speak };
-  const saved = session.loadResume(lessonId, runOpts);
+  if (!review && !isLetters) runOpts.gen = exgen.LESSON_GEN;   // S26: the paced step order
+  let saved = session.loadResume(lessonId, runOpts);
+  // S11: a review resume belongs to the same cards in the same order
+  if (saved && review && JSON.stringify(saved.ids || []) !== JSON.stringify(review.ids)) saved = null;
   const valid = saved && saved.results.every(r => r && Number.isInteger(r.k) && r.k >= 0)
     && (() => { try { const list = generate(saved.seed); return saved.results.every(r => r.k < list.length); } catch { return false; } })();
-  if (valid && saved.results.length) {
+  if (valid && saved.results.length && notesBack === lessonId) {
+    begin(saved.seed, saved.results);   // S11 F4: back from the unit notes: carry on where it was
+  } else if (valid && saved.results.length) {
     // design 2 #5: the lesson's own top row (close) and a progress bar, then the card
     const rClose = h('button', { type: 'button', class: 'lesson-close icon-btn resume-close', 'aria-label': 'Leave lesson' }, icon2('close'));
     rClose.addEventListener('click', () => router.go('#/'));
     const rFill = h('span', { class: 'lp-fill' });
     const box = h('section', { class: 'lesson-resume', 'data-card': '' },
       h('h1', { class: 'screen-title', text: lesson.title || (isLetters ? 'Letters' : 'Lesson') }),
-      h('p', { text: 'You were partway through this lesson.' }));
+      h('p', { text: review ? 'You were partway through this review.' : 'You were partway through this lesson.' }));
     // design 1 #12: how far the saved run got ("4 of 11 done")
     try {
       const total = session.queueOf(generate(saved.seed), saved.results).length;
@@ -362,7 +442,7 @@ export async function render(el, route) {
       if (total) {
         rFill.style.width = `${Math.round((done / total) * 100)}%`;
         box.append(h('div', { class: 'resume-bar' },
-          h('span', { class: 'lp-track resume-track', role: 'progressbar', 'aria-label': 'Lesson progress',
+          h('span', { class: 'lp-track resume-track', role: 'progressbar', 'aria-label': review ? 'Review progress' : 'Lesson progress',
             'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(done) }, rFill),
           h('p', { class: 'resume-progress', text: `${done} of ${total} done` })));
       }
@@ -380,11 +460,17 @@ export async function render(el, route) {
     if (saved) session.clearResume();
     // Q3b minor 2: a resume dropped because typing / speaking changed says so in one line.
     const raw = store.get('resume');
-    const dropped = !saved && raw && raw.lessonId === lessonId && Array.isArray(raw.results) && raw.results.length > 0;
+    const dropped = !saved && raw && raw.lessonId === lessonId && Array.isArray(raw.results) && raw.results.length > 0
+      && (!review || JSON.stringify(raw.ids || []) === JSON.stringify(review.ids));
     if (dropped) session.clearResume();
     begin(newSeed());
     if (dropped) {
-      stage.before(h('p', { class: 'lesson-notice', role: 'status', text: 'Settings changed, so this lesson starts again.' }));
+      // S26: a run saved with the old step order (same settings) was dropped for that reason
+      const o = raw.opts || {};
+      const genOnly = runOpts.gen && o.typing === runOpts.typing && !!o.speak === !!runOpts.speak;
+      stage.before(h('p', { class: 'lesson-notice', role: 'status', text: genOnly
+        ? 'The app was updated, so this lesson starts again.'
+        : `Settings changed, so this ${review ? 'review' : 'lesson'} starts again.` }));
     }
   }
 
@@ -402,7 +488,7 @@ export async function render(el, route) {
     lastAnswer = undefined;
     audio.stop();
     updateProgress();
-    if (pos >= queue.length) { summary(); return; }
+    if (pos >= queue.length) { setAck(false); summary(); return; }
     const k = queue[pos];
     const exercise = exercises[k];
     page.dataset.type = exercise.type;
@@ -411,14 +497,19 @@ export async function render(el, route) {
       letters: letters ? letters.letters : [], built: letters ? letters.built : {}, letter: id => letterById.get(id) || null,
       strokes };
     let answered = false;
+    paintAt = 0;
     const onAnswer = answer => {
       if (answered || ticket !== mine) return;
       answered = true;
       lastAnswer = answer;
-      if (UNGRADED.has(exercise.type)) { record(k, null); next(); return; }
+      answerAt = performance.now();
+      const skipped = !!(answer && typeof answer === 'object' && answer.skip);
+      // S26 rule 11: a skip ("Can't draw now", "Skip this one") says so in one line on the next step
+      if (UNGRADED.has(exercise.type)) { record(k, null); setAck(skipped); next(); return; }
       const res = grade.check(exercise, answer, settings);
       // B2: "Skip this one" when a listening clip won't play: no grade, no sheet, straight on.
-      if (res.skipped && LISTEN.has(exercise.type)) { record(k, res); next(); return; }
+      if (res.skipped && LISTEN.has(exercise.type)) { record(k, res); setAck(true); next(); return; }
+      setAck(false);
       holdStep();   // design 4 #5: before the step marks itself (a graded pool shrinks), so its top stays put
       try { ctrl && ctrl.showResult(res); } catch { /* a screen that can't mark itself still gets the sheet */ }
       record(k, res);
@@ -429,6 +520,14 @@ export async function render(el, route) {
       const c = await ex.render(exercise, stage, onAnswer, ctx);
       if (ticket !== mine) { if (c && c.destroy) c.destroy(); return; }
       ctrl = c;
+      paintAt = performance.now();   // S11 F3: active time runs from here to the answer
+      if (exercise.type === 'intro') {   // S11 F4: the unit's notes from the intro card
+        const link = notesLink(exercise);
+        const card = stage.querySelector('.intro-card');
+        if (link && card) card.append(h('p', { class: 'intro-notes' }, link));
+        const iid = (exercise.itemIds || [])[0];
+        if (iid && stage.querySelector('.intro-note')) notesShown.add(iid);   // S26 rule 9
+      }
       window.scrollTo({ top: 0, behavior: 'instant' });   // a new step starts at its top
       armGuard();
       stage.setAttribute('data-ready', String(results.length));
@@ -436,6 +535,7 @@ export async function render(el, route) {
     } catch {
       if (ticket !== mine) return;
       armGuard();
+      paintAt = performance.now();
       stage.setAttribute('data-ready', String(results.length));
       // A type whose screen is not built yet (E9 speak, E11 letters): passed over as skipped.
       stage.replaceChildren(h('section', { class: 'ex ex-missing', 'data-type': exercise.type },
@@ -461,9 +561,14 @@ export async function render(el, route) {
   }
 
   function record(k, res) {
-    results.push(session.entry(exercises, results, k, res, elapsed()));
+    const e = session.entry(exercises, results, k, res, elapsed());
+    // S11 F3: active seconds of this step (first paint to answer), capped at 60
+    const now = answerAt || performance.now();
+    answerAt = 0;
+    e.a = paintAt ? Math.min(60, Math.max(0, Math.round((now - paintAt) / 100) / 10)) : 0;
+    results.push(e);
     queue = session.queueOf(exercises, results);
-    session.saveResume(lessonId, seed, results, runOpts);
+    session.saveResume(lessonId, seed, results, runOpts, review ? { kind: review.kind, ids: review.ids } : null);
   }
 
   function next() {
@@ -498,6 +603,8 @@ export async function render(el, route) {
     const atoms = inner.filter(b => !inner.some(o => o !== b && o.contains(b)));
     if (!atoms.length) { stage.style.paddingBottom = ''; return; }
     const answerEl = ex.querySelector('[aria-checked="true"], .answer-line, textarea, input[type="text"], .match-grid, .lb-forms') || atoms[atoms.length - 1];
+    // S26 rule 10 (N13): the question (its prompt) is kept in sight above the sheet when it fits
+    const promptEl = ex.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say');
     const measure = () => {
       const Hh = top.getBoundingClientRect().bottom, H = Hh + 8;   // the header, and it with its fade
       const S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
@@ -547,7 +654,14 @@ export async function render(el, route) {
         else if (cut) answerOk = 2;
       }
       edges.push(ar.top - H, ar.bottom - S, ar.bottom - S + 24);
-      return { y: window.scrollY, key: [answerOk, cuts, frameCuts, fadeHit, fades, -seen, Math.abs(window.scrollY - y0)], edges };
+      let promptOff = 0;
+      if (promptEl && !promptEl.contains(answerEl)) {
+        const pr = promptEl.getBoundingClientRect();
+        // fits: judged against the header's stuck height (at a small scroll it can still sit lower)
+        if (pr.height > 0 && pr.height <= S - (top.offsetHeight + 8) - 24) promptOff = pr.top >= H - 0.5 && pr.bottom <= S - 23.5 ? 0 : 1;
+        edges.push(pr.top - H, pr.bottom - S + 24);
+      }
+      return { y: window.scrollY, key: [promptOff, answerOk, cuts, frameCuts, fadeHit, fades, -seen, Math.abs(window.scrollY - y0)], edges };
     };
     const better = (p, q) => { for (let i = 0; i < p.key.length; i++) if (p.key[i] !== q.key[i]) return p.key[i] < q.key[i]; return false; };
     const at = y => { window.scrollTo({ top: y, behavior: 'instant' }); return measure(); };
@@ -612,7 +726,9 @@ export async function render(el, route) {
     // Q3d m4: a speak step the learner rated "Not yet" is graded `again` (SPECS S2 table) but the
     // app did not judge the voice, so the sheet is neutral: no "Not quite", no "Correct answer".
     const selfAgain = exercise.type === 'speak' && st === 'wrong';
-    const [ic, word] = selfAgain ? ['info', 'You will practise this one again'] : WORD[st];
+    // S26 rule 5 (S1): a match with every pair matched but some slips is neutral, not "Not quite"
+    const slips = exercise.type === 'match' && st === 'wrong';
+    const [ic, word] = selfAgain ? ['info', 'You will practise this one again'] : slips ? ['info', 'All matched'] : WORD[st];
     const row = h('div', { class: 'fb-state', role: 'status', tabindex: '-1' },
       icon(ic, 'fb-icon'), h('span', { class: 'fb-word', text: word }));
     const parts = [row];
@@ -649,7 +765,7 @@ export async function render(el, route) {
           h('span', { class: 'typed', text: typed })));
       }
     } else if (st === 'wrong' && exercise.type === 'match') {
-      parts.push(missedPairs(exercise, res, cx));
+      parts.push(missedPairs(exercise, res, cx, answer));
     } else if (st === 'right' && it && RIGHT_BLOCK.has(exercise.type)) {
       // design 1 #4: after typing or building, the right sheet shows and plays the Telugu too
       const rcx = makeCtx({ item: id => items.get(id) || null, settings });
@@ -665,7 +781,11 @@ export async function render(el, route) {
       if (l) parts.push(letterAnswer(l, (l.type === 'sign' || l.type === 'mark' || l.type === 'final') ? l.say : (l.glyph || l.say), l.rom, cx, true));
     }
     if (res.message === 'spaces') parts.push(infoRow('Check the spaces'));
-    if (res.message === 'strict') parts.splice(1, 0, infoRow('Strict is on: long vowels and marks must be exact.'));
+    // S26 rule 3 (S4): strict typing says which mark, with the key to type
+    if (res.message === 'strict') parts.splice(1, 0, infoRow(grade.nearMissText(expRom(exercise, res), typed, true)));
+    // S26 rules 2, 3: one sentence that says what was wrong, above "Correct answer"
+    const why = selfAgain || res.message === 'strict' ? null : whyLine(exercise, answer, res, cx, st, typed, latin);
+    if (why) parts.splice(1, 0, why);
     if (res.message === 'respell') {
       const exp = res.expected || (exercise.accept || [])[0] || {};
       parts.push(infoRow(`Accepted. In this app's spelling: ${exp.rom || ''}`));
@@ -674,21 +794,29 @@ export async function render(el, route) {
     else if (String((exercise.itemIds || [])[0] || '').startsWith('L:')) parts.push(...letterExtras(exercise, st, cx));
     const rep = h('button', { type: 'button', class: 'btn btn-quiet fb-report' }, icon2('flag'), h('span', { text: 'Report' }));
     rep.addEventListener('click', () => openReport());
-    parts.push(rep);
+    // S11 F4: on a wrong or close answer, the owning unit's notes (when it has one)
+    const nl = st === 'wrong' || st === 'close' ? notesLink(exercise) : null;
+    parts.push(nl ? h('div', { class: 'fb-links' }, nl, rep) : rep);
     if (reported.has(stepKey())) {
       rep.disabled = true;
       rep.setAttribute('data-sent', '');
       rep.querySelector('span:last-child').textContent = 'Reported';
     }
 
-    const look = selfAgain ? 'skipped' : st;
+    const look = selfAgain || slips ? 'skipped' : st;
     const cont = h('button', { type: 'button', class: `btn btn-main fb-continue cont-${look}`, text: 'Continue' });
     cont.addEventListener('click', () => next());
-    const sheet = h('section', { class: `fb fb-${look}${selfAgain ? ' fb-self-again' : ''}`, 'data-state': st, 'data-card': '', 'aria-label': 'Feedback' },
+    const sheet = h('section', { class: `fb fb-${look}${selfAgain ? ' fb-self-again' : ''}${slips ? ' fb-slips' : ''}`, 'data-state': st, 'data-card': '', 'aria-label': 'Feedback' },
       h('div', { class: 'fb-body' }, parts), h('div', { class: 'fb-actions' }, cont));
     sheetSlot.replaceChildren(sheet);
     try { row.focus({ preventScroll: true }); } catch { /* ignore */ }
     keepInView(sheet);
+    // S26 rule 4 (S5): after a wrong answer the correct answer plays once by itself (never with the
+    // sound off; a speak step's own "Listen once more" and a match's slips do not)
+    if (st === 'wrong' && !selfAgain && !slips && soundOn(cx)) {
+      const pair = sheet.querySelector('.fb-answer .audio-pair');
+      if (pair && typeof pair.playNow === 'function') { try { pair.playNow(); } catch { /* the line shows a failure */ } }
+    }
     // Q3c minor 1: when the sheet grows after it opens (an audio-failure line), Continue is kept
     // fully on screen.
     if (typeof ResizeObserver === 'function') {
@@ -791,20 +919,123 @@ export async function render(el, route) {
         h('div', { class: 'stack' }, teWords(it, rcx, 'lg'), it.en ? h('p', { class: 'en', text: it.en }) : null)));
   }
 
-  // S4: the pairs a match missed, Telugu - English.
-  function missedPairs(exercise, res, cx) {
+  // S4: the pairs a match missed, Telugu = English. S26 rule 5: "One pair took two tries:".
+  function missedPairs(exercise, res, cx, answer) {
     const missed = new Set(Object.keys(res.perItem || {}).filter(id => res.perItem[id] === 'wrong'));
+    const misses = (answer && answer.misses) || {};
     const rows = (exercise.pairs || []).filter(p => p && p.t && missed.has(p.t.itemId)).map(p => {
       const it = items.get(p.t.itemId) || null;
       const te = p.t.te ? p.t : it;
       const en = p.en ?? (it ? it.en : '');
       return h('li', { class: 'fb-pair', 'data-item': p.t.itemId },
         te ? teWords(te, cx, 'md', { tapReveal: true }) : null,
+        h('span', { class: 'fb-eq', 'aria-hidden': 'true', text: '=' }),
         h('span', { class: 'en', text: String(en || '') }));
     });
+    const N = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    const tries = rows.length === 1 ? (Number(misses[rows[0].dataset.item]) || 1) + 1 : 0;
+    const cap = rows.length === 1
+      ? `One pair took ${N[tries] || tries} tries:`
+      : `${N[rows.length] ? N[rows.length][0].toUpperCase() + N[rows.length].slice(1) : rows.length} pairs took more than one try:`;
     return h('div', { class: 'fb-missed' },
-      h('p', { class: 'caption', text: rows.length === 1 ? 'This pair took more than one try:' : 'These pairs took more than one try:' }),
+      h('p', { class: 'caption', text: cap }),
       h('ul', { class: 'fb-pairs' }, rows));
+  }
+
+  // ---- S26 rule 2/3: the "why" sentence ----
+  // The romanization a typed answer was graded against.
+  function expRom(exercise, res) {
+    const e = res && res.expected;
+    if (e && typeof e === 'object' && !Array.isArray(e) && e.rom) return e.rom;
+    return ((exercise.accept || [])[0] || {}).rom || '';
+  }
+  // Telugu inline, with its romanization when the setting shows it for this word.
+  function teSay(w, cx) {
+    const out = [teNode(String(w.te || ''), { class: 'te-sm' })];
+    if (w.rom && romMode(w, cx) === 'show') out.push(' ', h('span', { class: 'rom', text: `(${w.rom})` }));
+    return out;
+  }
+  const quote = s => `'${String(s).replace(/[.]$/, '')}'`;
+  // The course item that is this Telugu (a choice tile, a typed word).
+  function itemByTe(te) {
+    const want = grade.treatTelugu(String(te || ''));
+    if (!want) return null;
+    for (const it of items.values()) {
+      if (grade.treatTelugu(it.te) === want || (it.te_alt || []).some(a => grade.treatTelugu(a) === want)) return it;
+    }
+    return null;
+  }
+  function itemByEn(en) {
+    const want = grade.normEnglish(String(en || ''));
+    for (const it of items.values()) {
+      if (grade.normEnglish(it.en) === want || (it.en_alt || []).some(a => grade.normEnglish(a) === want)) return it;
+    }
+    return null;
+  }
+  function letterSay(l) { return { te: l.say || l.glyph, rom: l.rom, needs: [l.id] }; }
+  const endStop = te => (/[?!.।]\s*$/.test(String(te || '')) ? '' : '.');
+
+  function whyLine(exercise, answer, res, cx, st, typed, latin) {
+    const t = exercise.type;
+    const p = (...kids) => h('p', { class: 'fb-why', 'data-why': t }, ...kids);
+    // rule 3: a near miss in Latin letters says what to type
+    if (st === 'close' && latin && typed) {
+      const text = grade.nearMissText(expRom(exercise, res), typed, false);
+      return text ? p(text) : null;
+    }
+    if (st !== 'wrong') return null;
+    if (t === 'choice_te_en' || t === 'choice_en_te' || t === 'listen_choice') {
+      const c = (exercise.choices || [])[answer];
+      if (c == null) return null;
+      if (typeof c === 'object') {
+        const it = (c.itemId && items.get(c.itemId)) || itemByTe(c.te);
+        const w = it && grade.treatTelugu(it.te) === grade.treatTelugu(c.te) ? it : c;
+        const en = it ? it.en : '';
+        return p('You picked ', ...teSay(w, cx), en ? `, which means ${quote(en)}.` : endStop(w.te));
+      }
+      const it = itemByEn(c);
+      // S28: a phrase that ends in its own ? or ! takes no extra full stop ("is మరి మీరు?", not "?.")
+      return it ? p(`${quote(c)} is `, ...teSay(it, cx), endStop(it.te)) : null;
+    }
+    if (t === 'letter_sound' || t === 'letter_name') {
+      const c = (exercise.choices || [])[answer];
+      const target = letterById.get(String((exercise.itemIds || [])[0] || '').slice(2));
+      const all = [...letterById.values()];
+      const picked = t === 'letter_sound'
+        ? all.find(l => l.say === c) || all.find(l => l.glyph === c)
+        : all.find(l => l.rom === c);
+      if (!picked || !target) return null;
+      const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
+      return p('You picked ', ...teSay(letterSay(picked), lcx), '. This is ', ...teSay(letterSay(target), lcx), '.');
+    }
+    if (t === 'bank_te_en' || t === 'bank_en_te' || t === 'listen_bank') {
+      const english = t === 'bank_te_en';
+      const b = grade.bankWhy(Array.isArray(answer) ? answer : [], exercise.accept || [], english);
+      if (b.why === 'order') return p('The words are right, but the order is not.');
+      if (b.why === 'extra') {
+        const xs = b.extra.slice(0, 2);
+        const word = x => (english ? quote(x) : [`'`, teNode(String(x), { class: 'te-sm' }), `'`]);
+        const kids = xs.length === 1 ? [word(xs[0])] : [word(xs[0]), ' and ', word(xs[1])];
+        return p(...kids.flat(), xs.length === 1 ? ' is not in this sentence.' : ' are not in this sentence.');
+      }
+      if (b.why === 'missing') return p('A word is missing.');
+      return null;
+    }
+    if ((t === 'typein' || t === 'listen_type') && typed && exercise.mode !== 'tiles') {
+      // a wrong typed word that is another word of the course: what it means
+      const mine = new Set(exercise.itemIds || []);
+      let hit = null;
+      if (hasTelugu(typed)) hit = itemByTe(typed);
+      else {
+        for (const it of items.values()) {
+          if (mine.has(it.id) || !it.rom || it.kind === 'sentence') continue;
+          const r = grade.check({ type: 'typein', accept: [{ te: it.te, rom: it.rom, units: it.units }], names: {}, loan: {} }, typed, {});
+          if (r.correct && !r.close) { hit = it; break; }
+        }
+      }
+      if (hit && !mine.has(hit.id)) return p('You typed ', ...teSay(hit, cx), `, which means ${quote(hit.en)}.`);
+    }
+    return null;
   }
 
   // A line of units; each marked unit is its own teNode (cut only at unit boundaries).
@@ -907,20 +1138,38 @@ export async function render(el, route) {
     return { te: syl.te, rom: syl.rom };
   }
 
+  // S26 rule 9 (N12): a note already shown once in this session (its intro card or a sheet) folds to
+  // its first sentence with "Show note" on later sheets for the same word.
+  function noteEl(id, note) {
+    const seen = notesShown.has(id);
+    notesShown.add(id);
+    const first = (String(note).match(/^.*?[.!?](?=\s|$)/) || [String(note)])[0];
+    if (!seen || first.length >= String(note).length) return h('p', { class: 'fb-note', text: note });
+    const rest = h('span', { class: 'fb-note-rest', text: String(note).slice(first.length) });
+    rest.hidden = true;
+    const more = h('button', { type: 'button', class: 'btn btn-quiet fb-note-more', 'aria-expanded': 'false', text: 'Show note' });
+    more.addEventListener('click', () => { rest.hidden = false; more.remove(); });
+    return h('p', { class: 'fb-note', 'data-folded': '' }, first, rest, ' ', more);
+  }
+
   // Confidence label, note, literary and hyd forms (te-sm stacks).
   function extras(it, cx) {
     const out = [];
     const conf = confidenceLabel(it.confidence, it.source);
     if (conf) out.push(h('div', { class: 'fb-conf' }, conf));
     const note = noteText(it.note);
-    if (note) out.push(h('p', { class: 'fb-note', text: note }));
+    if (note) out.push(noteEl(it.id, note));
+    // S26 rule 6: a related form's romanization follows the main word's (shown, on tap, or none)
+    const mode = romMode(it, cx);
     const variant = (label, v, cls) => {
       if (!v || !v.te) return null;
-      return h('div', { class: `fb-variant fb-${cls}`, 'data-variant': cls },
+      const r = v.rom && mode !== 'none' ? h('span', { class: 'rom', text: v.rom }) : null;
+      const box = h('div', { class: `fb-variant fb-${cls}`, 'data-variant': cls },
         h('p', { class: 'en fb-variant-label', text: label }),
-        h('div', { class: 'stack' }, teNode(v.te, { class: 'te-sm' }),
-          v.rom ? h('span', { class: 'rom', text: v.rom }) : null,
+        h('div', { class: 'stack' }, teNode(v.te, { class: 'te-sm' }), r,
           v.note ? h('p', { class: 'fb-variant-note', text: noteText(v.note) }) : null));
+      if (r && mode === 'tap') { r.hidden = true; box.addEventListener('click', () => { r.hidden = false; }); }
+      return box;
     };
     const lit = variant('Written / formal:', it.literary, 'literary');
     const hyd = variant("In Hyderabad you'll also hear:", it.hyd, 'hyd');
@@ -1051,7 +1300,7 @@ export async function render(el, route) {
         router.go('#' + nextRoute.path);
       });
       return h('section', { class: 'rp rp-leave', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'leave-t' },
-        h('h2', { class: 'rp-title', id: 'leave-t', text: 'Leave this lesson?' }),
+        h('h2', { class: 'rp-title', id: 'leave-t', text: review ? 'Leave this review?' : 'Leave this lesson?' }),
         h('p', { text: 'Your place is saved. You can carry on later.' }),
         h('div', { class: 'rp-actions' }, go, stay));
     }, { focus: '.leave-stay' }); // Q3f minor 5: the safe choice is the default; Esc stays too
@@ -1062,8 +1311,13 @@ export async function render(el, route) {
     finished = true;
     router.setGuard(null);
     const secs = Math.round(elapsed());
-    const s = session.finish({ kind: isLetters ? 'letters' : 'lesson', lesson, exercises, results, secs });
+    // S26 follow-up 3: the daily goal (Home's goalToday) before and after this session is written
+    const goalOf = () => goalToday(store.get('streak'), store.get('progress'), (store.get('settings') || {}).goal || 1, session.localDate(new Date()));
+    const goalBefore = goalOf();
+    const s = session.finish({ kind: review ? 'review' : isLetters ? 'letters' : 'lesson', lesson: review ? null : lesson, exercises, results, secs });
     const streak = store.get('streak');
+    const goalAfter = goalOf();
+    const goalMet = goalBefore.done < goalBefore.goal && goalAfter.done >= goalAfter.goal;
     let run = 0;
     const days = new Set(streak.days || []);
     for (let d = new Date(); days.has(session.localDate(d)); d.setDate(d.getDate() - 1)) run += 1;
@@ -1122,13 +1376,18 @@ export async function render(el, route) {
     const anyClose = results.some(r => r.state === 'close');
     const anyWrong = results.some(r => r.state === 'wrong');
     // Q3c minor 6: a reload on this screen goes home, not into a new run of the lesson.
-    try { sessionStorage.setItem(DONE_KEY, location.hash); } catch { /* storage blocked */ }
-    cleanups.push(() => { try { sessionStorage.removeItem(DONE_KEY); } catch { /* storage blocked */ } });
+    if (!review) {
+      try { sessionStorage.setItem(DONE_KEY, location.hash); } catch { /* storage blocked */ }
+      cleanups.push(() => { try { sessionStorage.removeItem(DONE_KEY); } catch { /* storage blocked */ } });
+    }
     const cont = h('button', { type: 'button', class: 'btn btn-main sum-continue', text: 'Continue' });
     cont.addEventListener('click', () => router.go('#/'));
+    const title = review ? (low ? 'Review complete' : 'Review complete!')
+      : s.replay ? 'Lesson practised' : low ? 'Lesson complete' : 'Lesson complete!';
     const box = h('section', { class: 'lesson-summary', 'data-score': String(s.score), 'data-right': String(s.right),
-      'data-graded': String(s.graded), 'data-xp': String(s.xp), 'data-secs': String(s.secs), 'data-replay': String(s.replay) },
-    h('h1', { class: 'screen-title sum-title', text: s.replay ? 'Lesson practised' : low ? 'Lesson complete' : 'Lesson complete!' }),
+      'data-graded': String(s.graded), 'data-xp': String(s.xp), 'data-secs': String(s.secs), 'data-replay': String(s.replay),
+      'data-kind': s.kind },
+    h('h1', { class: 'screen-title sum-title', text: title }),
     h('div', { class: 'sum-ring-wrap' }, muggu, ring,
       h('p', { class: 'sum-fraction' }, h('span', { 'aria-hidden': 'true', text: `${s.right}/${s.graded}` }),
         h('span', { class: 'visually-hidden', text: `${s.right} of ${s.graded} right${anyClose ? '' : ' on the first try'}` }))),
@@ -1139,18 +1398,22 @@ export async function render(el, route) {
         h('span', { class: 'stat-label', text: 'day streak' })),
       h('li', { class: 'sum-time' }, icon2('clock', 'sum-icon'), h('span', { class: 'sum-num', text: fmtSecs(s.secs) }), h('span', { class: 'stat-label', text: 'Time' }))),
     revisit.length ? h('div', { class: 'sum-revisit' }, h('h2', { class: 'sum-h2',
-      text: anyClose && !anyWrong ? 'Almost right: look at these again' : isLetters ? 'Letters to revisit' : 'Words to revisit' }),
-      h('ul', { class: 'sum-words' }, revisit), more) : null,
+      text: anyClose && !anyWrong ? 'Almost right: look at these again' : isLetters ? 'Letters to revisit' : review ? 'Cards to revisit' : 'Words to revisit' }),
+      h('ul', { class: 'sum-words' }, revisit), more,
+      // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
+      s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'sum-review-link', href: '#/review?show=mistakes', text: 'Practise these in Review' }) : null) : null,
+    goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' })) : null,
     h('div', { class: 'sum-actions' }, cont));
     // S20 lesson-to-writing bridge: a quiet card under Continue (it never blocks it). Decided here from the
     // lesson, the writing record and the stroke data already loaded for the lesson: no writing module loads.
-    const meet = isLetters ? newToWriting(lesson, letters, strokes) : [];
-    if (meet.length) box.append(meetCard(meet));
+    const meet = isLetters && !review ? newToWriting(lesson, letters, strokes) : [];
+    if (meet.length) box.append(meetCard(meet, lesson, letters));
+    if (!review && !isLetters) { const talk = summaryTalkCard(unit, lessonId, store.get('progress')); if (talk) box.append(talk); }   // S23
     el.replaceChildren(box);
     try { cont.focus({ preventScroll: true }); } catch { /* ignore */ }
     // S18 "Writing in reviews" (default off): after a "Practise again" run, up to two letters from memory.
     // Not scored: the lesson result above is already saved and writing never changes it.
-    if (s.replay && (store.get('settings') || {}).writeInReviews) {
+    if (!review && s.replay && (store.get('settings') || {}).writeInReviews) {
       const slot = h('div', { class: 'sum-write' });
       box.querySelector('.sum-actions').before(slot);
       import('./write.js').then(m => m.reviewTail(slot, {})).then(ok => { if (!ok) slot.remove(); })
@@ -1196,7 +1459,9 @@ function newToWriting(lesson, L, strokes) {
   return out.slice(0, MEET_RUN);
 }
 
-function meetCard(meet) {
+// S26 rule 7: the card lists every letter the lesson taught (a sign on its carrier, as `say` has it),
+// each chip with its own 44 px play control; the ones the writing run will take carry data-meet-item.
+function meetCard(meet, lesson, L) {
   const shown = meet.slice(0, MEET_SHOW);
   const rest = meet.length - shown.length;
   const go = h('button', { type: 'button', class: 'btn btn-secondary sum-meet-go', text: 'Write them' });
@@ -1204,11 +1469,32 @@ function meetCard(meet) {
     try { sessionStorage.setItem(MEET_KEY, JSON.stringify(meet.map(x => x.id))); } catch { /* storage blocked */ }
     router.go('#/write/meet');
   });
+  const byId = new Map(((L && L.letters) || []).map(l => [l.id, l]));
+  const taught = ((lesson && lesson.letters) || []).map(id => byId.get(id)).filter(Boolean);
+  const inRun = new Set(shown.map(x => x.id));
+  const chip = (l, runId) => {
+    const te = l.say || l.glyph;
+    const play = h('button', { type: 'button', class: 'sum-meet-play', 'aria-label': `Play ${l.rom || te}` }, icon('play'));
+    if (!l.audio) play.disabled = true;
+    play.addEventListener('click', () => {
+      const s = store.get('settings');
+      audio.play(l, { voice: s.voice, slow: !!s.slow })
+        .then(() => { play.removeAttribute('data-failed'); play.removeAttribute('title'); })
+        .catch(() => { play.dataset.failed = 'true'; play.title = 'Audio could not play. Tap to try again.'; });
+    });
+    return h('li', { class: 'sum-meet-item', 'data-meet-letter': l.id, ...(runId ? { 'data-meet-item': runId } : {}) },
+      play, teNode(te, { class: 'te-md' }), l.rom ? h('span', { class: 'rom rom-sm', text: l.rom }) : null);
+  };
+  const items = taught.map(l => chip(l, inRun.has(l.id) ? l.id : null));
+  // the writing run's syllables (S:c+sign) that are not a taught letter's own chip
+  for (const x of shown) {
+    if (byId.has(x.id) && taught.some(l => l.id === x.id)) continue;
+    items.push(h('li', { class: 'sum-meet-item sum-meet-syl', 'data-meet-item': x.id }, teNode(x.te, { class: 'te-md' })));
+  }
   return h('section', { class: 'sum-meet', 'data-write-meet': '', 'data-n': String(meet.length), 'aria-labelledby': 'sum-meet-h' },
     h('h2', { class: 'sum-meet-h', id: 'sum-meet-h', text: 'Write the letters you just met' }),
     h('p', { class: 'sum-meet-note', text: 'Optional. Writing does not change your lesson score.' }),
-    h('ul', { class: 'sum-meet-list', 'aria-label': 'New to writing' },
-      shown.map(x => h('li', { class: 'sum-meet-item', 'data-meet-item': x.id }, teNode(x.te, { class: 'te-md' }))),
+    h('ul', { class: 'sum-meet-list', 'aria-label': 'Letters this lesson taught' }, items,
       rest > 0 ? h('li', { class: 'sum-meet-more', text: `+${rest} more` }) : null),
     go);
 }

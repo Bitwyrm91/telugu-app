@@ -13,6 +13,7 @@
 // Telugu goes in only through teNode (via ex/common.js teWords); none is typed here.
 
 import * as content from '../content.js';
+import * as store from '../store.js';
 import { teNode } from './te.js';
 import { h, ensureStyles, makeCtx, romMode, audioButtons, confidenceLabel, teWords, icon, hasTelugu } from '../ex/common.js';
 
@@ -36,6 +37,30 @@ function unitNumber(id) {
 
 function backLink() {
   return h('a', { class: 'btn btn-quiet notes-back', href: '#/' }, icon('back'), h('span', { text: 'Learn' }));
+}
+
+// S11 F4: "Back to the lesson" when a resume exists for a lesson of this unit (or a review holding
+// one of its cards), or when the link came from a lesson's first step (`?from=<lessonId>`).
+const NOTES_BACK_KEY = 'telugu.notes-back';   // read by ui/lesson.js: carry on without asking
+function lessonBack(unit, route) {
+  const inUnit = id => typeof id === 'string' && id.startsWith(unit.id + '.');
+  const hrefOf = id => (/\.a\d+$/.test(id) ? '#/letters/' : '#/lesson/') + encodeURIComponent(id);
+  let target = null;
+  const r = store.get('resume');
+  if (r && Array.isArray(r.results) && r.results.length) {
+    const own = new Set((unit.items || []).map(it => it.id));
+    if (inUnit(r.lessonId)) target = { id: r.lessonId, href: hrefOf(r.lessonId), text: 'Back to the lesson' };
+    else if (r.lessonId === 'review' && Array.isArray(r.ids) && r.ids.some(id => own.has(id))) {
+      target = { id: 'review', href: '#/review', text: 'Back to the review' };
+    }
+  }
+  const from = route && route.query && route.query.from;
+  if (!target && inUnit(from)) target = { id: from, href: hrefOf(from), text: 'Back to the lesson' };
+  if (!target) return null;
+  const a = h('a', { class: 'btn btn-main notes-lesson-back', href: target.href, 'data-lesson': target.id },
+    icon('back'), h('span', { text: target.text }));
+  a.addEventListener('click', () => { try { sessionStorage.setItem(NOTES_BACK_KEY, target.id); } catch { /* storage blocked */ } });
+  return a;
 }
 
 function emptyState(titleText, msg) {
@@ -74,6 +99,8 @@ export async function render(el, route) {
     backLink(),
     h('p', { class: 'notes-unit', text: n ? `Unit ${n} · grammar note` : 'Grammar note' }),
     h('h1', { class: 'screen-title notes-title', text: unit.title || 'Grammar note' }));
+  const back = lessonBack(unit, route);
+  if (back) head.querySelector('.notes-back').after(back);
 
   if (!blocks.length) {
     el.append(h('section', { class: 'ex notes' }, head,

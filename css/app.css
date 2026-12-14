@@ -233,6 +233,26 @@ body { min-height: 100vh; min-height: 100dvh; }
   overflow-wrap: anywhere;   /* English labels only */
 }
 .nav-item:hover { color: var(--ink); }
+/* S27 A: the Practice dot (something ready); the item's accessible name says how many */
+.nav-dot {
+  position: absolute;
+  top: 8px; left: calc(50% + 8px);
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+}
+.nav-dot[hidden] { display: none; }
+/* S27 A (critic issue 14): under 240 px (a phone at 200 %) icons only, labels kept as names */
+@media (max-width: 239.98px) {
+  .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+  .nav-item { min-height: 48px; padding: 4px 2px; }
+  .nav-item .nav-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .nav-dot { top: 6px; left: calc(50% + 6px); }
+}
 .nav-item[aria-current="page"] { color: var(--primary); font-weight: 600; }
 .nav-item[aria-current="page"]::before {
   content: '';
@@ -314,6 +334,7 @@ body { min-height: 100vh; min-height: 100dvh; }
     width: 3px; height: auto;
     border-radius: 0 3px 3px 0;
   }
+  .nav-dot { position: static; margin-inline-start: auto; flex: none; }
   .main { grid-column: 2; padding: 32px 24px; max-width: calc(640px + 2 * 24px); }
   .side { grid-column: 3; width: 280px; padding: 32px 24px 32px 0; position: sticky; top: 0; }
   .shell[data-layout="focus"] { display: block; }

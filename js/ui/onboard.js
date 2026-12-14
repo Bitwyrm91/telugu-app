@@ -10,6 +10,9 @@
 // Each answer is stored the moment it is given. main.js sends a first run opened at the app's
 // start address (no route in the address) here while settings.onboarded is false.
 // Telugu goes in only through teNode; romanization only from the compiled content.
+// S27 G: at most three short lines before each step's control (the label list sits behind "More");
+// step 3 gives each example its English meaning (from the built units) and one line on ñ; the step
+// and the answers given are kept in sessionStorage, so a reload returns to the same step.
 
 import * as store from '../store.js';
 import * as content from '../content.js';
@@ -47,9 +50,9 @@ function styles() {
 
 const STEPS = 4;
 const GOALS = [
-  [1, 'Casual', '1 lesson a day'],
-  [2, 'Regular', '2 lessons a day'],
-  [3, 'Keen', '3 lessons a day'],
+  [1, 'Casual', '1 session a day'],   // S11 F3: a lesson or a review counts
+  [2, 'Regular', '2 sessions a day'],
+  [3, 'Keen', '3 sessions a day'],
 ];
 
 function save(patch) {
@@ -72,9 +75,29 @@ function markChoices(list, btn) {
   for (const b of list.querySelectorAll('.ob-choice')) b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
 }
 
+const KEEP = 'telugu.onboard';
+function kept() {
+  try { const v = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; }
+}
+function keep(v) {
+  try { if (v) sessionStorage.setItem(KEEP, JSON.stringify(v)); else sessionStorage.removeItem(KEEP); } catch { /* storage blocked */ }
+}
+
+// English meanings for the step 3 examples, from the built units (no content change)
+async function meanings() {
+  const out = new Map();
+  try {
+    const index = await content.loadIndex();
+    const units = await Promise.all(((index && index.units) || []).map(u => content.loadUnit(u.id).catch(() => null)));
+    for (const u of units) for (const it of (u && u.items) || []) if (it && it.te && it.en && !out.has(it.te)) out.set(it.te, it.en);
+  } catch { /* none */ }
+  return out;
+}
+
 export async function render(el) {
   await styles();
   let step = 1;
+  const was = kept();
   let rows = null;      // onboard.json, once loaded
   let rowsError = false;
   let alive = true;
@@ -83,7 +106,8 @@ export async function render(el) {
   el.replaceChildren(root);
   el.__onboard = { step: () => step };
 
-  const loadRows = content.loadOnboard().then(r => { rows = Array.isArray(r) ? r : []; },
+  let enOf = new Map();
+  const loadRows = Promise.all([content.loadOnboard(), meanings()]).then(([r, m]) => { rows = Array.isArray(r) ? r : []; enOf = m; },
     () => { rowsError = true; });
 
   function frame(title, body, actions, sub = null) {
@@ -135,10 +159,13 @@ export async function render(el) {
     }
     const body = h('div', { class: 'ob-body' },
       h('div', { class: 'ob-card', 'data-card': '' },
-        h('p', { class: 'ob-p', text: 'Short daily lessons in spoken Telugu: hear each word, read it, say it, and build sentences from it. Letters come a few at a time, beside the words.' }),
-        h('p', { class: 'ob-p', text: 'Every word and sentence carries a label that says how sure we are of it:' }),
-        labels,
-        h('p', { class: 'ob-p ob-quiet', text: 'You can report anything that looks wrong from the flag in every lesson.' })));
+        h('p', { class: 'ob-p', text: 'Short daily lessons in spoken Telugu.' }),
+        h('p', { class: 'ob-p', text: 'Each word has a label saying how sure we are of it.' }),
+        h('details', { class: 'ob-more' },
+          h('summary', { class: 'ob-more-summary', text: 'More' }),
+          h('p', { class: 'ob-p', text: 'Hear each word, read it and say it. Letters come a few at a time, beside the words. The labels:' }),
+          labels,
+          h('p', { class: 'ob-p ob-quiet', text: 'You can report anything that looks wrong from the flag in every lesson.' }))));
     frame('Learn to speak Telugu', body, [next()]);
   }
 
@@ -150,6 +177,7 @@ export async function render(el) {
     const go = next('Continue', !answered);
     const pick = (yes, btn) => {
       step2Answered = true;
+      keep({ step, a2: true, goal: goalAnswered });
       save(yes ? { reads: true, rom: 'off' } : { reads: false, rom: 'auto' });
       markChoices(list, btn);
       go.disabled = false;
@@ -191,14 +219,19 @@ export async function render(el) {
             audioButtons(r, cx, { label: 'Play example' }),
             h('div', { class: 'ob-stack' },
               teNode(r.te, { class: 'ob-te' }),
-              r.rom ? h('span', { class: 'rom ob-rom', text: r.rom }) : null))));
+              r.rom ? h('span', { class: 'rom ob-rom', text: r.rom }) : null,
+              enOf.get(r.te) ? h('span', { class: 'ob-en', text: `“${enOf.get(r.te)}”` }) : null))));
       });
-      body.replaceChildren(list);
+      // walk N2: ñ (as in mañchidi) is explained where the marks are
+      const nasal = rows.some(r => /ñ/.test(r.rom || ''))
+        ? h('p', { class: 'ob-p ob-nasal', 'data-nasal': '', text: 'ñ, as in mañchidi, is the n of “pinch”: an n said just before ch or j.' })
+        : null;
+      body.replaceChildren(...[list, nasal].filter(Boolean));
     };
     fill();
     if (rows === null && !rowsError) loadRows.then(() => { if (alive && step === 3) fill(); });
     frame('How to read the sounds', body, [next()],
-      'Where the app writes Telugu sounds in English letters, a few marks matter. Tap play to hear each example.');
+      'In the English spelling of Telugu, a few marks change the sound. Tap play to hear each.');
   }
 
   // ---- 4: daily goal ----
@@ -211,6 +244,7 @@ export async function render(el) {
     for (const [n, label, sub] of GOALS) {
       list.append(choice({ value: n, label, sub, selected: chosen === n, onPick: (v, btn) => {
         goalAnswered = true;
+        keep({ step, a2: step2Answered, goal: true });
         chosen = v;
         save({ goal: v });
         markChoices(list, btn);
@@ -220,6 +254,7 @@ export async function render(el) {
     finish.addEventListener('click', () => {
       if (chosen === null) return;
       save({ goal: chosen, onboarded: true });
+      keep(null);
       // A deep link opened on a first run (main.js) goes on to where it pointed.
       let after = null;
       try { after = sessionStorage.getItem('telugu.after-onboard'); sessionStorage.removeItem('telugu.after-onboard'); } catch { /* storage blocked */ }
@@ -234,9 +269,19 @@ export async function render(el) {
     moved = n !== step || moved;
     audio.stop();
     step = Math.max(1, Math.min(STEPS, n));
+    keep({ step, a2: step2Answered, goal: goalAnswered });
     [screen1, screen2, screen3, screen4][step - 1]();
   }
 
-  show(1);
+  // S27 G (walk N3): a reload returns to the step it was on, with the answers given
+  if (was && !(store.get('settings') || {}).onboarded) {
+    step2Answered = !!was.a2;
+    goalAnswered = !!was.goal;
+    const n = Number(was.step);
+    step = Number.isInteger(n) ? Math.max(1, Math.min(STEPS, n)) : 1;
+    // a step past 2 needs the reading answer; without it go back to 2
+    if (step > 2 && !step2Answered) step = 2;
+    show(step);
+  } else show(1);
   return () => { alive = false; audio.stop(); delete el.__onboard; };
 }

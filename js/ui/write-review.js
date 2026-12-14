@@ -191,18 +191,22 @@ export function mountReview(page, P) {
       const v = (items[letter.id] || {}).verdict || null;
       const b = h('button', { type: 'button', class: `rv-item${k === i ? ' is-here' : ''}`, 'data-id': letter.id,
         'aria-label': `${letter.rom || letter.id}: ${v ? CHIP[v][1] : 'not checked yet'}` },
-        teNode(showOf(letter), { class: 'rv-item-glyph' }), chip(v));
+        teNode(showOf(letter), { class: 'rv-item-glyph' }), h('span', { class: 'rv-item-rom', 'aria-hidden': 'true', text: letter.rom || letter.id }), chip(v));
       b.addEventListener('click', () => go(k));
       grid.append(h('li', {}, b));
     });
+    // S25 H1: grammar by count ("1 looks right")
     const sum = h('p', { class: 'rv-sum', 'data-sum': '',
-      text: `${c.done} of ${ids.length} checked: ${c.right} look right, ${c.wrong} wrong, ${c.unsure} not sure.` });
+      text: `${c.done} of ${ids.length} checked: ${c.right} ${c.right === 1 ? 'looks' : 'look'} right, ${c.wrong} wrong, ${c.unsure} not sure.` });
     const share = shareBlock({ label: 'Share results', file: () => `telugu-stroke-review-${stamp()}.json`,
       build: () => rv.exportJson(ids), empty: () => !counts().done, cls: 'rv-share' });
     const back = h('button', { type: 'button', class: 'btn btn-secondary rv-resume', text: `Back to ${list[i].letter.rom || ids[i]}` });
     back.addEventListener('click', () => letterView());
     body.replaceChildren(
-      ...(finished ? [h('p', { class: 'rv-finished', text: 'That was the last letter. Thank you! Share the results when you are ready.' })] : []),
+      // S25 H1: the closing message is true to the count
+      ...(finished ? [h('p', { class: 'rv-finished', text: c.done >= ids.length
+        ? `All ${ids.length} checked. Thank you! Share the results when you are ready.`
+        : `${c.done} of ${ids.length} checked. Share now or keep going.` })] : []),
       sum, share, back, grid);
     try { body.querySelector('.rv-sum').setAttribute('tabindex', '-1'); body.querySelector('.rv-sum').focus({ preventScroll: true }); } catch { /* ignore */ }
   }

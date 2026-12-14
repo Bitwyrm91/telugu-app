@@ -7,6 +7,7 @@
 //     first  true on the exercise's first showing, false on its re-queued retry
 //     wrong  match only: item ids that had a miss (from grade.check perItem)
 //     t      seconds since the run began, when this answer was given (gives `secs` after a resume)
+//     a      S11: active seconds, from the exercise's first paint to this answer (summed capped at 60)
 // The queue is rebuilt from the results, so `resume` = {lessonId, seed, index, results} is enough:
 //   queueOf(exercises, results)    every exercise in order, then each one whose first try was
 //                                  wrong, once (never a match, never an intro)
@@ -22,6 +23,7 @@
 
 import * as store from './store.js';
 import * as srs from './srs.js';
+import * as streaks from './streak.js';
 
 const UNGRADED = new Set(['intro', 'letter_intro', 'letter_draw']);
 const RANK = { good: 0, hard: 1, again: 2 };
@@ -123,8 +125,49 @@ export function knownIds(cards, ids) {
 // ---- dates --------------------------------------------------------------------------------
 
 export function localDate(d = new Date()) {
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return streaks.localDate(d);
+}
+
+// ---- mistakes (S11 F2) ----------------------------------------------------------------------
+
+/**
+ * What a run says about each card for the mistakes list: {id: 'wrong' | 'right'}.
+ * First tries only, in answer order; the last one for a card decides. Wrong (not a match) ->
+ * 'wrong'; right or close -> 'right'; a match pair with no miss -> 'right', a missed pair leaves the
+ * card as it was; `fill` pairs, letter_build, intros and skips say nothing.
+ */
+export function mistakeOutcome(exercises, results) {
+  const out = {};
+  for (const r of firstTries(exercises, results)) {
+    const ex = exercises[r.k];
+    if (ex.type === 'letter_build') continue;
+    if (ex.type === 'match') {
+      const missed = new Set(r.wrong || []);
+      for (const p of ex.pairs || []) {
+        const id = p && p.t && p.t.itemId;
+        if (id && !p.fill && !missed.has(id)) out[id] = 'right';
+      }
+      continue;
+    }
+    for (const id of ex.itemIds || []) out[id] = r.state === 'wrong' ? 'wrong' : 'right';
+  }
+  return out;
+}
+
+/** A new mistakes map: each 'wrong' card added (or n + 1, at = now), each 'right' card removed. */
+export function applyMistakes(mistakes, outcome, now = new Date()) {
+  const out = mistakes && typeof mistakes === 'object' && !Array.isArray(mistakes) ? structuredClone(mistakes) : {};
+  const at = new Date(now).toISOString();
+  for (const [id, o] of Object.entries(outcome || {})) {
+    if (o === 'wrong') out[id] = { at, n: (Number(out[id] && out[id].n) || 0) + 1 };
+    else if (o === 'right') delete out[id];
+  }
+  return out;
+}
+
+/** Active seconds of a run: per answer, first paint to answer (`a`), each capped at 60 s. */
+export function activeSecs(results) {
+  return Math.round((results || []).reduce((s, r) => s + Math.min(60, Math.max(0, Number(r && r.a) || 0)), 0));
 }
 
 // ---- summary ------------------------------------------------------------------------------
@@ -136,7 +179,7 @@ export function localDate(d = new Date()) {
  *          progress, cards, streak} where progress/cards/streak are the new store values.
  */
 export function summarize({ kind = 'lesson', lesson = null, exercises, results, secs = 0,
-  progress, cards, streak, now = new Date() }) {
+  progress, cards, streak, mistakes = null, now = new Date() }) {
   const at = new Date(now);
   progress = structuredClone(progress || { lessons: {}, letters: {} });
   progress.lessons = progress.lessons || {};
@@ -193,12 +236,16 @@ export function summarize({ kind = 'lesson', lesson = null, exercises, results, 
     }
   }
 
-  const day = localDate(at);
-  if (!streak.days.includes(day)) { streak.days.push(day); streak.days.sort(); }
-  streak.xp[day] = (Number(streak.xp[day]) || 0) + xp;
+  // S11 F3: day, xp, sessions and active seconds for the day
+  const active = activeSecs(results);
+  streak = streaks.record(streak, at, { xp, secs: active });
+
+  // S11 F2: the mistakes list follows first-try answers (also on a replay)
+  mistakes = applyMistakes(mistakes, mistakeOutcome(exercises, results), at);
 
   const revisit = Object.keys(all).filter(cid => all[cid] !== 'good');
-  return { kind, replay, right, graded, score: sc, xp, secs, grades: all, apply, revisit, progress, cards, streak };
+  return { kind, replay, right, graded, score: sc, xp, secs, active, grades: all, apply, revisit,
+    progress, cards, streak, mistakes };
 }
 
 /** summarize() and write it: progress, cards, streak; resume cleared. */
@@ -208,10 +255,13 @@ export function finish(args) {
     progress: store.get('progress'),
     cards: store.get('cards'),
     streak: store.get('streak'),
+    mistakes: store.get('mistakes'),
   });
-  store.set('progress', s.progress);
+  if (args.kind !== 'review') store.set('progress', s.progress); // S11: a review writes nothing to progress
   store.set('cards', s.cards);
   store.set('streak', s.streak);
+  const was = store.get('mistakes');
+  if (JSON.stringify(was) !== JSON.stringify(s.mistakes)) store.set('mistakes', s.mistakes);
   clearResume();
   return s;
 }
@@ -219,9 +269,11 @@ export function finish(args) {
 // ---- resume -------------------------------------------------------------------------------
 
 /** opts: the settings the exercises were built with ({typing, speak}); a resume made with others is dropped. */
-export function saveResume(lessonId, seed, results, opts = null) {
+export function saveResume(lessonId, seed, results, opts = null, extra = null) {
   const r = { lessonId, seed, index: results.length, results };
   if (opts) r.opts = { typing: opts.typing, speak: !!opts.speak };
+  if (opts && opts.gen) r.opts.gen = opts.gen;   // S26: the step order a word lesson was made with
+  if (extra && extra.kind) { r.kind = extra.kind; r.ids = (extra.ids || []).slice(); } // S11 review: kind + ids
   store.set('resume', r);
 }
 
@@ -229,6 +281,8 @@ export function loadResume(lessonId, opts = null) {
   const r = store.get('resume');
   if (!(r && r.lessonId === lessonId && Array.isArray(r.results))) return null;
   if (opts && r.opts && (r.opts.typing !== opts.typing || r.opts.speak !== !!opts.speak)) return null;
+  // S26: a word-lesson run saved before the new step order (no `gen`) would map onto other steps
+  if (opts && opts.gen && r.opts && r.results.length && (r.opts.gen || 0) !== opts.gen) return null;
   return r;
 }
 

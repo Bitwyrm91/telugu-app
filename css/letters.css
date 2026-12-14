@@ -110,6 +110,12 @@
 }
 .lg-locked-note { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); color: var(--ink); }
 .ll-more { align-self: flex-start; margin-top: 8px; }
+/* S27 E: later letters fold */
+.lg-later-toggle { display: block; margin-top: 16px; min-height: 44px; }
+.lg-later[hidden] { display: none; }
+.lg-later { margin-top: 16px; }
+.lg-later > .lg-group + .lg-group { margin-top: 16px; }
+.ll-list > li[hidden] { display: none; }
 .ll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ll-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 16px;

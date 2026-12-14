@@ -2,6 +2,8 @@
 //
 //   render(el, route) -> nothing
 //   pathModel(index, letters, progress, settings) -> {units, letterLessons, next}   (pure; tests use it)
+//   lessonSteps(resume, totalSteps) -> {step, total} | null                       (pure; S27 D)
+//   nextUpKind(facts) -> 'review' | 'talk' | 'write' | null                        (pure; S27 A)
 //
 // Units in index order, each a header card then its word lessons as path nodes. Letter lessons are
 // side nodes: a1 after lesson 1 of its unit, a2 after lesson 3, a3 (and any later) after lesson 4,
@@ -12,6 +14,9 @@
 //   unit: the first is open; unit N+1 opens when every lesson of unit N listed in index.json is done.
 //   letter lesson: own sequence across the course (letters.json order); the first is open, each later
 //     one opens when the one before it is done; never blocked by word lessons, never blocks them.
+// Letter lessons are named "Letters <n>" in course order (letters.json order, from 1) everywhere (S27 D).
+// S27: top to bottom: header, strip (streak, XP, daily goal), notices (home-notices.js), ONE "next up"
+// card (review due > a new conversation > writing) or the "Unit N complete" card, "All practice", path.
 // Telugu (the side node glyph) goes in only through teNode.
 
 import * as store from '../store.js';
@@ -19,6 +24,9 @@ import * as content from '../content.js';
 import { teNode } from './te.js';
 import { h } from '../ex/common.js';
 import { localDate } from '../session.js';
+import { current as currentStreak, goalToday, xpTotal, dueText } from '../streak.js'; // S11 F3
+import { homeExtras } from './home-notices.js'; // F5/F7: update line, save reminder, audio downloads
+import { practiceState, writingState, writeReady, streakLine } from './practice.js'; // S27 A
 
 // ---- styles ---------------------------------------------------------------------------------
 
@@ -44,6 +52,11 @@ const ICONS = {
   flame: `<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.6 3-5.6 3.8-9 2.2 1.3 3.2 3.4 3.2 5.2 1-.6 1.6-1.6 1.8-2.8 1.7 1.5 4.2 3.8 4.2 6.6 0 3.4-2.6 6-6.5 6z" ${S}/>`,
   pen: `<path d="M15.5 4.5l4 4L9 19H5v-4z" ${S}/><path d="M13 7l4 4" ${S}/>`,
   book: `<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" ${S}/><path d="M12 6v13" ${S}/>`,
+  review: `<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1" ${S}/><path d="M17.8 3.5v3.6h-3.6M6.2 20.5v-3.6h3.6" ${S}/>`, // S11 F2
+  chev: `<path d="M9.5 6l6 6-6 6" ${S}/>`, // S11 F3: the streak line links to stats
+  again: `<path d="M5 12a7 7 0 1 0 2.1-5" ${S}/><path d="M6.5 3.5v4h4" ${S}/>`,
+  talk: `<path d="M4 5h11v8H9l-3 3v-3H4z" ${S}/><path d="M17 9h3v8h-2v3l-3-3h-4v-2" ${S}/>`,
+  letters: `<path d="M5 19l5-14 5 14M7 14h6" ${S}/><path d="M17 11v8" ${S}/>`,
 };
 function icon(name, cls = '') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -94,6 +107,21 @@ function sideGlyph(lesson, letters) {
   return (l.type === 'sign' || l.type === 'mark') ? (l.say || null) : (l.glyph || l.say || null);
 }
 
+/** "Letters 3": the course-order name of a letter lesson (S27 D). */
+export const lettersName = num => `Letters ${num || ''}`.trim();
+
+/** "Letters 3" for a letter lesson id: course order in `lessons` (letters.json order), else the id's
+ *  number. Moved here from letters.js (S28; letters.js re-exports it) so lesson.js does not load the
+ *  Letters screen and its writing modules for a word lesson (w4). */
+export function lessonHeading(id, lessons = null) {
+  if (Array.isArray(lessons)) {
+    const i = lessons.findIndex(l => l && l.id === id);
+    if (i >= 0) return `Letters ${i + 1}`;
+  }
+  const m = /^u(\d+)\.a(\d+)$/.exec(String(id));
+  return m ? `Letters ${Number(m[2])}` : null;
+}
+
 export function pathModel(index, letters, progress, settings = {}) {
   const done = id => !!(progress && progress.lessons && progress.lessons[id] && progress.lessons[id].done);
   const best = id => (progress && progress.lessons && progress.lessons[id] && progress.lessons[id].best) || 0;
@@ -103,25 +131,32 @@ export function pathModel(index, letters, progress, settings = {}) {
   if (lls && !Array.isArray(lls)) lls = Object.entries(lls).map(([id, v]) => ({ id, ...v }));
   const letterLessons = [];
   let prevDone = true;
-  for (const l of lls || []) {
+  (lls || []).forEach((l, i) => {
     const state = done(l.id) ? 'done' : (settings.reads || prevDone ? 'open' : 'locked');
     letterLessons.push({
-      kind: 'letters', id: l.id, unit: unitOfLetterLesson(l), n: letterNumber(l.id),
-      state, best: best(l.id), glyph: sideGlyph(l, letters),
+      kind: 'letters', id: l.id, unit: unitOfLetterLesson(l), n: letterNumber(l.id), num: i + 1,
+      state, best: best(l.id), glyph: sideGlyph(l, letters), letters: (l.letters || []).slice(),
+      reason: state === 'locked' ? `Finish ${lettersName(i)} first` : null,
       href: '#/letters/' + encodeURIComponent(l.id),
     });
     prevDone = done(l.id);
-  }
+  });
 
   const units = [];
   let unitOpen = true;
+  let prevUnit = null;
   for (const u of (index && index.units) || []) {
     const lessons = (u.lessons || []).map(l => (typeof l === 'string' ? { id: l, title: l } : l));
     const nodes = [];
     let before = true;
     lessons.forEach((l, i) => {
       const state = done(l.id) ? 'done' : (unitOpen && before ? 'open' : 'locked');
-      nodes.push({ kind: 'lesson', id: l.id, title: l.title, state, best: best(l.id), href: '#/lesson/' + encodeURIComponent(l.id) });
+      let reason = null;
+      if (state === 'locked') {
+        reason = unitOpen || i > 0 ? `Finish “${lessons[i - 1].title || lessons[i - 1].id}” first`
+          : `Finish Unit ${prevUnit && prevUnit.n != null ? prevUnit.n : ''} first`.replace('  ', ' ');
+      }
+      nodes.push({ kind: 'lesson', id: l.id, title: l.title, state, best: best(l.id), reason, href: '#/lesson/' + encodeURIComponent(l.id) });
       before = done(l.id);
     });
     // Side nodes, placed after their word lesson (display only).
@@ -139,10 +174,12 @@ export function pathModel(index, letters, progress, settings = {}) {
       }
     }
     const doneCount = lessons.filter(l => done(l.id)).length;
-    units.push({
+    const unit = {
       id: u.id, n: unitNumber(u.id), title: u.title, open: unitOpen,
       done: doneCount, total: lessons.length, nodes,
-    });
+    };
+    units.push(unit);
+    prevUnit = unit;
     unitOpen = unitOpen && doneCount === lessons.length;
   }
 
@@ -152,45 +189,98 @@ export function pathModel(index, letters, progress, settings = {}) {
   return { units, letterLessons, next };
 }
 
+/** S27 D: where a half-done lesson stands. `total` = the lesson's planned steps (content `steps`) plus
+ *  the steps answered wrong at first try and queued again; step = answers so far + 1. An estimate:
+ *  the lesson screen may still drop or add a step, so the numbers are shown as words, never as a bar. */
+export function lessonSteps(resume, totalSteps) {
+  if (!resume || !Array.isArray(resume.results) || !resume.results.length) return null;
+  const base = Number(totalSteps);
+  if (!Number.isFinite(base) || base <= 0) return null;
+  const again = resume.results.filter(r => r && r.first && r.state === 'wrong' && !Array.isArray(r.wrong)).length;
+  const total = base + again;
+  const step = Math.min(resume.results.length + 1, total);
+  return { step, total };
+}
+
+/** S27 A: the one "next up" card, by the first rule that holds. */
+export function nextUpKind({ reviewDue = 0, talkReady = 0, writeIsReady = false } = {}) {
+  if (reviewDue > 0) return 'review';
+  if (talkReady > 0) return 'talk';
+  if (writeIsReady) return 'write';
+  return null;
+}
+
 // ---- drawing ----------------------------------------------------------------------------------
 
 const STATE_WORD = { done: 'Done', open: 'Open', locked: 'Locked' };
+
+// S27 D: a locked node is a focusable button; a tap or Enter shows why, in place, and says it.
+function lockedNode(attrs, kids, n) {
+  const b = h('button', { ...attrs, type: 'button', 'aria-disabled': 'true', 'aria-expanded': 'false' }, ...kids);
+  b.addEventListener('click', () => showReason(b, n.reason));
+  return b;
+}
+
+let live = null;
+function announce(text) {
+  if (!live || !live.isConnected) return;
+  live.textContent = '';
+  setTimeout(() => { if (live) live.textContent = text; }, 30);
+}
+
+function showReason(node, reason) {
+  if (!reason) return;
+  const st = node.querySelector('.node-state');
+  if (st) { st.textContent = reason; st.classList.add('node-reason'); }
+  node.setAttribute('aria-expanded', 'true');
+  node.dataset.reason = 'shown';
+  announce(reason);
+}
+
 // design 2 #2: a straight path; the Start bubble sits in the label column
-function lessonNode(n, isNext) {
+function lessonNode(n, isNext, cont) {
+  const done = n.state === 'done';
+  const bubble = cont ? 'Continue' : 'Start';
+  const stateText = cont ? `Step ${cont.step} of ${cont.total}`
+    : done ? (n.best >= 1 ? 'Practise again · perfect' : 'Practise again') : STATE_WORD[n.state];
   const label = h('span', { class: 'node-label' },
-    isNext ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: 'Start' }) : null,
+    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: bubble }) : null,
     h('span', { class: 'node-title', text: n.title }),
-    h('span', { class: 'node-state', text: n.state === 'done' && n.best >= 1 ? 'Done · perfect' : STATE_WORD[n.state] }));
-  const circle = h('span', { class: 'node-circle' }, icon(n.state === 'done' ? 'tick' : n.state === 'open' ? 'play' : 'lock'));
+    h('span', { class: 'node-state', text: stateText }));
+  const circle = h('span', { class: 'node-circle' }, icon(done ? 'tick' : n.state === 'open' ? 'play' : 'lock'));
+  const aria = cont ? `${n.title}, continue at step ${cont.step} of ${cont.total}`
+    : done ? `${n.title}, done. Practise again: go through this lesson again`
+      : `${n.title}, ${STATE_WORD[n.state].toLowerCase()}`;
   const attrs = {
     class: 'path-node', 'data-id': n.id, 'data-kind': 'lesson', 'data-state': n.state,
-    'data-perfect': n.state === 'done' && n.best >= 1 ? 'true' : null,
-    'aria-label': `${n.title}, ${STATE_WORD[n.state].toLowerCase()}`,
+    'data-perfect': done && n.best >= 1 ? 'true' : null,
+    'data-continue': cont ? `${cont.step}/${cont.total}` : null,
+    'aria-label': aria,
+    title: done ? 'Go through this lesson again' : null,
   };
-  const node = n.state === 'locked'
-    ? h('span', { ...attrs, role: 'link', 'aria-disabled': 'true' }, circle, label)
-    : h('a', { ...attrs, href: n.href }, circle, label);
+  const node = n.state === 'locked' ? lockedNode(attrs, [circle, label], n) : h('a', { ...attrs, href: n.href }, circle, label);
   const row = h('li', { class: 'path-row' }, node);
   if (isNext) row.classList.add('is-next');
   return row;
 }
 
-function sideNode(n, isNext) {
-  const name = `Letters ${n.n || ''}`.trim();
+function sideNode(n, isNext, cont) {
+  const name = lettersName(n.num);
   const square = h('span', { class: 'side-square', 'data-card': '' });
   if (n.glyph) square.append(teNode(n.glyph, { class: 'side-glyph' }));
   if (n.state !== 'open') square.append(h('span', { class: 'side-badge' }, icon(n.state === 'done' ? 'tick' : 'lock')));
+  const stateText = cont ? `Step ${cont.step} of ${cont.total}` : n.state === 'done' ? 'Practise again' : STATE_WORD[n.state];
   const label = h('span', { class: 'node-label side-label' },
-    isNext ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: 'Start' }) : null,
+    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: cont ? 'Continue' : 'Start' }) : null,
     h('span', { class: 'node-title', text: name }),
-    h('span', { class: 'node-state', text: STATE_WORD[n.state] }));
+    h('span', { class: 'node-state', text: stateText }));
   const attrs = {
     class: 'side-node', 'data-id': n.id, 'data-kind': 'letters', 'data-state': n.state,
-    'aria-label': `${name}, ${STATE_WORD[n.state].toLowerCase()}`,
+    'data-continue': cont ? `${cont.step}/${cont.total}` : null,
+    'aria-label': cont ? `${name}, continue at step ${cont.step} of ${cont.total}`
+      : n.state === 'done' ? `${name}, done. Practise again: go through this lesson again` : `${name}, ${STATE_WORD[n.state].toLowerCase()}`,
   };
-  const node = n.state === 'locked'
-    ? h('span', { ...attrs, role: 'link', 'aria-disabled': 'true' }, square, label)
-    : h('a', { ...attrs, href: n.href }, square, label);
+  const node = n.state === 'locked' ? lockedNode(attrs, [square, label], n) : h('a', { ...attrs, href: n.href }, square, label);
   const row = h('li', { class: 'path-row path-side' }, h('span', { class: 'side-link', 'aria-hidden': 'true' }), node);
   if (isNext) row.classList.add('is-next');
   return row;
@@ -209,40 +299,161 @@ function unitHeader(u) {
     h('a', { class: 'btn btn-quiet unit-notes', href: '#/notes/' + encodeURIComponent(u.id) }, icon('book'), 'Notes'));
 }
 
-// Days in a row up to today (the lesson summary's count, from streak.days).
-function streakRun() {
-  const days = new Set(((store.get('streak') || {}).days) || []);
-  let run = 0;
-  for (const d = new Date(); days.has(localDate(d)); d.setDate(d.getDate() - 1)) run += 1;
-  return run;
+// S27 C: the streak in words. No day yet: an invitation; a run that ended yesterday: keep it today.
+function streakFacts() {
+  const st = store.get('streak') || {};
+  const today = localDate(new Date());
+  const run = currentStreak(st, today);
+  const days = Array.isArray(st.days) ? st.days : [];
+  const settings = store.get('settings') || {};
+  return {
+    run, today: days.includes(today), xp: xpTotal(st),
+    goal: goalToday(st, store.get('progress'), settings.goal || 1, today),
+  };
 }
-const streakText = run => `${run} day streak`;
-const nextName = next => (next.kind === 'letters' ? `Letters ${next.n || ''}`.trim() : next.title);
-// design 1 #9: nothing next: the last finished unit
-function doneText(units) {
-  const u = [...units].reverse().find(x => x.total && x.done >= x.total) || units[units.length - 1];
-  return `Unit ${(u && u.n) ?? ''} complete`.replace('  ', ' ');
+function streakWords(f) {
+  if (f.run > 0 && !f.today) return `${streakLine(f.run)} · practise today to keep it`;
+  return streakLine(f.run);
+}
+const nextName = next => (next.kind === 'letters' ? lettersName(next.num) : next.title);
+
+// S27 C: the daily goal in sessions (settings.goal: "Sessions a day"), a bar, and praise when met.
+function goalLine(f) {
+  const { done, goal } = f.goal;
+  const met = done >= goal;
+  const text = met ? 'Daily goal met' : `${done} of ${goal} ${goal === 1 ? 'session' : 'sessions'} today`;
+  const fill = h('span', { class: 'home-goal-fill' });
+  fill.style.setProperty('--goal', String(Math.min(1, done / goal)));
+  return h('div', { class: 'home-goal', 'data-met': met ? 'true' : 'false', 'data-done': String(done), 'data-goal': String(goal) },
+    met ? icon('tick', 'home-goal-tick') : null,
+    h('span', { class: 'home-goal-text', text }),
+    h('span', { class: 'home-goal-bar', 'aria-hidden': 'true' }, fill));
+}
+
+function streakLink(cls, f) {
+  const words = streakWords(f);
+  return h('a', { class: `${cls} home-stats-link`, href: '#/stats', 'aria-label': `${words}${f.xp ? `, ${f.xp} XP` : ''}. See your progress` },
+    icon('flame', 'home-flame'),
+    h('span', { class: 'home-streak-text', text: words }),
+    f.xp ? h('span', { class: 'home-xp', text: `${f.xp} XP` }) : null,
+    icon('chev', 'home-chev'));   // S11 F3
 }
 
 // design 1 #9: the panel is always there from 1100 px, so the path column never moves.
-function sidePanel(side, next, units, run) {
+function sidePanel(side, next, units, f, cont) {
   if (!side) return;
-  const streak = h('p', { class: 'home-streak' }, icon('flame', 'home-flame'), h('span', { text: streakText(run) }));
+  const streak = streakLink('home-streak', f);
   side.append(next
     ? h('section', { class: 'home-next' },
       h('h2', { class: 'home-next-title', text: 'Next up' }),
       h('p', { class: 'home-next-name', text: nextName(next) }),
-      h('a', { class: 'btn btn-main home-next-go', href: next.href }, 'Start'), streak)
+      h('a', { class: 'btn btn-main home-next-go', href: next.href }, cont ? 'Continue' : 'Start'), streak, goalLine(f))
     : h('section', { class: 'home-next home-done' },
-      h('h2', { class: 'home-next-name', text: doneText(units) }), streak));
+      // the unit-complete card sits in the main column (S27 B); this panel only carries the day
+      h('h2', { class: 'home-next-name', text: 'Today' }), streak, goalLine(f)));
   side.hidden = false;
 }
 
-// design 1 #8: under 1100 px, one line under the title: streak at left, next lesson at right.
-function homeStrip(next, units, run) {
-  return h('div', { class: 'home-strip' },
-    h('span', { class: 'home-strip-streak' }, icon('flame', 'home-flame'), h('span', { text: streakText(run) })),
-    h('span', { class: 'home-strip-next', text: next ? `Next: ${nextName(next)}` : doneText(units) }));
+// design 1 #8: under 1100 px, the day strip under the title: streak and XP at left, today's goal at right.
+function homeStrip(f) {
+  return h('div', { class: 'home-strip' }, streakLink('home-strip-streak', f), goalLine(f));
+}
+
+// ---- the "next up" card (S27 A) and the unit-complete card (S27 B) ------------------------------
+
+function reviewCardEl(due) {
+  return h('a', { class: 'home-play home-review home-review-due home-up', href: '#/review', 'data-review-due': String(due) },
+    h('span', { class: 'home-play-icon' }, icon('review')),
+    h('span', { class: 'home-play-text' },
+      h('span', { class: 'home-play-title', text: `Review: ${due} ${due === 1 ? 'card' : 'cards'} due` }),
+      h('span', { class: 'home-play-note', text: 'A few minutes now keeps them in memory' })),
+    h('span', { class: 'home-review-badge', 'aria-hidden': 'true', text: String(due) }));
+}
+
+function talkCardEl(d) {
+  return h('a', { class: 'home-play home-talk home-up', href: '#/talk/' + encodeURIComponent(d.id), 'data-talk': d.id },
+    h('span', { class: 'home-play-icon' }, icon('talk')),
+    h('span', { class: 'home-play-text' },
+      h('span', { class: 'home-play-title', text: `New conversation: ${d.title}` }),
+      h('span', { class: 'home-play-note', text: 'Listen to a short exchange, then take a part' })));
+}
+
+function writeCardEl(n) {
+  // due: review date passed; new: not yet written from memory (never shown as a backlog of "due" work)
+  const ready = n.wordsReady ? ' · new words ready' : '';
+  const title = n.due ? `Writing: ${n.due} due${n.fresh ? ` · ${n.fresh} new` : ''}${ready}`
+    : n.fresh ? `Writing: ${n.fresh} new ${n.allLetters ? (n.fresh === 1 ? 'letter' : 'letters') : (n.fresh === 1 ? 'item' : 'items')}${ready}`
+      : 'Writing: new words ready';
+  const runLen = n.run;
+  return h('a', { class: 'home-play home-write-due home-up', href: '#/write/practice', 'data-write-due': String(n.due), 'data-write-new': String(n.fresh), 'data-write-words': String(n.words) },
+    h('span', { class: 'home-play-icon' }, icon('pen')),
+    h('span', { class: 'home-play-text' },
+      h('span', { class: 'home-play-title', text: title }),
+      h('span', { class: 'home-play-note', text: `A short run of ${runLen} ${runLen === 1 ? 'item' : 'items'}, most needed first` })));
+}
+
+function glyphsOf(ll, letters) {
+  const byId = new Map(((letters && letters.letters) || []).map(l => [l.id, l]));
+  return (ll.letters || []).map(id => byId.get(id)).filter(Boolean).map(l => l.glyph || l.say).filter(Boolean).join(' ');
+}
+
+function completeCard(u, st, model, letters) {
+  const rows = [];
+  const row = (key, ic, text, href, te) => {
+    const kids = [h('span', { class: 'uc-icon' }, icon(ic)), h('span', { class: 'uc-text', text }), te ? teNode(te, { class: 'uc-te' }) : null];
+    return h('li', { class: 'uc-row', 'data-row': key },
+      href ? h('a', { class: 'uc-link', href }, ...kids, icon('chev', 'uc-chev')) : h('span', { class: 'uc-plain' }, ...kids));
+  };
+  const r = st.review;
+  if (r.due) rows.push(row('review', 'review', `Review: ${r.due} ${r.due === 1 ? 'card' : 'cards'} due`, '#/review'));
+  else if (r.any && r.next) rows.push(row('review', 'review', `Next review ${dueText(r.next)}`, null));
+  const notDone = st.talk.open - Math.min(st.talk.open, st.talk.done);
+  if (st.talk.ready > 0 || notDone > 0) {
+    const n = Math.max(st.talk.ready, notDone);
+    rows.push(row('talk', 'talk', `Conversations: ${n} not done yet`, '#/talk'));
+  }
+  const nextL = model.letterLessons.find(x => x.state !== 'done');
+  if (nextL) {
+    const g = glyphsOf(nextL, letters);
+    rows.push(row('letters', 'letters', `Next: ${lettersName(nextL.num)}${g ? ' · ' : ''}`, nextL.href, g || null));
+  }
+  return h('section', { class: 'card unit-end home-complete home-up', 'data-unit': u.id, 'aria-labelledby': 'home-complete-h' },
+    h('h2', { class: 'unit-end-title', id: 'home-complete-h', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') }),
+    rows.length ? h('ul', { class: 'uc-rows' }, ...rows.slice(0, 3)) : null,
+    h('p', { class: 'unit-end-note', text: 'More units are being written.' }));
+}
+
+// S27 B: letter lessons past the built units, so the letter course never hides behind the Letters screen.
+function moreLetters(model, builtIds, letters) {
+  const beyond = model.letterLessons.filter(x => !builtIds.has(x.unit) && x.state !== 'done').slice(0, 3);
+  if (!beyond.length) return null;
+  const items = beyond.map(x => {
+    const g = glyphsOf(x, letters);
+    const square = h('span', { class: 'side-square more-square', 'data-card': '' });
+    if (x.glyph) square.append(teNode(x.glyph, { class: 'side-glyph' }));
+    const text = h('span', { class: 'node-label more-label' },
+      h('span', { class: 'node-title', text: lettersName(x.num) }),
+      g ? teNode(g, { class: 'more-glyphs' }) : null,
+      h('span', { class: 'node-state', text: x.state === 'open' ? 'Open' : x.reason }));
+    const attrs = { class: 'more-node', 'data-more': x.id, 'data-state': x.state };
+    const node = x.state === 'open'
+      ? h('a', { ...attrs, href: x.href, 'aria-label': `${lettersName(x.num)}, open` }, square, text)
+      : h('div', { ...attrs }, square, text);
+    return h('li', { class: 'more-row' }, node);
+  });
+  return h('section', { class: 'path-more', 'aria-labelledby': 'path-more-h' },
+    h('h2', { class: 'path-more-title', id: 'path-more-h', text: 'More letters' }),
+    h('ol', { class: 'more-list' }, ...items));
+}
+
+// S27 D: a deep link to a locked lesson came back here: say why at that node.
+function triedLocked() {
+  let t = null;
+  try {
+    t = JSON.parse(sessionStorage.getItem('telugu.tried-lesson') || 'null');
+    sessionStorage.removeItem('telugu.tried-lesson');
+  } catch { t = null; }
+  return t && typeof t.id === 'string' && Date.now() - (Number(t.at) || 0) < 15000 ? t.id : null;
 }
 
 export async function render(el) {
@@ -253,6 +464,7 @@ export async function render(el) {
   ]);
   const settings = store.get('settings') || {};
   const model = pathModel(index, letters, store.get('progress'), settings);
+  const tried = triedLocked();
 
   const header = h('header', { class: 'home-head' },
     h('h1', { class: 'screen-title', text: 'Learn' }), muggu('home-muggu'));
@@ -264,6 +476,31 @@ export async function render(el) {
     return;
   }
 
+  const units = await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)));
+  let st = null;
+  try { st = await practiceState({ index, letters, units, writing: false }); } catch { st = null; }
+
+  // S27 D: the half-done lesson (session store `resume`): "Continue · step 6 of 14"
+  const resume = store.get('resume');
+  let cont = null;
+  if (resume && !resume.kind && typeof resume.lessonId === 'string') {
+    const isLetters = /\.a\d+$/.test(resume.lessonId);
+    let steps = null;
+    if (isLetters) {
+      const ls = (letters && (Array.isArray(letters.lessons) ? letters.lessons : Object.entries(letters.lessons || {}).map(([id, v]) => ({ id, ...v })))) || [];
+      const l = ls.find(x => x.id === resume.lessonId);
+      steps = l && l.steps;
+    } else {
+      for (const u of units) {
+        const l = u && (u.lessons || []).find(x => x.id === resume.lessonId);
+        if (l) { steps = l.steps; break; }
+      }
+    }
+    const s = lessonSteps(resume, steps);
+    if (s) cont = { id: resume.lessonId, ...s };
+  }
+
+  const builtIds = new Set(model.units.map(u => u.id));
   const path = h('div', { class: 'home-path', 'data-reads': String(!!settings.reads) });
   for (const u of model.units) {
     const list = h('ol', { class: 'path-list', 'aria-label': `Unit ${u.n ?? ''} lessons`.replace('  ', ' ') });
@@ -272,69 +509,58 @@ export async function render(el) {
     const first = mains[0], last = mains[mains.length - 1];
     u.nodes.forEach((n, k) => {
       const isNext = model.next === n;
-      const row = n.kind === 'lesson' ? lessonNode(n, isNext) : sideNode(n, isNext);
+      const c = cont && cont.id === n.id && n.state === 'open' ? cont : null;
+      const row = n.kind === 'lesson' ? lessonNode(n, isNext, c) : sideNode(n, isNext, c);
       row.dataset.seg = first === undefined || first === last || k < first || k > last ? 'none'
         : k === first ? 'first' : k === last ? 'last' : 'mid';
       list.append(row);
     });
     const section = h('section', { class: 'path-unit', 'data-unit': u.id }, unitHeader(u), list);
-    // design 2 #16: a finished unit ends in a closing card, not empty space
-    if (u.total && u.done >= u.total) {
-      const firstLesson = u.nodes.find(n => n.kind === 'lesson');
-      const later = model.units.indexOf(u) < model.units.length - 1;
+    // design 2 #16: a finished unit (not the last one built: that one gets the top card) ends in a closing card
+    const isLast = model.units.indexOf(u) === model.units.length - 1;
+    if (u.total && u.done >= u.total && !isLast) {
       section.append(h('div', { class: 'card unit-end', 'data-unit': u.id },
-        h('h2', { class: 'unit-end-title', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') }),
-        later ? null : h('p', { class: 'unit-end-note', text: 'More units are coming.' }),
-        h('a', { class: 'btn btn-secondary unit-end-again', href: firstLesson.href }, 'Practise again')));
+        h('h2', { class: 'unit-end-title', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') })));
     }
     path.append(section);
   }
-  // S17: the writing trainer, under the path
-  path.append(h('a', { class: 'home-play home-write', href: '#/write', 'data-write': '' },
-    h('span', { class: 'home-play-icon' }, icon('pen')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: 'Writing' }),
-      h('span', { class: 'home-play-note', text: 'Write the letters you have met, by finger or pen' }))));
-  // Game: a "Play" card at the end of the path (#/game).
-  path.append(h('a', { class: 'home-play', href: '#/game', 'data-game': '' },
-    h('span', { class: 'home-play-icon' }, icon('play')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: 'Play' }),
-      h('span', { class: 'home-play-note', text: 'Sky Shield: shoot down falling letters and words' }))));
-  const run = streakRun();
-  // S18: "Writing: N due · M new" above the path, only when something is due or new items wait to be written
-  const writeDue = h('div', { class: 'home-write-slot' });
-  el.append(header, homeStrip(model.next, model.units, run), writeDue, path);
-  sidePanel(document.getElementById('side'), model.next, model.units, run);
-  writeDueCard(writeDue);
-}
+  if (!settings.reads) { const more = moreLetters(model, builtIds, letters); if (more) path.append(more); }
 
-async function writeDueCard(slot) {
-  let n = { due: 0, fresh: 0, words: 0, wordsReady: false, run: 0 }, allLetters = true;
-  // nothing written yet: nothing can be due, so the writing content is not fetched at all
-  let w = null;
-  try { w = store.get('writing'); } catch { w = null; }
-  if (!w || !w.items || !Object.keys(w.items).length) return;
-  try {
-    const { loadPool, writeCounts } = await import('../write/pool.js');
-    const { getItem, allItems } = await import('../write/progress.js');
-    const P = await loadPool();
-    n = writeCounts(P.ids);
-    const items = allItems();
-    // S22: never-written words past the first two are "new words ready", not counted (or named) one by one
-    allLetters = P.ids.filter(id => getItem(id).stage < 4 && !(n.wordsReady && id.startsWith('W:') && !items[id])).every(id => P.letters.includes(id));
-  } catch { n = { due: 0, fresh: 0, words: 0, wordsReady: false, run: 0 }; }
-  if (!(n.due + n.fresh) && !n.wordsReady) return;
-  if (!slot.isConnected) return;
-  // due: review date passed; new: not yet written from memory (never shown as a backlog of "due" work)
-  const ready = n.wordsReady ? ' · new words ready' : '';
-  const title = n.due ? `Writing: ${n.due} due${n.fresh ? ` · ${n.fresh} new` : ''}${ready}`
-    : n.fresh ? `Writing: ${n.fresh} new ${allLetters ? (n.fresh === 1 ? 'letter' : 'letters') : (n.fresh === 1 ? 'item' : 'items')}${ready}`
-      : 'Writing: new words ready';
-  const runLen = n.run;
-  slot.append(h('a', { class: 'home-play home-write-due', href: '#/write/practice', 'data-write-due': String(n.due), 'data-write-new': String(n.fresh), 'data-write-words': String(n.words) },
-    h('span', { class: 'home-play-icon' }, icon('pen')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: title }),
-      h('span', { class: 'home-play-note', text: `A short run of ${runLen} ${runLen === 1 ? 'item' : 'items'}, most needed first` }))));
+  const f = streakFacts();
+  const nextCont = cont && model.next && model.next.id === cont.id ? cont : null;
+
+  // one card at most: the unit-complete card, else the first "next up" rule that holds
+  const slot = h('div', { class: 'home-review-slot home-up-slot' });
+  const lastUnit = model.units[model.units.length - 1];
+  const allDone = lastUnit && lastUnit.total && lastUnit.done >= lastUnit.total;
+  if (allDone && st) {
+    slot.append(completeCard(lastUnit, st, model, letters));
+  } else if (st) {
+    let kind = nextUpKind({ reviewDue: st.review.due, talkReady: st.talk.ready });
+    let w = null;
+    if (!kind) {
+      const prog = store.get('progress') || {};
+      const met = prog.letters && Object.keys(prog.letters).length;
+      w = await writingState({ fetchWhenEmpty: !!met });
+      if (writeReady(w)) kind = 'write';
+    }
+    if (kind === 'review') slot.append(reviewCardEl(st.review.due));
+    else if (kind === 'talk') slot.append(talkCardEl(st.talk.fresh));
+    else if (kind === 'write') slot.append(writeCardEl(w));
+  }
+  const all = h('a', { class: 'home-all-practice', href: '#/practice' }, h('span', { text: 'All practice' }), icon('chev', 'home-chev'));
+  live = h('p', { class: 'visually-hidden home-live', role: 'status', 'aria-live': 'polite' });
+
+  el.append(header, homeStrip(f), slot, all, path, live);
+  homeExtras(el, index); // F5/F7 (S12): right under the strip, and on each unit header
+  sidePanel(document.getElementById('side'), model.next, model.units, f, nextCont);
+
+  if (tried) {
+    const node = el.querySelector(`[data-kind][data-id="${CSS.escape(tried)}"][data-state="locked"]`);
+    if (node) {
+      const n = model.units.flatMap(u => u.nodes).find(x => x.id === tried);
+      showReason(node, n && n.reason);
+      try { node.focus({ preventScroll: true }); node.scrollIntoView({ block: 'center' }); } catch { /* ignore */ }
+    }
+  }
 }

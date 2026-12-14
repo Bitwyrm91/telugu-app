@@ -233,7 +233,7 @@ function teBankEx(ctx, it, type, isNew) {
   return ex;
 }
 
-function namesMap(unit) {
+export function namesMap(unit) {   // exported for S11 review runs (typing names of the owning units)
   const out = {};
   const toks = (unit.items || []).flatMap(it => [...(it.tokens || []), ...(it.units || [])]);
   for (const [te, en] of Object.entries(unit.names || {})) {
@@ -250,6 +250,9 @@ function numbered(list, prefix) {
 const oddSeed = seed => ((Math.trunc(Number(seed) || 0) % 2) + 2) % 2 === 1;
 
 // ---- forLesson ----------------------------------------------------------------------
+
+// S26: the version of forLesson's step order; a saved run made with another one is not resumed.
+export const LESSON_GEN = 2;
 
 export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const rng = mulberry32(opts.seed ?? 0);
@@ -289,27 +292,55 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const out = [];
   const last = new Map();
   const index = new Map(news.map((it, i) => [it.id, i]));
+  // S26 rule 8 (S15): one run never has two steps of the same kind for the same item.
+  const used = new Set();
+  const keyOf = ex => `${(ex.itemIds || [])[0]}|${ex.type}`;
+  const push = ex => {
+    if (ex.type !== 'intro' && ex.type !== 'match') used.add(keyOf(ex));
+    out.push(ex);
+    return ex;
+  };
+  // S26 rule 12: a choice right after its intro uses only items already shown; with none to
+  // offer it waits for the next pair (a one-choice question would be no question).
+  const canChoose = (it, type) => {
+    const telugu = type === 'choice_en_te';
+    const isSent = it.kind === 'sentence';
+    const teBad = new Set([it.te, ...(it.te_alt || [])].map(s => nfc(s).trim()));
+    return ctx.cands().some(c => c.id !== it.id && (isSent ? c.kind === 'sentence' : c.kind !== 'sentence')
+      && !tooClose(it, c) && (!telugu || !teBad.has(nfc(c.te).trim())));
+  };
 
-  // 1. Blocks.
+  // 1. Blocks. S26 rule 12 (S9): new items two at a time, each pair followed by its first-round
+  // choices (only items already shown); after the block's last pair, the board and the extra
+  // choices of skipped items as before. opts.replay: a finished lesson's replay has no intro cards.
   for (const block of blocksOf(news)) {
-    for (const it of block) {
-      out.push({ type: 'intro', itemIds: [it.id], isNew: true, item: it });
-      introduced.set(it.id, it);
-    }
     const walk = boardFor(block, priorItems);
+    const groups = [];
+    for (let i = 0; i < block.length; i += 2) groups.push(block.slice(i, i + 2));
+    let waiting = [];
+    groups.forEach((g, gi) => {
+      for (const it of g) {
+        if (!opts.replay) push({ type: 'intro', itemIds: [it.id], isNew: true, item: it });
+        introduced.set(it.id, it);
+      }
+      const lastGroup = gi === groups.length - 1;
+      const now = [...waiting, ...g];
+      waiting = [];
+      for (const it of now) {
+        const t = index.get(it.id) % 3;
+        if (!lastGroup && !canChoose(it, CHOICE_ROT[t])) { waiting.push(it); continue; }
+        push(choiceEx(ctx, it, CHOICE_ROT[t], false, true));
+        last.set(it.id, t);
+      }
+    });
     if (walk.board) {
-      out.push({ type: 'match', itemIds: walk.items.map(o => o.item.id), isNew: true,
-                 pairs: walk.items.map(o => ({ t: T(o.item), en: o.item.en, fill: o.fill })) });
-    }
-    for (const it of block) {
-      const t = index.get(it.id) % 3;
-      out.push(choiceEx(ctx, it, CHOICE_ROT[t], false, true));
-      last.set(it.id, t);
+      push({ type: 'match', itemIds: walk.items.map(o => o.item.id), isNew: true,
+             pairs: walk.items.map(o => ({ t: T(o.item), en: o.item.en, fill: o.fill })) });
     }
     for (const it of block) {
       if (!walk.skipped.includes(it.id)) continue;
       const t = (last.get(it.id) + 1) % 3;
-      out.push(choiceEx(ctx, it, CHOICE_ROT[t], false, true));
+      push(choiceEx(ctx, it, CHOICE_ROT[t], false, true));
       last.set(it.id, t);
     }
   }
@@ -317,24 +348,54 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   // 2. Practice sentences.
   practice.forEach((s, k) => {
     const type = BANK_ROT[k % 3];
-    out.push(type === 'bank_te_en' ? enBankEx(ctx, s, true) : teBankEx(ctx, s, type, true));
+    push(type === 'bank_te_en' ? enBankEx(ctx, s, true) : teBankEx(ctx, s, type, true));
   });
 
   // 3. With p <= 1, one more choice per new item (listen_choice with Telugu choices).
   if (practice.length <= 1) {
     for (const it of news) {
       const t = (last.get(it.id) + 1) % 3;
-      out.push(choiceEx(ctx, it, CHOICE_ROT[t], true, true));
+      push(choiceEx(ctx, it, CHOICE_ROT[t], true, true));
       last.set(it.id, t);
     }
   }
 
-  // 4. The weakest prior items.
-  priorItems.slice(0, 2).forEach((it, k) => {
+  // 4. The weakest prior items. S26 rule 8: a prior whose step kind this run already has (a replay,
+  // where this lesson's own items are prior) gives way to the next prior, else to another kind.
+  const priorEx = (it, k, type) => {
     const sent = it.kind === 'sentence';
-    if (k === 0) out.push(sent ? enBankEx(ctx, it, false) : choiceEx(ctx, it, 'choice_en_te', true, false));
-    else out.push(sent ? teBankEx(ctx, it, 'listen_bank', false) : choiceEx(ctx, it, 'listen_choice', true, false));
-  });
+    if (sent) return type === 'bank_te_en' ? enBankEx(ctx, it, false) : teBankEx(ctx, it, type, false);
+    return choiceEx(ctx, it, type, true, false);
+  };
+  const slotType = (it, k) => (it.kind === 'sentence' ? (k === 0 ? 'bank_te_en' : 'listen_bank')
+    : (k === 0 ? 'choice_en_te' : 'listen_choice'));
+  const taken = new Set();
+  for (let k = 0; k < Math.min(2, priorItems.length); k++) {
+    let ex = null;
+    for (const it of priorItems) {
+      if (taken.has(it.id) || used.has(`${it.id}|${slotType(it, k)}`)) continue;
+      const e = priorEx(it, k, slotType(it, k));
+      if (used.has(keyOf(e))) continue;
+      ex = e; taken.add(it.id); break;
+    }
+    if (!ex) {
+      for (const it of priorItems) {
+        if (taken.has(it.id)) continue;
+        const kinds = it.kind === 'sentence' ? BANK_ROT : CHOICE_ROT;
+        const type = kinds.find(t => !used.has(`${it.id}|${t}`));
+        if (!type) continue;
+        const e = priorEx(it, k, type);
+        if (used.has(keyOf(e))) continue;
+        ex = e; taken.add(it.id); break;
+      }
+    }
+    if (!ex) {   // nothing left without a repeat: the slot as before
+      const it = priorItems.find(p => !taken.has(p.id)) || priorItems[k];
+      taken.add(it.id);
+      ex = priorEx(it, k, slotType(it, k));
+    }
+    push(ex);
+  }
 
   // 5. Typing.
   if (news.length) {
@@ -343,7 +404,9 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
       ? words[Math.floor(rng() * words.length)]
       : news.reduce((b, it) => (unitCount(it) < unitCount(b) ? it : b));
     const mode = opts.typing === 'keyboard' ? 'keyboard' : 'tiles';
-    out.push(typeEx(ctx, target, oddSeed(opts.seed) ? 'listen_type' : 'typein', mode, true));
+    let type = oddSeed(opts.seed) ? 'listen_type' : 'typein';
+    if (used.has(`${target.id}|${type}`)) type = type === 'typein' ? 'listen_type' : 'typein';
+    push(typeEx(ctx, target, type, mode, true));
   }
 
   // 6. Speaking.

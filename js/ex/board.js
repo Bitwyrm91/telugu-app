@@ -130,16 +130,17 @@ export function tileBoard(tiles, opts) {
     line,
     bank,
     values: () => placed.map(p => tiles[p.i].value),
-    lock(state) {
+    // S26 rule 2: marks[i] false leaves placed tile i unmarked (a wrong bank marks only its off tiles)
+    lock(state, marks = null) {
       locked = true;
       for (const b of bankBtns) b.disabled = true;
       // design 4 #6: once graded, the used tiles' ghosts leave the pool (an empty pool goes too)
       for (const b of bankBtns) if (b.classList.contains('is-ghost')) b.style.display = 'none';
       if (bankBtns.every(b => b.style.display === 'none')) bank.style.display = 'none';
-      for (const p of placed) {
+      placed.forEach((p, i) => {
         p.node.disabled = true;
-        if (state) p.node.classList.add(`is-${state}`);
-      }
+        if (state && (!marks || marks[i])) p.node.classList.add(`is-${state}`);
+      });
       line.dataset.state = state || '';
     },
     destroy() { document.removeEventListener('keydown', onKey); },

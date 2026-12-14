@@ -4,6 +4,7 @@
 import {
   h, ensureStyles, makeCtx, teWords, revealRom, tePrompt, enPrompt, listenPrompt, title,
   actionBar, showVerdict, correctAnswer, numberKeys, radioKeys, icon, autoplay, shortcutOk,
+  hasAudio, audioMsg, playWithMsg, soundOn,
 } from './common.js';
 
 const TITLES = {
@@ -20,7 +21,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
 
   let prompt = null;
   if (ex.type === 'choice_te_en') prompt = tePrompt(ex.prompt, cx);
-  else if (ex.type === 'choice_en_te') prompt = enPrompt(ex.prompt);
+  else if (ex.type === 'choice_en_te') prompt = enPrompt(ex.prompt, { cx,   // S26 rules 1, 6
+    answer: ((ex.choices || [])[ex.answer] || {}).te });
 
   let chosen = -1;
   let done = false;
@@ -37,10 +39,21 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       h('span', { class: 'choice-key', 'aria-hidden': 'true', text: String(i + 1) }),
       body,
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }));
-    t.addEventListener('click', () => select(i));
+    t.addEventListener('click', () => { const was = chosen; select(i); if (!done && was !== i) sayChoice(i); });
     return t;
   });
   const list = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Choices' }, tiles);
+  // S26 rule 4 (S5): a Telugu choice that is a whole item with a clip says itself when tapped
+  // (not on a listening step, where hearing the choices would answer it).
+  const tapMsg = audioMsg();
+  function sayChoice(i) {
+    if (ex.type === 'listen_choice' || !soundOn(cx)) return;
+    const c = ex.choices[i];
+    if (!c || typeof c !== 'object' || !c.itemId) return;
+    const it = cx.item(c.itemId);
+    if (!it || !hasAudio(it) || String(it.te).normalize('NFC').trim() !== String(c.te).normalize('NFC').trim()) return;
+    playWithMsg(it, cx, tapMsg);
+  }
 
   function select(i) {
     if (done || i < 0 || i >= tiles.length) return;
@@ -71,7 +84,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(TITLES[ex.type] || 'Choose'), prompt, list, bar);
+  root.append(title(TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
   el.replaceChildren(root);
   if (ex.type === 'listen_choice') autoplay(cx.item(ex.audio), cx);
 

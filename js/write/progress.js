@@ -6,8 +6,8 @@
 //   getItem(id) -> record           {stage, box, due, last, passes, fails, skips, best} (a fresh one if none)
 //   record(id, stage, outcome, {q, firstTry, now, top})   outcome 'pass' | 'fail' | 'skip' | 'shown'; top: the item's
 //                                   last stage (4; 5 for a word with audio). Stages 4 and 5 are both on the SRS.
-//   isDue(rec, now), pickSession(ids, n, now, {isNew, newMax}) -> [id]   due recall first, then learning by lowest
-//                                   stage, weakest; S22: at most newMax ids with isNew(id) (never-written words)
+//   isDue(rec, now), pickSession(ids, n, now, {isNew, newMax, joinedMax}) -> [id]   S25 G3: due first, then started
+//                                   below Recall, then never-written in teaching order (caps on joined letters, words)
 //   syllableKey(consonantId, signId) -> 'S:<c>+<s>'
 // Writing never feeds recognition cards or lesson scores: nothing here touches `cards` or `progress`.
 
@@ -68,24 +68,36 @@ export function isDue(r, now = Date.now()) {
   return !Number.isFinite(t) || t <= now;
 }
 
-/** Up to n ids: due recall items first (oldest due), then learning items by lowest stage, then the weakest. */
-export function pickSession(ids, n = 8, now = Date.now(), { isNew = null, newMax = Infinity } = {}) {
+/** The kind of an id, in teaching order: 0 letter, 1 syllable, 2 joined letter, 3 word. */
+export const kindOf = id => (String(id).startsWith('W:') ? 3 : String(id).startsWith('S:') ? 1 : String(id).startsWith('cl-') ? 2 : 0);
+export const NEW_JOINED = 2;
+
+/**
+ * S25 G3: up to n ids. Due items first (oldest due first); then items already started and below Recall
+ * (lowest stage first, then the weakest); then never-written items in teaching order: letters, syllables,
+ * joined letters, words (each kind in the given order), at most `joinedMax` never-written joined letters and
+ * `newMax` never-written words (S22: isNew marks the words); last the started items not due (weakest first).
+ */
+export function pickSession(ids, n = 8, now = Date.now(), { isNew = null, newMax = Infinity, joinedMax = NEW_JOINED } = {}) {
   const all = load().items;
-  let nNew = 0;
-  // S22: never-written words join a run at most newMax at a time (in the given order: lesson order)
-  const items = ids.filter(id => {
-    if (!isNew || all[id] || !isNew(id)) return true;
-    nNew += 1;
-    return nNew <= newMax;
-  }).map(id => ({ id, r: getItem(id) }));
-  const due = items.filter(x => x.r.stage >= 4 && isDue(x.r, now))
+  const items = ids.map((id, i) => ({ id, i, r: getItem(id), started: !!all[id] }));
+  const weak = x => (x.r.fails - x.r.passes);
+  const due = items.filter(x => x.started && x.r.stage >= 4 && isDue(x.r, now))
     .sort((a, b) => (Date.parse(a.r.due) || 0) - (Date.parse(b.r.due) || 0));
-  const learning = items.filter(x => x.r.stage < 4)
-    .sort((a, b) => a.r.stage - b.r.stage || (b.r.fails - b.r.passes) - (a.r.fails - a.r.passes));
-  const rest = items.filter(x => x.r.stage >= 4 && !isDue(x.r, now))
-    .sort((a, b) => (b.r.fails - b.r.passes) - (a.r.fails - a.r.passes));
-  const out = [...due, ...learning, ...rest].map(x => x.id);
-  return out.slice(0, n);
+  const learning = items.filter(x => x.started && x.r.stage < 4)
+    .sort((a, b) => a.r.stage - b.r.stage || weak(b) - weak(a));
+  let nWords = 0, nJoined = 0;
+  const fresh = items.filter(x => !x.started)
+    .sort((a, b) => kindOf(a.id) - kindOf(b.id) || a.i - b.i)
+    .filter(x => {
+      const k = kindOf(x.id);
+      if (k === 3 || (isNew && isNew(x.id))) { nWords += 1; return nWords <= newMax; }
+      if (k === 2) { nJoined += 1; return nJoined <= joinedMax; }
+      return true;
+    });
+  const rest = items.filter(x => x.started && x.r.stage >= 4 && !isDue(x.r, now))
+    .sort((a, b) => weak(b) - weak(a));
+  return [...due, ...learning, ...fresh, ...rest].map(x => x.id).slice(0, n);
 }
 
 export const syllableKey = (c, s) => `S:${c}+${s}`;

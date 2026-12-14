@@ -4,10 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>
+// F5/F7 (SPECS S12): runs before any paint. The chosen theme (no flash), and ?nosw=1, which
+// removes the offline copy (workers and telugu- caches) and reloads without it, even when the
+// saved JS is broken.
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('telugu.settings') || 'null');
+    var t = s && s.theme;
+    if (t === 'light' || t === 'dark') {
+      document.documentElement.setAttribute('data-theme', t);
+      document.querySelector('meta[name="color-scheme"]').setAttribute('content', t);
+    }
+  } catch (e) { /* no storage: the system theme */ }
+  try {
+    var q = new URLSearchParams(location.search);
+    if (!q.has('nosw')) return;
+    q.delete('nosw');
+    var rest = q.toString();
+    var go = function () { location.replace(location.pathname + (rest ? '?' + rest : '') + location.hash); };
+    var jobs = [];
+    if (navigator.serviceWorker) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+      }));
+    }
+    if (window.caches) {
+      jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.filter(function (k) { return k.indexOf('telugu-') === 0; })
+          .map(function (k) { return caches.delete(k); }));
+      }));
+    }
+    Promise.all(jobs).then(go, go);
+  } catch (e) { /* nothing to remove */ }
+})();
+</script>
 <title>Telugu</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/NotoSansTelugu.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NotoSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/offline.css">
 </head>
 <body>
 <svg class="icon-defs" aria-hidden="true" focusable="false">

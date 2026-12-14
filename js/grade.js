@@ -328,6 +328,133 @@ function lowerKeys(map) {
   return out;
 }
 
+// ---- S26 rule 3: what a near miss got wrong, in words ---------------------------
+
+const ASCII = { ā: 'aa', ī: 'ii', ū: 'uu', ē: 'ee', ō: 'oo', ṭ: 'T', ḍ: 'D', ṇ: 'N', ḷ: 'L', ṣ: 'S', ṛ: 'R',
+  ṁ: 'M', ṃ: 'M', ḥ: 'H', ś: 'sh', ñ: 'n', ṅ: 'n', ṟ: 'r' };
+
+/** How a romanization is typed with the S6 scheme: kādu -> kaadu, ṭ -> T (punctuation dropped). */
+export function typeKeys(rom) {
+  return Array.from(String(rom ?? '').normalize('NFC').replace(/[.,?!"]/g, '').trim())
+    .map(c => ASCII[c] ?? c).join('');
+}
+
+const LONG_OF = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' };
+const SHORT_OF = { ā: 'a', ī: 'i', ū: 'u', ē: 'e', ō: 'o' };
+const RETRO = { ṭ: 't', ḍ: 'd', ṇ: 'n', ḷ: 'l' };
+const ASPIRABLE = new Set(['k', 'g', 'c', 'j', 'ṭ', 'ḍ', 't', 'd', 'p', 'b']);
+
+/**
+ * The differences of a near miss, from the same reading and alignment the grader uses.
+ * expRom: the expected romanization; text: what was typed (Latin letters).
+ * -> [{kind: 'long'|'short'|'retroflex'|'sh'|'aspirate'|'noaspirate'|'visarga', exp, key}] (one per kind + letter)
+ */
+export function nearMiss(expRom, text) {
+  if (!expRom || !text || TELUGU.test(text)) return [];
+  const E = Array.from(nospace(canonical(clean(expRom))));
+  const words = clean(text).split(' ').filter(Boolean).map(w => ({ text: w, rom: false }));
+  const G = Array.from(nospace(canonical(read(words, false))));
+  const { ops } = align(E, G);
+  const out = [], seen = new Set();
+  const add = (kind, exp, key) => { const k = kind + exp; if (!seen.has(k)) { seen.add(k); out.push({ kind, exp, key }); } };
+  for (const o of ops) {
+    const e = E[o.i], g = G[o.j];
+    if (o.op === 'wrong') {
+      if ((e === 'ī' && g === 'ē') || (e === 'ū' && g === 'ō')) add('habit', e, ASCII[e]);
+      else if (SHORT_OF[e] && (g === SHORT_OF[e] || SHORT_OF[g])) add('long', e, ASCII[e]);
+      else if (SHORT_OF[g] && LONG_OF[e] === g) add('short', e, e);
+      else if (RETRO[e] && g === RETRO[e]) add('retroflex', e, ASCII[e]);
+      else if (e === 'ś' && g === 's') add('sh', e, 'sh');
+    } else if (o.op === 'missing') {
+      if (e === 'h' && ASPIRABLE.has(E[o.i - 1])) add('aspirate', E[o.i - 1] + 'h', typeKeys(E[o.i - 1] + 'h'));
+      else if (e === 'ḥ') add('visarga', e, 'H');
+    } else if (o.op === 'extra') {
+      if (g === 'h' && ASPIRABLE.has(G[o.j - 1])) add('noaspirate', G[o.j - 1], typeKeys(G[o.j - 1]));
+    }
+  }
+  return out;
+}
+
+const list = xs => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/**
+ * One or two sentences that teach a near miss (S26 rule 3).
+ * strict false: "The ā is long: type aa (kaadu)."  strict true: "Strict is on. The long ā is typed aa: kaadu."
+ * Returns '' when nothing is known (the caller keeps its plain line).
+ */
+export function nearMissText(expRom, text, strict = false) {
+  const notes = nearMiss(expRom, text);
+  const word = typeKeys(expRom);
+  if (!notes.length) return strict ? `Strict is on. Type it exactly: ${word}.` : '';
+  const groups = new Map();
+  for (const n of notes) { if (!groups.has(n.kind)) groups.set(n.kind, []); groups.get(n.kind).push(n); }
+  const lines = [];
+  for (const [kind, ns] of groups) {
+    const exps = list(ns.map(n => n.exp)), keys = list(ns.map(n => n.key)), many = ns.length > 1;
+    const plain = {
+      long: `The ${exps} ${many ? 'are' : 'is'} long: type ${keys}`,
+      short: `The ${exps} ${many ? 'are' : 'is'} short: type ${keys}`,
+      retroflex: `The ${exps} ${many ? 'are' : 'is'} said with the tongue curled back: type ${keys}`,
+      sh: `The ${exps} is sh, not s: type ${keys}`,
+      aspirate: `The ${exps} ${many ? 'have' : 'has'} a breath of h: type ${keys}`,
+      noaspirate: `There is no h after ${exps}: type ${keys}`,
+      visarga: `The ${exps} is a short breath: type ${keys}`,
+      habit: `The ${exps} ${many ? 'are' : 'is'} typed ${keys}, not ${list(ns.map(n => (n.exp === 'ī' ? 'ee' : 'oo')))}`,
+    }[kind];
+    const st = {
+      long: `The long ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+      short: `The short ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+      retroflex: `The curled ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+      sh: `The ${exps} is typed ${keys}`,
+      aspirate: `The breathy ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+      noaspirate: `There is no h after ${exps}: it is typed ${keys}`,
+      visarga: `The ${exps} is typed ${keys}`,
+      habit: `The ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+    }[kind];
+    lines.push(strict ? st : plain);
+  }
+  if (strict) return `Strict is on. ${lines.join('. ')}: ${word}.`;
+  return `${lines.join('. ')} (${word}).`;
+}
+
+// ---- S26 rule 2: a word bank's wrong answer, tile by tile -------------------------
+
+/**
+ * placed: the placed tile values; accept: accepted orders (token lists or strings); english: compare
+ * English words. -> {why: 'order'|'extra'|'missing'|null, marks: [bool] (true = this tile is off), extra: [values]}
+ */
+export function bankWhy(placed, accept, english = false) {
+  const norm = english ? (w => normEnglish(w)) : (w => treatTelugu(w));
+  const toks = a => (Array.isArray(a) ? a : english ? String(a).split(/\s+/) : tokens(a)).map(norm).filter(Boolean);
+  const all = (placed || []).map(v => norm(String(v)));
+  // positions among the tiles that count (an English article tile counts as nothing)
+  const pos = [];
+  all.forEach((g, i) => { if (g) pos.push(i); });
+  const got = pos.map(i => all[i]);
+  const orders = (accept || []).map(toks).filter(o => o.length);
+  if (!orders.length) return { why: null, marks: all.map(() => false), extra: [] };
+  const key = xs => xs.slice().sort().join('\u0001');
+  const gotKey = key(got);
+  // the accepted order closest to the placed tiles (most tiles in place)
+  const score = o => got.reduce((s, g, i) => s + (o[i] === g ? 1 : 0), 0);
+  const best = orders.reduce((b, o) => (score(o) > score(b) ? o : b), orders[0]);
+  const left = new Map();
+  for (const w of best) left.set(w, (left.get(w) || 0) + 1);
+  const extra = [];
+  got.forEach((g, k) => {
+    if (left.get(g)) left.set(g, left.get(g) - 1);
+    else extra.push(placed[pos[k]]);
+  });
+  const marks = all.map(() => false);
+  got.forEach((g, k) => { if (best[k] !== g) marks[pos[k]] = true; });
+  if (orders.some(o => key(o) === gotKey)) return { why: 'order', marks, extra: [] };
+  if (extra.length) {
+    const ex = new Set(extra.map(v => norm(String(v))));
+    return { why: 'extra', marks: all.map((g, i) => marks[i] || (!!g && ex.has(g))), extra };
+  }
+  return { why: 'missing', marks, extra: [] };
+}
+
 // ---- Word order (banks) -------------------------------------------------------
 
 export function tokens(te) {

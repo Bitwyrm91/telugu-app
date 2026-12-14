@@ -3,7 +3,7 @@
 // ("In Hyderabad you'll also hear: …") with their notes when it has them.
 
 import { teNode } from '../ui/te.js';
-import { h, ensureStyles, makeCtx, teWords, audioButtons, autoplay, confidenceLabel, politenessChip, revealRom, shortcutOk } from './common.js';
+import { h, ensureStyles, makeCtx, teWords, audioButtons, autoplay, confidenceLabel, politenessChip, revealRom, shortcutOk, romMode } from './common.js';
 
 function noteText(note) {
   if (!note) return '';
@@ -18,14 +18,18 @@ function variant(label, v, cls, it, cx) {
   if (!v || !v.te) return null;
   const hydAudio = cls === 'hyd' && it && it.audio_hyd && (it.audio_hyd.f || it.audio_hyd.m)
     ? { ...it, audio: it.audio_hyd } : null;
-  return h('div', { class: `intro-variant intro-${cls}`, 'data-variant': cls },
+  // S26 rule 6: the form's romanization follows the main word's (shown, on tap, or none)
+  const mode = it ? romMode(it, cx) : 'show';
+  const r = v.rom && mode !== 'none' ? h('span', { class: 'rom', text: v.rom }) : null;
+  const box = h('div', { class: `intro-variant intro-${cls}`, 'data-variant': cls },
     h('p', { class: 'en intro-variant-label', text: label }),
     h('div', { class: 'stack-row' },
       hydAudio ? audioButtons(hydAudio, cx) : null,
       h('div', { class: 'stack' },
-        teNode(v.te, { class: 'te-md' }),
-        v.rom ? h('span', { class: 'rom', text: v.rom }) : null,
+        teNode(v.te, { class: 'te-md' }), r,
         v.note ? h('p', { class: 'intro-variant-note', text: noteText(v.note) }) : null)));
+  if (r && mode === 'tap') { r.hidden = true; box.addEventListener('click', () => { r.hidden = false; }); }
+  return box;
 }
 
 export function render(exercise, el, onAnswer, ctx = {}) {
@@ -43,16 +47,19 @@ export function render(exercise, el, onAnswer, ctx = {}) {
         h('span', { class: 'intro-hint' }, teNode(t.te, { class: 'te-sm' }), h('span', { class: 'en', text: t.hint || '' }))))
     : null;
 
+  // S26 rule 6 (S10): a related form shows its romanization the way the main word does.
+  const mainShows = romMode(it, cx) === 'show';
+  const formW = f => ({ ...f, needs: (f.units || []).flatMap(u => u.needs || []).concat(mainShows ? ['?'] : []) });
   const forms = (it.forms || []).length
     ? h('ul', { class: 'intro-forms' }, it.forms.map(f =>
         h('li', { class: 'intro-form' },
           audioButtons({ ...f, id: f.id || it.id }, cx),
-          h('div', { class: 'stack' }, teWords(f, cx, 'md'), h('p', { class: 'en', text: f.en })))))
+          h('div', { class: 'stack' }, teWords(formW(f), cx, 'md'), h('p', { class: 'en', text: f.en })))))
     : null;
 
   const note = noteText(it.note);
   const card = h('div', { class: 'intro-card', 'data-card': '' },
-    politenessChip(it.register),
+    politenessChip(it.register, { cx }),   // S26 rule 6
     h('div', { class: 'intro-main' },
       audioButtons(it, cx),
       h('div', { class: 'stack' }, words, h('p', { class: 'en en-lg', text: it.en }))),
@@ -70,7 +77,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     if (typeof cx.onContinue === 'function') cx.onContinue({ correct: true });
   });
   const bar = h('div', { class: 'ex-actions' }, next);
-  root.append(h('p', { class: 'ex-title-small', tabindex: '-1', text: 'New word' }), card, bar);
+  root.append(h('p', { class: 'ex-title-small', tabindex: '-1', text: String(it.te).trim().includes(' ') ? 'New phrase' : 'New word' }), card, bar);   // S26 rule 12
   el.replaceChildren(root);
   autoplay(it, cx);
   const onKey = e => { if (e.key === 'Enter' && !next.disabled && shortcutOk(e, root)) { e.preventDefault(); next.click(); } };

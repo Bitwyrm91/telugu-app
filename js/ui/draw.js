@@ -32,7 +32,7 @@ import { strokeEntryOk } from '../exgen.js';
 // ---- the stroke check (pure): moved to write/stroke.js (SPECS S17), re-exported here ----------
 
 import { BOX, pathLength, distToPolyline, checkStroke, isRelaxed, HINTS } from '../write/stroke.js';
-import { strokeTarget, getTarget, strokeFit, targetFor, placement } from '../write/glyph.js';
+import { strokeTarget, getTarget, strokeFit, targetFor, placement, FAMILY } from '../write/glyph.js';
 import { gradeShape } from '../write/shape.js';
 export { BOX, N_POINTS, MIN_LEN, HINTS, pathLength, resample, distToSegment, distToPolyline, decimate, TUNING, checkStroke, isRelaxed } from '../write/stroke.js';
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -186,19 +186,21 @@ function glyphTest(entry, W) {
   return (x, y) => near(x, y) || !!(path && ctx && ctx.isPointInPath(path, x, y, 'nonzero'));
 }
 
-function startDot(p, cls = '') {
-  return s('circle', { class: `draw-start ${cls}`.trim(), cx: p[0], cy: p[1], r: 30 });
+function startDot(p, cls = '', r = 30) {
+  return s('circle', { class: `draw-start ${cls}`.trim(), cx: p[0], cy: p[1], r });
 }
 
-function badge(b, p, num) {
+function badge(b, p, num, K = 1) {
   const g = s('g', { class: 'draw-badge' });
   if (b.hair) {
     const L = dist([b.x, b.y], p) || 1;
     const ux = (b.x - p[0]) / L, uy = (b.y - p[1]) / L;
-    g.append(s('line', { class: 'draw-hair', x1: p[0] + ux * 34, y1: p[1] + uy * 34,
-      x2: b.x - ux * Math.min(BADGE.hw, BADGE.hh), y2: b.y - uy * Math.min(BADGE.hw, BADGE.hh) }));
+    const m = Math.min(BADGE.hw, BADGE.hh) * K;
+    g.append(s('line', { class: 'draw-hair', x1: p[0] + ux * 34 * K, y1: p[1] + uy * 34 * K, x2: b.x - ux * m, y2: b.y - uy * m }));
   }
-  const t = s('text', { class: 'draw-num', x: b.x, y: b.y, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+  // S25 A5: the digit's size in the data frame follows the fit, so it is one size on screen
+  const t = s('text', { class: 'draw-num', x: b.x, y: b.y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+    ...(K !== 1 ? { style: `font-size:${Math.round(64 * K)}px;stroke-width:${Math.round(10 * K)}px` } : {}) });
   t.textContent = String(num);
   g.append(t);
   return g;
@@ -261,14 +263,43 @@ export function lines(n, part = false) {
 /** S18: the panel shows the letter where the writing pad puts it. Stroke data keeps its own frame;
  *  at render time one transform (glyph.strokeFit) places it on the glyph as placement() draws it, and the
  *  pad's head, middle and base lines are drawn in the box frame. null: the panel keeps the data's frame. */
+// S25 A5: the scale a plain letter's stroke data gets on the pad (about 0.78): numbers, start dots and their
+// halos are drawn at the size they have there, whatever the fit of this entry (--draw-k)
+export const REF_FIT = 0.78;
+/** S25 B6: the one "unverified" sentence. */
+export const CONF_LOW = 'Stroke order not yet confirmed by a native writer. Only the shape is checked.';
 export async function panelFit(entry, letter, carrier = 'న') {
   const tg = letter && (letter.glyph || letter.say) ? targetFor(letter, carrier || 'న') : null;
   if (!tg || !tg.text) return null;
-  const t = await getTarget(tg.text, { carrier: tg.carrier });
-  const f = strokeFit(entry, t);
-  if (!f || !(f.s > 0.4 && f.s < 2.5)) return null;
   const pl = placement(tg.text);
-  return { s: f.s, ox: f.ox, oy: f.oy, head: pl.head, mid: pl.mid, base: pl.base };
+  // S25 A5: a sign's data holds the sign's strokes and a partial carrier (ghost) in a frame of its own. The
+  // sign's strokes are fitted onto the sign as the font draws it in the syllable (the target with the
+  // carrier taken out), and the grey base is the whole syllable from the font (syl), never the ghost.
+  const sign = !!(tg.carrier && Array.isArray(entry.ghost) && entry.ghost.length);
+  const t = await getTarget(tg.text, { carrier: tg.carrier });
+  const f = strokeFit(sign ? { strokes: entry.strokes } : entry, t);
+  if (!f || !(f.s > 0.4 && f.s < 2.5)) return null;
+  return { s: f.s, ox: f.ox, oy: f.oy, head: pl.head, mid: pl.mid, base: pl.base,
+    ...(sign ? { syl: { text: tg.text, x: pl.x, base: pl.base, size: pl.size } } : {}) };
+}
+
+/** S25 A5: start dots that would sit on another stroke's start or end move a little way along their own
+ *  stroke (the number and arrowhead then never share a place). Returns one point per stroke. */
+export function startSpots(strokes, r = 30) {
+  const ends = [];
+  return strokes.map(pts => {
+    let p = pts[0];
+    const clash = q => ends.some(e => dist(e, q) < 2 * r + 6);
+    if (clash(p)) {
+      for (const f of [0.12, 0.2, 0.3, 0.4]) {
+        const c = cutAt(pts, f);
+        const q = c[c.length - 1];
+        if (!clash(q)) { p = q; break; }
+      }
+    }
+    ends.push(pts[0], pts[pts.length - 1], p);
+    return p;
+  });
 }
 
 export function mountDraw(root, letterId, opts = {}) {
@@ -351,6 +382,17 @@ function build(root, letterId, entry, letter, opts) {
   } else {
     gBase.append(s('line', { class: 'draw-baseline', x1: 80, x2: BOX - 80, y1: 880, y2: 880 }));
   }
+  if (fit && fit.syl) {
+    // S25 A5 / A6: a sign's grey base is the whole syllable as the font shapes it, on the ruled lines; the
+    // sign's strokes lie on its sign (no data outline, no ghost carrier: one picture, no second outline)
+    // the app's Telugu marking (.te, lang te); size and face inline, so the shared .te type scale does not
+    // resize the SVG text
+    const t = s('text', { class: 'draw-syl te', x: fit.syl.x, y: fit.syl.base, lang: 'te',
+      style: `font-size: ${fit.syl.size}px; font-family: "${FAMILY}", sans-serif; padding: 0; line-height: normal` });
+    t.textContent = fit.syl.text;
+    gBase.append(t);
+    panel.dataset.syl = '';
+  }
   const outline = s('path', { class: 'draw-outline', d: entry.outline || '', 'fill-rule': 'nonzero' });
   const gGhost = s('g', { class: 'draw-ghost' });
   for (const g of ghost) gGhost.append(inked(g, 'draw-ghost-stroke'));
@@ -370,13 +412,17 @@ function build(root, letterId, entry, letter, opts) {
   const box = h('div', { class: 'draw-box' }, svg);
   const actions = h('div', { class: 'draw-actions' });
   // R3/R5: one compact block; "partner" -> the app's partner-checked label, anything else Unverified
+  // S25 B6: one line per screen: in the writing ladder the ladder says it once (opts.ladder: no block here)
   const kind = confidenceKind(entry, letterId);
-  const conf = h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind),
-    kind === 'low' ? h('span', { class: 'draw-conf-text', text: 'Stroke order not yet confirmed by a native writer.' }) : null);
-  panel.append(h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live);
+  const conf = opts.ladder ? null : h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind),
+    kind === 'low' ? h('span', { class: 'draw-conf-text', text: CONF_LOW }) : null);
+  panel.dataset.confidence = kind;
+  panel.append(...[h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live].filter(Boolean));
   root.replaceChildren(panel);
 
-  const badges = placeBadges(strokes, glyphTest({ ...entry, strokes, ghost }, W));
+  const K = fit ? REF_FIT / fit.s : 1;   // S25 A5: dots and numbers at one size on screen
+  const spots = startSpots(strokes, 30 * K);
+  const badges = placeBadges(strokes, glyphTest({ ...entry, strokes, ghost }, W), { hw: BADGE.hw * K, hh: BADGE.hh * K, dotR: 30 * K });
 
   // R5: start the watch only when the box is at least 60 % on screen
   let io = null;
@@ -488,14 +534,14 @@ function build(root, letterId, entry, letter, opts) {
       gAnim.append(g);
       if (reduce) {
         stillStroke(g, strokes[i]);
-        g.append(startDot(strokes[i][0]), badge(badges[i], strokes[i][0], i + 1));
+        g.append(startDot(spots[i], '', 30 * K), badge(badges[i], strokes[i][0], i + 1, K));
         if (!(await wait(STEP_MS, myRun))) return;
       } else {
-        g.append(badge(badges[i], strokes[i][0], i + 1));
+        g.append(badge(badges[i], strokes[i][0], i + 1, K));
         if (!(await penStroke(strokes[i], myRun, g))) return;
         g.replaceChildren();
         stillStroke(g, strokes[i]);
-        g.append(startDot(strokes[i][0]), badge(badges[i], strokes[i][0], i + 1));
+        g.append(startDot(spots[i], '', 30 * K), badge(badges[i], strokes[i][0], i + 1, K));
         if (i < n - 1 && !(await wait(PAUSE_MS, myRun))) return;
       }
     }
@@ -533,7 +579,7 @@ function build(root, letterId, entry, letter, opts) {
     if (!showIt) return;
     const pts = strokes[cur];
     gGuide.append(s('polyline', { class: 'draw-guide-line', points: ptsAttr(pts) }), arrowHead(arrowPath(pts), Math.max(56, W * 0.8)),
-      startDot(pts[0], 'draw-pulse'));
+      startDot(spots[cur], 'draw-pulse', 30 * K));
   }
 
   function toWatch(fromFree = false) {   // fromFree: the learner has already traced the letter

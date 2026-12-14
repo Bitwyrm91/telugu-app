@@ -11,11 +11,14 @@
 //       ids: every writable id (letters, syllables, unlocked conjuncts, unlocked words); wordMap for ladder.describe
 //   pickRun(P, n = SESSION, now) -> [id]             S22: pickSession with at most NEW_WORDS never-written words
 //   groupStats(ids) -> {n, by: [new, watch, trace, fade, copy, recall, listen]}   S19 progress bar counts
-//   weakest(ids, n = 3) -> [id]                      most fails per attempt (at least one fail)
+//   weakest(ids, n = 3) -> [id]                      most fails per attempt (S25 F5: at least 3 fails, rate >= 40 %)
 //   writeCounts(ids, now) -> {due, fresh, words, wordsReady, run}   due: at Recall / Listen with the review date
 //                                                    passed; fresh: not yet at Recall (new or still being learnt);
 //                                                    S22: never-written open words count in fresh only while there
 //                                                    are at most NEW_WORDS of them, else wordsReady ("new words ready")
+//       S25 G7: + left = items of today's run not yet passed today (Home may show it)
+//   letterLessons(L) -> [{id, num, letters, done, open}]   S25 G2: letters lessons in course order
+//   clusters carry S25 G1 `taught` and `reason` ("Comes in Letters 6" / "Write మ at Copy first")
 //   SESSION                                          a practice run is at most this many items
 // Reads content and the stores; writes nothing.
 
@@ -23,7 +26,7 @@ import * as store from '../store.js';
 import * as content from '../content.js';
 import { makeCtx } from '../ex/common.js';
 import { wordList } from './word.js';
-import { fromDoc, fromList, NEW_WORDS, wordCounts } from './words.js';
+import { fromDoc, fromList, NEW_WORDS, wordCounts, listJoin } from './words.js';
 import * as prog from './progress.js';
 import { clusterParts } from './targets.js';
 
@@ -39,12 +42,21 @@ export function writeItems(L, cx) {
   for (const l of all) if (!seen.has(l.id)) { seen.add(l.id); order.push(l.id); }
   const isCluster = id => all.some(l => l.id === id && l.type === 'cluster');
   const letters = order.filter(id => cx.taught.has(id) && all.some(l => l.id === id) && !isCluster(id));
+  const lessonList = Array.isArray(L.lessons) ? L.lessons : Object.entries(L.lessons || {}).map(([id, v]) => ({ id, ...v }));
+  const glyphOf = id => (all.find(x => x.id === id) || {}).glyph || id;
   const clusters = order.filter(isCluster).map(id => {
     const l = all.find(x => x.id === id);
     const cp = clusterParts(l.glyph, all);
     const ids = cp ? cp.ids : [];
-    return { id, glyph: l.glyph, rom: l.rom || id, ids, unlocked: !!cp && clusterUnlocked(ids),
-      need: ids.filter(x => x && prog.getItem(x).stage < 3) };
+    const need = [...new Set(ids.filter(x => x && prog.getItem(x).stage < 3))];   // మ్మ needs మ once
+    // S25 G1: open when its letters lesson is finished (taught) and both members are at Copy or beyond
+    const taught = cx.taught.has(id);
+    const num = lessonList.findIndex(ls => (ls.letters || []).includes(id)) + 1;
+    const reason = taught || !num
+      ? (need.length ? `Write ${listJoin(need.map(glyphOf))} at Copy first` : (!cp ? 'Not ready yet' : null))
+      : `Comes in Letters ${num}`;
+    const unlocked = !!cp && (taught || !num) && !need.length;
+    return { id, glyph: l.glyph, rom: l.rom || id, ids, unlocked, need, taught, reason: unlocked ? null : reason };
   });
   const syll = [];
   const items = prog.allItems();
@@ -80,13 +92,28 @@ function doneLessons() {
   return new Set(Object.entries(p.lessons || {}).filter(([, v]) => v && v.done).map(([k]) => k));
 }
 
+/** S25 G2: the letters lessons in course order with their number and whether they can be opened now. */
+export function letterLessons(L) {
+  const p = store.get('progress') || {};
+  const reads = !!(store.get('settings') || {}).reads;
+  const done = id => !!(p.lessons && p.lessons[id] && p.lessons[id].done);
+  const lls = L ? (Array.isArray(L.lessons) ? L.lessons : Object.entries(L.lessons || {}).map(([id, v]) => ({ id, ...v }))) : [];
+  let prevDone = true;
+  return lls.map((ls, i) => {
+    const x = { id: ls.id, num: i + 1, letters: (ls.letters || []).slice(), done: done(ls.id), open: done(ls.id) || reads || prevDone };
+    prevDone = x.done;
+    return x;
+  });
+}
+
 export async function loadWords(L) {
   let index = null;
   try { index = await content.loadIndex(); } catch { index = null; }
   const done = doneLessons();
   const names = namesFrom(index, L);
   const letters = (L && L.letters) || [];
-  const ctx = { letters, done, stageOf: id => prog.getItem(id).stage, lessonTitle: names.lessonTitle };
+  const ctx = { letters, done, stageOf: id => prog.getItem(id).stage, lessonTitle: names.lessonTitle,
+    taught: makeCtx({}).taught, letterLessons: letterLessons(L) };
   let doc = null;
   // the pool is fetched only when the index names it (no 404 for content built without it)
   if (index && index.write_words) { try { doc = await content.loadWriteWords(); } catch { doc = null; } }
@@ -120,8 +147,18 @@ export async function loadPool() {
 
 export const SESSION = 8;
 
+const sameDay = (a, b) => { const x = new Date(a), y = new Date(b); return x.toDateString() === y.toDateString(); };
+/** S25 G7: passed today = the last attempt was a pass, today (local day). */
+export const passedToday = (r, now = Date.now()) => !!(r && r.last && r.last.ok && sameDay(r.last.at, now));
+
 export function writeCounts(ids, now = Date.now()) {
-  return wordCounts(ids, prog.allItems(), now, prog.isDue, SESSION);
+  const items = prog.allItems();
+  const c = wordCounts(ids, items, now, prog.isDue, SESSION);
+  // S25 G7: left = items of today's run not yet passed today (falls as the learner practises; 0 when done)
+  const passed = ids.filter(id => passedToday(items[id], now)).length;
+  const rest = wordCounts(ids.filter(id => !passedToday(items[id], now)), items, now, prog.isDue, SESSION);
+  c.left = Math.max(0, Math.min(SESSION - passed, rest.run));
+  return c;
 }
 
 /** S22: a practice run: due first, then learning, with at most NEW_WORDS never-written words (lesson order). */
@@ -145,8 +182,9 @@ export function groupStats(ids) {
 export function weakest(ids, n = 3) {
   const items = prog.allItems();
   return ids.map(id => ({ id, r: items[id] }))
-    .filter(x => x.r && x.r.fails > 0)
+    .filter(x => x.r && x.r.fails >= 3)
     .map(x => ({ id: x.id, rate: x.r.fails / Math.max(1, x.r.fails + x.r.passes), fails: x.r.fails }))
+    .filter(x => x.rate >= 0.4)   // S25 F5: at least 3 fails and a fail rate of 40 % or more
     .sort((a, b) => b.rate - a.rate || b.fails - a.fails)
     .slice(0, n).map(x => x.id);
 }

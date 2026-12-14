@@ -125,7 +125,10 @@ export async function mountSamples(page, P) {
     const tgt = neg
       ? h('div', { class: 'sm-neg', 'data-neg': '' },
         teNode(neg.display, { class: 'sm-neg-glyph' }),
-        h('p', { class: 'sm-say', text: 'One extra, on purpose: write this look-alike instead.' }),
+        // S25 D6 (issue 16): name the letter and say what it is a look-alike of
+        h('p', { class: 'sm-say', 'data-neg-say': '' }, 'One extra, on purpose: write ', teNode(neg.display, { class: 'sm-inline-te' }),
+          neg.rom ? ` (${neg.rom})` : '', ', a look-alike of ', teNode(it.display || it.text, { class: 'sm-inline-te' }),
+          it.rom ? ` (${it.rom})` : '', '.'),
         h('p', { class: 'sm-say', text: 'It shows the checker what a wrong letter looks like. Skip it if you like.' }))
       : h('div', { class: 'sm-target', 'data-kind': it.kind },
         teNode(it.display, { class: 'sm-glyph' }),

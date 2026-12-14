@@ -18,14 +18,16 @@
 // [data-seg][data-count], [data-weak] with [data-weak-item], [data-clusters]; S22: [data-words] with
 // [data-word-unit][data-open|data-collapsed] (data-built once its cells exist), [data-word-lesson], .ww-reason;
 // the screen's data-render-ms (time to build and attach the grid).
+// S25: cells sit in .ww-item with a sibling play button (.ww-play) and a stage word (.ww-stage); locked cells
+// fold behind "Show N locked" (.ww-fold); jump chips (.ww-chips [data-jump]); [data-first-day] on the empty hub;
+// [data-flash] "Skipped for now..." after a skipped single item; the item and run headings are visually hidden.
 
 import * as store from '../store.js';
-import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
-import { confidenceKind } from './draw.js';
+import { h, icon, ensureStyles } from '../ex/common.js';
 import { teNode } from './te.js';
-import { describe, mountLadder, STAGE_NAMES, firstStage, topStage, starsNode } from '../write/ladder.js';
+import { describe, mountLadder, STAGE_NAMES, firstStage, topStage, starsNode, soundOf, playItem, newSession } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
-import { loadPool, writeItems as poolItems, SESSION, groupStats, weakest, writeCounts, pickRun } from '../write/pool.js';
+import { loadPool, writeItems as poolItems, SESSION, groupStats, weakest, writeCounts, pickRun, passedToday } from '../write/pool.js';
 import { unitGroups, currentUnit, reasonText } from '../write/words.js';
 import { mountPad, letterLayout } from '../write/pad.js';
 import { wordLayout } from '../write/word.js';
@@ -34,17 +36,24 @@ import * as prog from '../write/progress.js';
 
 export const writeItems = poolItems;
 
-let styled = false;
+// Returns a promise that settles when write.css has loaded (or failed, or after 3 s), so a screen is never
+// laid out unstyled for a moment (cells measured before the sheet arrived were 22 px tall).
+let styled = null;
 export function writeStyles() {
   ensureStyles();
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
+  if (styled) return styled;
+  if (typeof document === 'undefined') return (styled = Promise.resolve());
   const href = new URL('../../css/write.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  const old = [...document.querySelectorAll('link[rel="stylesheet"]')].find(l => l.href === href);
+  if (old && old.sheet) return (styled = Promise.resolve());
+  const link = old || document.createElement('link');
+  styled = new Promise((resolve) => {
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', resolve, { once: true });
+    setTimeout(resolve, 3000);
+  });
+  if (!old) { link.rel = 'stylesheet'; link.href = href; document.head.append(link); }
+  return styled;
 }
 
 function rivalsFor(item, L) {
@@ -64,12 +73,37 @@ function applyHand(el) {
 
 const nameOf = it => (it.word ? it.en : it.rom);
 
+// S25 F1: a cell's stage in words (stage names stay plain: "New", "Trace", "Copy", "From memory")
+const stageWord = (r, stage) => (!r ? 'New' : stage >= 5 ? 'From sound' : stage === 4 ? 'From memory' : STAGE_NAMES[stage]);
+// S25 F4: what the learner does next time, in plain words
+const NEXT_TIME = ['Next time: watch it being written', 'Next time: trace over it', 'Next time: with a faint guide',
+  'Next time: copy it from a model', 'Next time: from memory', 'Next time: from its sound'];
+export const nextTimeText = stage => NEXT_TIME[Math.max(0, Math.min(5, stage | 0))];
+// S25 B1: the screen heading (visually hidden); never the Telugu at Recall / Listen
+export function headingFor(item, stage) {
+  const memory = stage === 'recall' || stage === 'listen';
+  if (item.word) return stage === 'listen' ? 'Listen and write' : memory ? `Write the word for “${item.en}”` : `Write ${item.display}, “${item.en}”`;
+  return memory ? `Write ${item.rom}` : `Write ${item.display}, ${item.rom}`;
+}
+const SKIPPED = 'Skipped for now. It comes back in your next practice.';
+let flash = null;   // S25 G6: the note the hub shows once after a skipped single item
+
+function lockIcon() {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'icon ww-lock-icon');
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('focusable', 'false');
+  s.innerHTML = '<rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  return s;
+}
+
 export async function render(el, route) {
-  writeStyles();
+  const sheet = writeStyles();
   const page = h('section', { class: 'ww', 'data-write-screen': '' });
   applyHand(page);
   el.replaceChildren(page);
-  const P = await loadPool();
+  const [P] = await Promise.all([loadPool(), sheet]);
   const { L, S } = P;
   if (!L) {
     page.append(h('h1', { class: 'screen-title', text: 'Writing' }), h('div', { class: 'state-empty' }, h('p', { text: 'The letters are not in the app yet.' })));
@@ -108,36 +142,24 @@ export async function render(el, route) {
         h('div', { class: 'state-empty' }, h('p', { text: id.startsWith('W:') ? 'That word is not open for writing yet.' : 'That letter is not in the app.' })));
       return;
     }
-    // romanisation or meaning only: the item can open at Recall, where the target must not be on screen
-    const title = h('h1', { class: 'screen-title ww-title', tabindex: '-1', text: `Write: ${nameOf(item)}` });
+    // S25 B1/B2: the heading is for screen readers (the target head shows the item); the close button sits in
+    // the ladder's header row; the "unverified" line is the ladder's own (said once, B6)
+    const title = h('h1', { class: 'visually-hidden ww-title', tabindex: '-1' });
+    const close = h('a', { class: 'btn btn-quiet ww-close', href: '#/write', 'aria-label': 'Close: back to all writing' }, icon('cross'));
     const slot = h('div', { class: 'ww-slot' });
-    page.replaceChildren(back, title, slot, honesty(item));
+    page.replaceChildren(title, slot);
+    newSession();
     current = mountLadder(slot, item, {
-      strokes: S, rivals: rivalsFor(item, L), lastLabel: 'Back to all writing',
+      strokes: S, rivals: rivalsFor(item, L), lastLabel: 'Back to all writing', close, letters: L.letters,
       onFinish: () => { location.hash = '#/write'; },
+      // S25 G6: Skip leaves the stage as it is and goes back to the hub with a note
+      onSkip: () => { flash = SKIPPED; if (location.hash !== '#/write') location.hash = '#/write'; else grid(); },
     });
-    // S22: at Listen the meaning stays behind "Show meaning", so the title must not give it away
     const lad = slot.querySelector('[data-ladder]');
-    if (lad && id.startsWith('W:')) {
-      const name = `Write: ${nameOf(item)}`;
-      const sync = () => { const t = lad.dataset.stage === 'listen' ? 'Listen and write' : name; if (title.textContent !== t) title.textContent = t; };
-      sync();
-      new MutationObserver(sync).observe(lad, { attributes: true, attributeFilter: ['data-stage'] });
-    }
+    const sync = () => { const t = headingFor(item, lad ? lad.dataset.stage : ''); if (title.textContent !== t) title.textContent = t; };
+    sync();
+    if (lad) new MutationObserver(sync).observe(lad, { attributes: true, attributeFilter: ['data-stage'] });
     try { title.focus({ preventScroll: true }); } catch { /* ignore */ }
-  }
-
-  function honesty(item) {
-    // S21: a letter whose stroke order a native writer marked "Looks right" (data or this device) says Checked
-    const kind = item.entry ? confidenceKind(item.entry, item.id) : null;
-    const ok = kind === 'native' || kind === 'reviewed';
-    return h('div', { class: 'ww-honest' },
-      item.entry ? confidenceLabel(ok ? kind : 'low') : null,
-      h('p', { class: 'ww-honest-text', text: item.entry
-        ? (ok ? 'A native writer has checked this stroke order. The writing stages check the shape only.'
-          : 'Stroke order is not yet confirmed by a native writer. The writing stages check the shape only.')
-        : item.word ? 'The app checks the shape of each syllable, not the stroke order or the spacing.'
-          : 'The app checks the shape of your writing, not the stroke order.' }));
   }
 
   // ---- grid ----
@@ -150,9 +172,17 @@ export async function render(el, route) {
     const dueN = P.ids.filter(id => prog.isDue(prog.getItem(id), now)).length;
     const head = h('h1', { class: 'screen-title', text: 'Writing', tabindex: '-1' });
     const freeBtn = h('a', { class: 'btn btn-secondary ww-free-btn', href: '#/write/free', text: 'Free writing' });
+    const live = h('p', { class: 'ww-live', role: 'status' });
+    const note = flash ? h('p', { class: 'ww-flash', 'data-flash': '', text: flash }) : null;
+    flash = null;
     if (!letters.length) {
-      page.replaceChildren(head, h('div', { class: 'state-empty' },
-        h('p', { text: 'Meet a letter in a lesson first. Then you can practise writing it here.' }),
+      // S25 F3: the first-day hub explains the ladder in three short steps
+      page.replaceChildren(head, note || '', h('div', { class: 'state-empty ww-first', 'data-first-day': '' },
+        h('p', { class: 'ww-first-lead', text: 'Writing opens once you meet a letter in a lesson. Each letter then goes three steps:' }),
+        h('ol', { class: 'ww-steps' },
+          h('li', { text: 'Watch it being written, then trace over it.' }),
+          h('li', { text: 'Copy it from a model.' }),
+          h('li', { text: 'Write it from memory, a few days apart.' })),
         h('a', { class: 'btn btn-secondary', href: '#/letters' }, 'Go to Letters')), h('div', { class: 'ww-actions' }, freeBtn));
       return;
     }
@@ -165,54 +195,112 @@ export async function render(el, route) {
     const runTxt = `a run is ${runLen} ${runLen === 1 ? 'item' : 'items'}`;
     const parts = [cnt.due ? `${cnt.due} due today` : '', cnt.fresh ? `${cnt.fresh} new` : '', cnt.wordsReady ? 'new words ready' : ''].filter(Boolean);
     const intro = h('p', { class: 'ww-intro', 'data-write-due': String(cnt.due), 'data-write-new': String(cnt.fresh),
-      'data-write-words': String(cnt.words), text: parts.length ? `${parts.join(' · ')} · ${runTxt}`
+      'data-write-words': String(cnt.words), 'data-write-left': String(cnt.left), text: parts.length ? `${parts.join(' · ')} · ${runTxt}`
         : (dueN ? `${runTxt}` : 'Nothing is due. Practise any letter, or come back later.') });
-    const cell = (id, locked = null, reason = null) => {
+    // S25 A4: each cell has its own play control, a sibling of the open control (locked cells play too)
+    const playBtn = it => {
+      const ok = !!soundOf(it, L.letters);
+      const b = h('button', { type: 'button', class: 'ww-play', 'aria-label': ok ? `Play ${nameOf(it)}` : `No sound yet for ${nameOf(it)}`, disabled: !ok },
+        icon(ok ? 'play' : 'noaudio'));
+      if (ok) {
+        b.addEventListener('click', () => {
+          live.textContent = '';
+          playItem(it, L.letters).then(r => { if (r === false) live.textContent = 'Audio could not play. Tap to try again.'; });
+        });
+      }
+      return b;
+    };
+    const cell = (id, reason = null, link = null) => {
       const it = desc(id);
       if (!it) return null;
+      const locked = reason !== null;
       const r = items[id] ? prog.getItem(id) : null;
       const from = firstStage(it);
       const top = topStage(it);
       const stage = Math.max(from, r ? r.stage : 0);
-      const due = r && r.stage >= 4 && prog.isDue(r, now);
+      const due = !locked && r && r.stage >= 4 && prog.isDue(r, now);
+      const word = stageWord(r, stage);
+      // S25 A1: locked = a lock icon, a dashed border and the reason; the text keeps full contrast
       const kids = [it.word ? teNode(it.display, { class: 'ww-glyph ww-word' }) : teNode(it.display, { class: 'ww-glyph' }),
-        h('span', { class: 'ww-rom', text: it.word ? it.en : it.rom }), stageDots(stage, from, top),
+        h('span', { class: 'ww-rom', text: it.word ? it.en : it.rom }),
+        locked ? h('span', { class: 'ww-stage ww-stage-locked' }, lockIcon(), 'Locked') : h('span', { class: 'ww-stage', 'data-stage-word': word, text: word }),
+        locked ? null : stageDots(stage, from, top),
         due ? h('span', { class: 'ww-due', text: 'Due' }) : null,
-        reason ? h('span', { class: 'ww-reason', text: reason }) : null];
-      const label = `${nameOf(it)}: ${locked ? `locked until ${locked}${reason ? `. ${reason}` : ''}` : stage >= 4 ? 'writing from memory' : `next step ${STAGE_NAMES[stage]}`}${due ? ', due' : ''}`;
+        locked ? h('span', { class: 'ww-reason', text: reason }) : null];
+      const label = `${nameOf(it)}: ${locked ? `locked. ${reason}` : stage >= 4 ? 'writing from memory' : `next step ${word}`}${due ? ', due' : ''}`;
       const attrs = { class: `ww-cell${it.word ? ' ww-cell-word' : ''}`, 'data-write-cell': '', 'data-item': id,
         'data-stage': String(stage), 'data-due': String(!!due), 'aria-label': label };
-      if (locked) return h('div', { ...attrs, role: 'img', 'data-locked': '' }, ...kids);
-      return h('a', { ...attrs, href: '#/write/' + encodeURIComponent(id) }, ...kids);
+      const c = locked ? h('div', { ...attrs, role: 'img', 'data-locked': '' }, ...kids)
+        : h('a', { ...attrs, href: '#/write/' + encodeURIComponent(id) }, ...kids);
+      return h('div', { class: `ww-item${it.word ? ' ww-item-word' : ''}`, ...(locked ? { 'data-locked-item': '' } : {}) }, c, playBtn(it),
+        link ? h('a', { class: 'btn btn-quiet ww-learn', href: link.href, text: link.text }) : null);
     };
-    const blocks = [progressView(), h('section', { class: 'ww-group' }, h('h2', { class: 'ww-h2', text: 'Letters you have met' }),
-      h('div', { class: 'ww-grid' }, letters.map(id => cell(id)).filter(Boolean)))];
+    // S25 F2: locked items fold behind one "Show N locked" button per section, closed by default
+    const foldBtn = (n, onToggle) => {
+      const b = h('button', { type: 'button', class: 'btn btn-secondary ww-fold', 'aria-expanded': 'false', text: `Show ${n} locked` });
+      b.addEventListener('click', () => {
+        const open = b.getAttribute('aria-expanded') !== 'true';
+        b.setAttribute('aria-expanded', String(open));
+        b.textContent = open ? `Hide ${n} locked` : `Show ${n} locked`;
+        onToggle(open);
+      });
+      return b;
+    };
+    const section = (id, title, attrs, noteText, cells) => {
+      const open = cells.filter(c => c && !c.hasAttribute('data-locked-item'));
+      const shut = cells.filter(c => c && c.hasAttribute('data-locked-item'));
+      const sec = h('section', { class: 'ww-group', id, ...attrs },
+        h('h2', { class: 'ww-h2', tabindex: '-1', text: title }),
+        noteText ? h('p', { class: 'ww-note', text: noteText }) : null,
+        open.length ? h('div', { class: 'ww-grid' }, open) : null);
+      if (shut.length) {
+        const box = h('div', { class: 'ww-grid ww-locked', hidden: true }, shut);
+        sec.append(foldBtn(shut.length, o => { box.hidden = !o; }), box);
+      }
+      return sec;
+    };
+    const blocks = [section('ww-sec-letters', 'Letters you have met', {}, null, letters.map(id => cell(id)))];
     if (syllables.length) {
-      blocks.push(h('section', { class: 'ww-group' }, h('h2', { class: 'ww-h2', text: 'Syllables' }),
-        h('p', { class: 'ww-note', text: 'A consonant with a vowel sign, once you can write both from memory.' }),
-        h('div', { class: 'ww-grid' }, syllables.map(id => cell(id)).filter(Boolean))));
+      blocks.push(section('ww-sec-syllables', 'Syllables', {}, 'A consonant with a vowel sign, once you can write both from memory.',
+        syllables.map(id => cell(id))));
     }
     const rom = id => { const l = L.letters.find(x => x.id === id); return l ? l.rom || id : id; };
     if (clusters.length) {
-      blocks.push(h('section', { class: 'ww-group', 'data-clusters': '' }, h('h2', { class: 'ww-h2', text: 'Joined letters' }),
-        h('p', { class: 'ww-note', text: 'Two consonants written as one, the second below or beside the first. One opens when you can copy both of its letters.' }),
-        h('div', { class: 'ww-grid' }, clusters.map(c => cell(c.id, c.unlocked ? null
-          : `you can copy ${(c.need.length ? c.need : c.ids.filter(Boolean)).map(rom).join(' and ')}`)).filter(Boolean))));
+      // S25 G1: open when its letters lesson is finished and both letters are at Copy; the reason says which
+      blocks.push(section('ww-sec-joined', 'Joined letters', { 'data-clusters': '' },
+        'Two consonants written as one, the second below or beside the first. One opens after its letters lesson, once you can copy both of its letters.',
+        clusters.map(c => cell(c.id, c.unlocked ? null : (c.reason || 'Not open yet')))));
     }
-    if (words.length) blocks.push(wordsSection(words, rom, cell));
-    page.replaceChildren(head, intro, h('div', { class: 'ww-actions' }, go, freeBtn), ...blocks);
+    if (words.length) blocks.push(wordsSection(words, rom, cell, foldBtn));
+    // S25 F2: jump chips under the progress card
+    const jumps = [['Letters', 'ww-sec-letters'], ['Joined letters', clusters.length ? 'ww-sec-joined' : null], ['Words', words.length ? 'ww-sec-words' : null]]
+      .filter(([, id]) => id);
+    const chips = h('nav', { class: 'ww-chips', 'aria-label': 'Jump to a section' }, jumps.map(([t, id]) => {
+      const b = h('button', { type: 'button', class: 'btn btn-secondary ww-chip', 'data-jump': id, text: t });
+      b.addEventListener('click', () => {
+        const sec = document.getElementById(id);
+        if (!sec) return;
+        sec.scrollIntoView({ block: 'start' });
+        const hd = sec.querySelector('h2');
+        if (hd) { try { hd.focus({ preventScroll: true }); } catch { /* ignore */ } }
+      });
+      return b;
+    }));
+    page.replaceChildren(head, note || '', intro, h('div', { class: 'ww-actions' }, go, freeBtn), progressView(), chips, ...blocks, live);
     page.dataset.renderMs = (performance.now() - t0).toFixed(1);   // S22: build + attach, no layout read
   }
 
   // ---- S22: the Words section, by unit and lesson ----
-  function wordsSection(words, rom, cell) {
+  function wordsSection(words, rom, cell, foldBtn) {
     const wordCell = w => {
       if (w.unlocked) return cell(w.id);
       const r = w.reason || {};
-      const locked = r.kind === 'letters' ? `you can copy ${(r.ids || []).map(rom).join(', ')}` : `you finish its lesson`;
-      return cell(w.id, locked, reasonText(w.reason));
+      // S25 G2: the way forward; a link to the letters lesson when it can be opened
+      const link = r.kind === 'learn' && r.href ? { href: r.href, text: `Go to Letters ${r.num}` } : null;
+      return cell(w.id, reasonText(w.reason), link);
     };
-    const lessonsNode = u => u.lessons.map(ls => h('section', { class: 'ww-lesson', 'data-word-lesson': ls.lesson || '' },
+    const lessonsNode = u => u.lessons.map(ls => h('section', { class: 'ww-lesson', 'data-word-lesson': ls.lesson || '',
+      ...(ls.words.every(w => !w.unlocked) ? { 'data-all-locked': '' } : {}) },
       h('h4', { class: 'ww-h4', text: (P.lessonTitle && P.lessonTitle(ls.lesson)) || 'Words' }),
       h('div', { class: 'ww-grid ww-grid-words' }, ls.words.map(wordCell).filter(Boolean))));
     const groups = unitGroups(words);
@@ -224,8 +312,10 @@ export async function render(el, route) {
       return `${Number.isFinite(n) ? `Unit ${n}` : u.unit}${t ? ` · ${t}` : ''}`;
     };
     const countTxt = u => `${u.open} of ${u.n} open`;
+    let shut = 0;
     const units = groups.map((u, i) => {
       if (i <= curI) {
+        shut += u.n - u.open;
         return h('section', { class: 'ww-unit', 'data-word-unit': u.unit, 'data-open': '', 'data-built': '' },
           h('h3', { class: 'ww-h3' }, unitName(u), ' ', h('span', { class: 'ww-unit-n', text: countTxt(u) })), ...lessonsNode(u));
       }
@@ -239,12 +329,15 @@ export async function render(el, route) {
       });
       return d;
     });
-    return h('section', { class: 'ww-group', 'data-words': '' }, h('h2', { class: 'ww-h2', text: 'Words' }),
-      h('p', { class: 'ww-note', text: 'Words from your lessons. Copy them, write them from their meaning, then from their sound. A word opens when its lesson is done and you can copy each of its letters.' }),
-      ...units);
+    const sec = h('section', { class: 'ww-group', id: 'ww-sec-words', 'data-words': '' }, h('h2', { class: 'ww-h2', tabindex: '-1', text: 'Words' }),
+      h('p', { class: 'ww-note', text: 'Words from your lessons. Copy them, write them from their meaning, then from their sound. A word opens when its lesson is done and you can copy each of its letters.' }));
+    // S25 F2: the locked words of the open units fold behind one button (later units are closed already)
+    if (shut) sec.append(foldBtn(shut, o => sec.toggleAttribute('data-show-locked', o)));
+    sec.append(...units);
+    return sec;
   }
 
-  // ---- S19: the progress view ----
+  // ---- S19 / S25 F1: the progress view ----
   function progressView() {
     const now = Date.now();
     const groups = [
@@ -253,29 +346,35 @@ export async function render(el, route) {
       ['Joined letters', P.clusters.filter(c => c.unlocked).map(c => c.id), P.clusters.length],
       ['Words', P.words.filter(w => w.unlocked).map(w => w.id), P.words.length],
     ].filter(([, ids, all]) => ids.length || all);
-    const NAMES = ['New', ...STAGE_NAMES];
+    // S25 F1: three segments told apart by pattern (from memory / learning / new) and a line of counts
+    const KINDS = [['From memory', 'wp-mem', 'from memory'], ['Learning', 'wp-learn', 'learning'], ['New', 'wp-new', 'new']];
     const used = new Set();
     const rows = groups.map(([name, ids, all]) => {
       const st = groupStats(ids);
-      st.by.forEach((n, i) => { if (n) used.add(i); });
-      const segs = st.by.map((n, i) => (n ? h('span', { class: `wp-s${i}`, 'data-seg': NAMES[i], 'data-count': String(n), style: `flex: ${n} 1 0` }) : null)).filter(Boolean);
-      const words = st.by.map((n, i) => (n ? `${n} ${NAMES[i] === 'New' ? 'new' : `at ${NAMES[i]}`}` : null)).filter(Boolean).join(', ');
+      const n3 = [st.by[5] + st.by[6], st.by[1] + st.by[2] + st.by[3] + st.by[4], st.by[0]];
+      n3.forEach((n, i) => { if (n) used.add(i); });
+      const segs = n3.map((n, i) => (n ? h('span', { class: `wp-k ${KINDS[i][1]}`, 'data-seg': KINDS[i][0], 'data-count': String(n), style: `flex: ${n} 1 0` }) : null)).filter(Boolean);
+      const words = n3.map((n, i) => (n ? `${n} ${KINDS[i][2]}` : null)).filter(Boolean).join(' · ');
       const count = all && all !== ids.length ? `${ids.length} of ${all} open` : `${ids.length}`;
-      // review r3 #6: a group with nothing past New says so in words, inside its bar (not a bare strip)
-      const idle = !st.by.slice(1).some(Boolean);
+      const idle = !n3[0] && !n3[1];
       const label = `${name}: ${idle ? `not started yet${ids.length ? `, ${ids.length} new` : ''}${all && all !== ids.length ? `, ${ids.length} of ${all} open` : ''}` : words}`;
       return h('li', { class: 'wp-group', 'data-group': name, 'data-n': String(ids.length), ...(idle ? { 'data-idle': '' } : {}) },
         h('span', { class: 'wp-name' }, name, ' ', h('span', { class: 'wp-count', text: count })),
         h('span', { class: 'wp-seg', role: 'img', 'aria-label': label }, ...segs,
-          ...(idle ? [h('span', { class: 'wp-idle', 'aria-hidden': 'true', text: 'Not started yet' })] : [])));
+          ...(idle ? [h('span', { class: 'wp-idle', 'aria-hidden': 'true', text: 'Not started yet' })] : [])),
+        idle ? null : h('span', { class: 'wp-counts', 'aria-hidden': 'true', text: words }));
     });
     const legend = h('ul', { class: 'wp-legend', 'aria-hidden': 'true' },
-      [...used].sort().map(i => h('li', {}, h('span', { class: `wp-key wp-s${i}` }), NAMES[i])));
-    const { due, fresh, wordsReady } = writeCounts(P.ids, now);
+      [...used].sort().map(i => h('li', {}, h('span', { class: `wp-key ${KINDS[i][1]}` }), KINDS[i][0])));
+    const { due, fresh, wordsReady, left } = writeCounts(P.ids, now);
     const ready = wordsReady ? ' New words are ready.' : '';
-    const dueLine = h('p', { class: 'wp-due', 'data-due-today': String(due) }, due
-      ? [h('strong', { text: `${due} due today` }), ` to write from memory${fresh ? `, and ${fresh} still being learnt` : ''}.${ready}`]
-      : [fresh ? `Nothing due from memory today. ${fresh} still being learnt.${ready}` : `Nothing due today.${ready}`]);
+    // S25 G7: what is left of today's run (falls as the learner practises; Home / Practice read the same `left`)
+    const doneToday = P.ids.some(id => passedToday(prog.getItem(id), now));
+    const leftText = left > 0 ? ` ${left} left in today’s run.` : doneToday ? ' Today’s run is done.' : '';
+    // S25 F4: plain words
+    const dueLine = h('p', { class: 'wp-due', 'data-due-today': String(due), 'data-left': String(left) }, due
+      ? [h('strong', { text: `${due} due today` }), ` to write from memory${fresh ? `, and ${fresh} still to learn` : ''}.${ready}${leftText}`]
+      : [fresh ? `Nothing to write from memory today. ${fresh} still to learn.${ready}${leftText}` : `Nothing to write today.${ready}${leftText}`]);
     const weak = weakest(P.ids, 3);
     const weakBox = weak.length ? h('div', { class: 'wp-weak', 'data-weak': '' },
       h('p', { class: 'wp-weak-text', text: 'Hardest for you:' }),
@@ -303,16 +402,19 @@ export async function render(el, route) {
         h('div', { class: 'state-empty' }, h('p', { text: 'Nothing to write yet. Meet a letter in a lesson first.' })));
       return;
     }
+    newSession();   // S25 D6: the difference sheet opens by itself again once per pair
     let at = 0, passed = 0, skipped = 0;
     const rows = [];   // {id, before, after, stars}
     const box = h('div', { class: 'ww-session', 'data-session': '', 'data-total': String(list.length), ...(meet ? { 'data-meet': '' } : {}) });
+    const title = h('h1', { class: 'visually-hidden ww-title', tabindex: '-1', text: 'Writing practice' });
     const count = h('p', { class: 'ww-count' });
     const bar = h('div', { class: 'ww-bar', role: 'progressbar', 'aria-label': 'Practice', 'aria-valuemin': '0', 'aria-valuemax': String(list.length) },
       h('span', { class: 'ww-bar-fill' }));
     const quit = h('button', { type: 'button', class: 'btn btn-quiet ww-quit', text: 'End practice' });
     quit.addEventListener('click', () => (rows.some(r => r.done) ? done() : fromHome ? (location.hash = '#/') : grid()));
     const slot = h('div', { class: 'ww-slot' });
-    box.append(h('div', { class: 'ww-session-head' }, count, quit), bar, slot);
+    const headRow = h('div', { class: 'ww-session-head' }, count, quit);
+    box.append(title, headRow, bar, slot);
     page.replaceChildren(box);
     const nextItem = () => {
       stop();
@@ -329,7 +431,7 @@ export async function render(el, route) {
       const row = { id: item.id, item, before: from, after: from, stars: 0, done: false };
       rows.push(row);
       current = mountLadder(slot, item, {
-        strokes: S, rivals: rivalsFor(item, L), from, to,
+        strokes: S, rivals: rivalsFor(item, L), from, to, letters: L.letters,
         lastLabel: at + 1 < list.length ? (list.length - at > 1 ? 'Next item' : 'Finish') : 'Finish',
         onStage: (_, outcome, res) => {
           if (outcome === 'pass') { passed += 1; row.stars = Math.max(row.stars, (res && res.stars) || 1); } else if (outcome === 'skip') skipped += 1;
@@ -337,6 +439,8 @@ export async function render(el, route) {
           row.done = true;
         },
         onFinish: () => { at += 1; nextItem(); },
+        // S25 G6: Skip ends this item's turn (no stage change) and goes on to the next item
+        onSkip: () => { at += 1; nextItem(); },
       });
     };
     const done = () => {
@@ -344,23 +448,26 @@ export async function render(el, route) {
       bar.firstChild.style.width = '100%';
       const list2 = rows.filter(r => r.done);
       const moved = list2.filter(r => r.after > r.before);
+      // S25 F4: plain words: what the learner does next time (stage names stay on the ladder)
       const sum = h('ul', { class: 'ww-sum', 'aria-label': 'What you wrote' }, list2.map(r => h('li', { class: 'ww-sum-row', 'data-sum-item': r.id,
         'data-stars': String(r.stars), 'data-moved': String(r.after > r.before) },
       // after a practice the target can be shown: it has been written
       teNode(r.item.display, { class: 'ww-sum-te' }),
       h('span', { class: 'ww-sum-name', text: nameOf(r.item) }),
       r.stars ? starsNode(r.stars) : h('span', { class: 'ww-sum-skip', text: 'Skipped' }),
-      h('span', { class: 'ww-sum-move', text: r.after > r.before ? `Up to ${STAGE_NAMES[Math.min(5, r.after)]}` : r.before >= 4 ? `${STAGE_NAMES[Math.min(5, r.before)]} kept` : `At ${STAGE_NAMES[r.before]}` }))));
+      h('span', { class: 'ww-sum-move', text: nextTimeText(r.after) }))));
       const msg = h('div', { class: 'ww-done', tabindex: '-1', 'data-summary': '' },
         h('h2', { class: 'ww-h2', text: 'Practice done' }),
-        h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} moved up a stage.` : ''}`.trim() }),
+        h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} will be easier next time.` : ''}`.trim() }),
         sum,
         meet ? h('a', { class: 'btn btn-main', href: '#/', text: 'Back to Home' }) : h('a', { class: 'btn btn-main', href: '#/write', text: 'Back to writing' }));
       if (meet) { try { sessionStorage.removeItem('telugu.write-meet'); } catch { /* storage blocked */ } }
       else msg.querySelector('a.btn-main').addEventListener('click', e => { e.preventDefault(); if (location.hash !== '#/write') location.hash = '#/write'; else grid(); });
       slot.replaceChildren(msg);
-      count.textContent = 'Done';
-      quit.hidden = true;
+      // S25 F6: the finished run has no "Done" / "End practice" in its header
+      count.textContent = '';
+      headRow.hidden = true;
+      bar.hidden = true;
       try { msg.focus({ preventScroll: true }); } catch { /* ignore */ }
     };
     nextItem();

@@ -10938,5 +10938,314 @@
    "audio_hyd": {},
    "confidence": "checked"
   }
+ ],
+ "dialogues": [
+  {
+   "id": "u01.d1",
+   "title": "Saying hello",
+   "after": "u01.l1",
+   "setting": "You meet one of your partner's relatives.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Relative",
+     "voice": "f"
+    },
+    "b": {
+     "name": "You",
+     "voice": "m"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u01.namaskaram",
+     "slow": false,
+     "wrong": [
+      "u01.mari-miru",
+      "u01.bagunnanu"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s2",
+     "slow": false,
+     "wrong": [
+      "u01.bagunnanu",
+      "u01.mari-miru"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s3",
+     "slow": false,
+     "wrong": [
+      "u01.namaskaram",
+      "u01.s1"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.bagunnanu",
+     "slow": false,
+     "wrong": [
+      "u01.namaskaram",
+      "u01.s1"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u01.d2",
+   "title": "A small apology",
+   "after": "u01.l3",
+   "setting": "You bump into someone at a family gathering.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Guest",
+     "voice": "m"
+    },
+    "b": {
+     "name": "You",
+     "voice": "f"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u01.sorry",
+     "slow": false,
+     "wrong": [
+      "u01.avunu",
+      "u01.manchidi"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.parvaledu",
+     "slow": false,
+     "wrong": [
+      "u01.dhanyavadalu",
+      "u01.namaskaram"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.thanks",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.s2"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u01.d3",
+   "title": "Too fast for me",
+   "after": "u01.l4",
+   "setting": "A relative asks you something and you don't catch it.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Relative",
+     "voice": "m"
+    },
+    "b": {
+     "name": "You",
+     "voice": "f"
+    }
+   },
+   "lines": [
+    {
+     "who": "a",
+     "item": "u01.s1",
+     "slow": false,
+     "wrong": [
+      "u01.parvaledu",
+      "u01.s6"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s8",
+     "slow": false,
+     "wrong": [
+      "u01.namaskaram",
+      "u01.s5"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s10",
+     "slow": false,
+     "wrong": [
+      "u01.s6",
+      "u01.avunandi"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.sare",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.sorry"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s1",
+     "slow": true,
+     "wrong": [
+      "u01.s8",
+      "u01.thanks"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s4",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.s9"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.telugu-konchem",
+     "slow": false,
+     "wrong": [
+      "u01.s2",
+      "u01.kshaminchandi"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.manchidi",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.sorry"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u01.d4",
+   "title": "Welcome in",
+   "after": "u01.l5",
+   "setting": "You arrive at a relative's home.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Host",
+     "voice": "f"
+    },
+    "b": {
+     "name": "You",
+     "voice": "m"
+    }
+   },
+   "lines": [
+    {
+     "who": "a",
+     "item": "u01.s11",
+     "slow": false,
+     "wrong": [
+      "u01.vellostanu",
+      "u01.artham-kaledu"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.thanks",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.vellostanu"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.bagunnara",
+     "slow": false,
+     "wrong": [
+      "u01.jagratta",
+      "u01.malli-kaluddam"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s4",
+     "slow": false,
+     "wrong": [
+      "u01.s13",
+      "u01.kurchondi"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u01.d5",
+   "title": "Saying goodbye",
+   "after": "u01.l5",
+   "setting": "It is time to leave after a visit.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Host",
+     "voice": "m"
+    },
+    "b": {
+     "name": "You",
+     "voice": "f"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u01.s12",
+     "slow": false,
+     "wrong": [
+      "u01.s11",
+      "u01.s2"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s13",
+     "slow": false,
+     "wrong": [
+      "u01.s11",
+      "u01.artham-kaledu"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.jagratta",
+     "slow": false,
+     "wrong": [
+      "u01.randi",
+      "u01.kadu"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s7",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u01.randi"
+     ]
+    }
+   ],
+   "confidence": "low"
+  }
  ]
 }

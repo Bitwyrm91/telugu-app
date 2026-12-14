@@ -1,7 +1,7 @@
 // router.js: hash router (SPECS S10 "Routes").
 //   #/ home path · #/onboard · #/lesson/<lessonId> · #/letters · #/letters/<lessonId>
 //   #/notes/<unitId> · #/settings · #/dev/type. Unknown route -> home.
-// Phase 4 adds #/review and #/stats: add rows to ROUTES then.
+// Phase 4: #/review and #/stats (S11). A trailing `?a=b` query is allowed on any route (route.query).
 
 const ROUTES = [
   { re: /^\/$/, name: 'home', keys: [] },
@@ -15,6 +15,12 @@ const ROUTES = [
   { re: /^\/game$/, name: 'game', keys: [] }, // game (GAME-PLAN.md)
   { re: /^\/write$/, name: 'write', keys: [] },                   // S17 writing trainer
   { re: /^\/write\/([^/]+)$/, name: 'writeItem', keys: ['id'] },
+  { re: /^\/talk$/, name: 'talk', keys: [] },                     // S23 conversations
+  { re: /^\/talk\/([^/]+)$/, name: 'talkRun', keys: ['id'] },
+  { re: /^\/review$/, name: 'review', keys: [] },                 // S11 F2
+  { re: /^\/stats$/, name: 'stats', keys: [] },                   // S11 F3
+  { re: /^\/phrases$/, name: 'phrases', keys: [] },               // S24 phrasebook
+  { re: /^\/practice$/, name: 'practice', keys: [] },             // S27 Practice tab
 ];
 
 export const HOME = Object.freeze({ name: 'home', params: {}, path: '/' });
@@ -24,8 +30,15 @@ export const HOME = Object.freeze({ name: 'home', params: {}, path: '/' });
 export function parse(hash) {
   let path = String(hash ?? '').replace(/^#/, '');
   if (path === '') path = '/';
+  // F4: an optional query (`#/notes/u01?from=u01.l1`) is kept in `path` and given as `query`.
+  const qi = path.indexOf('?');
+  const bare = qi < 0 ? path : path.slice(0, qi) || '/';
+  let query = null;
+  if (qi >= 0) {
+    try { query = Object.fromEntries(new URLSearchParams(path.slice(qi + 1))); } catch { query = {}; }
+  }
   for (const r of ROUTES) {
-    const m = r.re.exec(path);
+    const m = r.re.exec(bare);
     if (!m) continue;
     const params = {};
     try {
@@ -34,7 +47,7 @@ export function parse(hash) {
       return null; // malformed escape
     }
     if (Object.values(params).some(v => v.trim() === '')) return null;
-    return { name: r.name, params, path };
+    return query ? { name: r.name, params, path, query } : { name: r.name, params, path };
   }
   return null;
 }

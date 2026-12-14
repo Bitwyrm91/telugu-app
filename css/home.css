@@ -193,7 +193,6 @@
   font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2);
 }
 .home-strip-streak { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.home-strip-next { min-width: 0; text-align: end; overflow-wrap: anywhere; }
 @media (min-width: 1100px) { .home-strip { display: none; } }
 @media (max-width: 1099.98px) { .side:has(.home-next) { display: none; } }   /* the panel is a wide-screen extra */
 
@@ -218,7 +217,95 @@
 .home-play-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
 .home-play-note { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 
+/* S11 F2: the Review card (above the Writing card); S11 F3: the streak line links to #/stats */
+.home-review-slot:empty { display: none; }
+.home-review-slot { margin-bottom: 16px; }
+.home-review-due { border: 2px solid var(--primary); }
+.home-review-badge { margin-inline-start: auto; flex: none; min-width: 32px; padding: 4px 10px; border-radius: 999px; text-align: center; font-weight: 700; background: var(--primary); color: var(--on-primary, #fff); }
+.home-review:not(.home-review-due) .home-play-icon { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
+.home-stats-link { min-height: 44px; color: var(--ink-2); text-decoration: none; border-radius: 8px; }
+.home-stats-link > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.home-stats-link:hover > span { text-decoration-color: currentColor; }
+.home-stats-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.home-chev { width: 16px; height: 16px; flex: none; }
+a.home-streak { display: inline-flex; width: fit-content; }
+
+/* ==== S27 ==== */
+/* D: a locked node is a button (focusable; a tap shows why) */
+button.path-node, button.side-node {
+  margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+  text-align: start; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+button.path-node { width: 100%; }
+.path-node:focus-visible, .side-node:focus-visible, .more-node:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.node-state.node-reason { color: var(--ink); font-weight: 600; }
+.path-node[data-continue] .node-state { color: var(--primary); font-weight: 600; }
+
+/* C: the strip: streak + XP (links to stats) and today's goal with a bar */
+.home-strip { flex-wrap: wrap; row-gap: 4px; }
+.home-strip-streak { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; column-gap: 6px; }
+.home-xp { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-goal { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; flex: 0 1 auto; margin-inline-start: auto; }
+.home-goal-text { font-variant-numeric: tabular-nums; }
+.home-goal-bar { position: relative; flex: none; width: 56px; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.home-goal-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--goal, 0) * 100%); background: var(--primary); border-radius: inherit; }
+.home-goal[data-met="true"] .home-goal-text { color: var(--primary); font-weight: 600; }
+.home-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
+.home-next .home-goal { display: flex; margin: 4px 0 0; }
+.home-next .home-streak { flex-wrap: wrap; }
+
+/* A: the one "next up" card carries the weight; then a quiet "All practice" link */
+.home-up-slot:empty { display: none; }
+.home-up-slot { margin-bottom: 8px; }
+.home-up { border: 2px solid var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+.home-all-practice {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 16px;
+  color: var(--primary); font-weight: 600; text-decoration: none; border-radius: 8px;
+}
+.home-all-practice > span { text-decoration: underline; text-underline-offset: 3px; }
+.home-all-practice:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* B: the unit-complete card (top of Home) */
+.home-complete { margin-top: 0; align-items: stretch; text-align: start; padding: 16px; gap: 8px; }
+.uc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.uc-link, .uc-plain { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--ink); text-decoration: none; }
+.uc-link:hover { background: var(--primary-bg); }
+.uc-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+.uc-plain { color: var(--ink-2); }
+.uc-icon { display: inline-flex; flex: none; color: var(--primary); }
+.uc-text { min-width: 0; overflow-wrap: anywhere; }
+.uc-te { font-size: var(--te-body, 1.25rem); }
+.uc-chev { width: 16px; height: 16px; margin-inline-start: auto; flex: none; color: var(--ink-2); }
+.home-complete .unit-end-note { text-align: center; }
+
+/* B: "More letters" after the last built unit */
+.path-more { display: grid; gap: 12px; }
+.path-more-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.more-node { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border-radius: 16px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); }
+a.more-node { border: 2px solid var(--primary); }
+.more-node[data-state="locked"] .side-square { background: var(--surface-2); border-color: var(--surface-2); }
+.more-label { align-items: flex-start; }
+.more-glyphs { font-size: var(--te-body, 1.25rem); line-height: 1.6; color: var(--ink-2); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home-up { box-shadow: none; }
+}
+:root[data-theme="dark"] .home-up { box-shadow: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .path-node[data-state="open"] .node-circle,
   .side-node[data-state="open"] .side-square { animation: none; }
+}
+
+/* S27 A: under 240 px (360 px at 200 % zoom) the next-up card stacks, so no word is cut */
+@media (max-width: 239.98px) {
+  .home-play { flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .home-play-text { flex: 1 1 100%; }
+  .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; hyphens: auto; }
+  .uc-icon { display: none; }
+  .uc-link, .uc-plain { padding: 4px; }
+  .uc-text { overflow-wrap: break-word; hyphens: auto; }
+  .home-play-icon { width: 40px; height: 40px; }
+  .home-goal { flex-wrap: wrap; margin-inline-start: 0; }
 }

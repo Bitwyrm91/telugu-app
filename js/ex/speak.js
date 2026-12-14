@@ -82,7 +82,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const pair = it ? audioButtons(it, cx) : null;
   const prompt = it
     ? h('div', { class: 'ex-prompt speak-prompt', 'data-card': '' },
-        politenessChip(it.register),
+        politenessChip(it.register, { cx, answer: it.te }),   // S26 rules 1, 6
         h('div', { class: 'stack-row' }, pair,
           h('div', { class: 'stack' }, teWords(it, cx, size), h('p', { class: 'en', text: it.en }))))
     : null;
@@ -104,7 +104,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const skipBtn = h('button', { type: 'button', class: 'btn btn-quiet speak-skip', text: "Can't speak now" });
   const againBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-again', hidden: true, text: 'Not yet' });
   const goodBtn = h('button', { type: 'button', class: 'btn btn-main speak-good', hidden: true, text: 'Sounded right' });
-  const rateQ = h('p', { class: 'speak-rate-q', text: 'How did it sound next to the recording?' });
+  const rateQ = h('p', { class: 'speak-rate-q', text: 'Play your recording, then the model. How did yours sound?' });   // S26 rule 11
   // design 4 #3/#7: the question sits right above its two answers, in the bar, with the word and its
   // model audio beside it (the prompt card may have scrolled away on a phone)
   const rate = h('div', { class: 'speak-rate', hidden: true }, rateQ,

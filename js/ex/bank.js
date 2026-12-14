@@ -5,6 +5,7 @@ import {
   h, ensureStyles, makeCtx, tePrompt, enPrompt, listenPrompt, title, actionBar, showVerdict,
   correctAnswer, infoRow, autoplay, shortcutOk,
 } from './common.js';
+import { bankWhy } from '../grade.js';
 import { tileBoard } from './board.js';
 
 const TITLES = {
@@ -21,7 +22,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
 
   let prompt;
   if (ex.type === 'bank_te_en') prompt = tePrompt(ex.prompt, cx);
-  else if (ex.type === 'bank_en_te') prompt = enPrompt(ex.prompt);
+  else if (ex.type === 'bank_en_te') prompt = enPrompt(ex.prompt, { cx,   // S26 rules 1, 6
+    answer: (ex.accept || []).map(o => (Array.isArray(o) ? o.map(t => (t && t.te) ?? t).join(' ') : String(o))) });
 
   const english = ex.type === 'bank_te_en';
   const tiles = (ex.bank || []).map(b => english
@@ -57,7 +59,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     showResult(result) {
       done = true;
       const st = result.skipped ? '' : result.close ? 'close' : result.correct ? 'right' : 'wrong';
-      board.lock(st);
+      // S26 rule 2: a wrong order marks only the tiles that are out of place or not in the sentence
+      board.lock(st, st === 'wrong' ? bankWhy(board.values(), ex.accept || [], english).marks : null);
       if (prompt.reveal) prompt.reveal();
       const it = cx.item(ex.itemIds && ex.itemIds[0]);
       const extra = [];

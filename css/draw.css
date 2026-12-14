@@ -89,6 +89,12 @@
 .draw-step-actions .draw-skip.btn-quiet { flex: 0 1 auto; white-space: nowrap; }
 .draw-step-actions .ex-continue { flex: 1 1 auto; }
 
+/* S25 A5 / A6: a sign's grey base is the whole syllable from the font (no data outline, no ghost carrier) */
+.draw-syl { fill: var(--line); stroke: var(--border); stroke-width: 8; paint-order: stroke; }
+.draw[data-syl] .draw-outline, .draw[data-syl] .draw-ghost { display: none; }
+.draw.is-finished .draw-syl { fill: var(--accent); stroke: var(--ink); }
+.draw.is-finished[data-syl] .draw-outline { display: none; }
+
 /* S18: with the pad's placement the panel shows the pad's guides in every stage */
 .draw-headline { stroke: var(--border); stroke-width: 4; stroke-dasharray: 24 18; }
 .draw-midline { stroke: var(--border); stroke-width: 3; stroke-dasharray: 4 22; stroke-linecap: round; }

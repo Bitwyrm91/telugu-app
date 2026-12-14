@@ -3,17 +3,21 @@
 //   mountPad(root, {text, carrier, modelAlpha, guides, label, layout, cellMarks, onPenDown, onPenUp}) -> pad
 //     text        the target text (placement and the model layer)
 //     carrier     the carrier glyph of a sign (drawn as grey pre-ink, always)
-//     modelAlpha  opacity of the model glyph (0 = none); pad.setModel(a) changes it
+//     modelAlpha  model shown when > 0 (0 = none; S25: drawn opaque in --wl-trace or as a dotted outline);
+//     modelStyle 'fill' | 'outline'; pad.setModel(a, style) changes them
 //     layout      a word box (write/word.js wordLayout): {w, h, base, head, mid, cells: [{text, x, size, x0, x1}]}
 //                 default: one letter in a 1000 x 1000 box at placement(text)
 //   pad.strokes() -> [[x, y], ...][] in box units · pad.timed() -> [{pts, t, at}] (t: ms from the stroke's start;
 //     at: the stroke's start on the event clock, null for test ink) · pad.pointer() · pad.size() -> {w, h, css} (S21)
 //   pad.undo() · pad.clear() · pad.inkLength() · pad.count()
-//   pad.mark(res) draws a failed grade: the model, missing parts as a soft "wrong"-tinted band with a dotted line, extra ink circled,
-//     res.cell (a word's cell index) tinted; pad.unmark()
-//   pad.compare(fits | null) draws the model over the ink, aligned as the grader aligned it
+//   pad.mark(res) draws a failed grade (S25 D2): missing parts as a thick dashed line along the model, extra ink in
+//     a ring of short dashes, the look-alike spot (res.spot) as a double ring, res.cell tinted. The ink is never
+//     painted over or recoloured (D1). pad.unmark()
+//   pad.compare(fits | null) draws the model as a hollow dotted outline UNDER the ink, aligned as graded
+//   pad.setModel(alpha, style?) the model layer: 'fill' (Trace, Show me) or 'outline' (Fade); pad.model() -> style | null;
+//     el[data-model] = fill | outline | none
 //     fits: [{text, size, x, base, s, ox, oy}]: the text at its own placement, then p -> [ox + s x, oy + s y]
-//   pad.setHint([x, y] | null) a start ring · pad.replay(model?) -> Promise (the learner's strokes, timed)
+//   pad.setHint([x, y] | null) a start ring · pad.replay(model?, {only}) -> Promise (the learner's strokes, timed; only: the model's strokes alone)
 //   pad.destroy()
 //   Test hook on the element: el.__pad = {add(strokes), pl, layout, drawn()} draws strokes without a pointer.
 //   S20 review: every compare model is kept inside the pad (fitInside); missing-part marks and the look-alike
@@ -28,7 +32,7 @@
 // never draws. Pointer capture keeps the stroke when the finger leaves the box: points outside are skipped
 // and the stroke goes on where it comes back in. While a stroke is down the page gets the class
 // is-writing (no selection, no pull-to-refresh: write.css).
-// pad.settle() (S19): after a pass the ink turns the accent colour (a short pulse unless reduced motion).
+// pad.settle() (S19): after a pass the ink turns the pass colour (--wl-pass-ink) (a short pulse unless reduced motion).
 
 import { BOX } from './shape.js';
 import { placement, FAMILY, inkBox } from './glyph.js';
@@ -116,13 +120,19 @@ export function mountPad(root, opts = {}) {
   cv.className = 'wpad-canvas';
   cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', opts.label || 'Writing box');
+  cv.tabIndex = -1;   // S25 D6: focus can return to the pad (not a tab stop)
   el.append(cv);
+  el.dataset.model = (opts.modelAlpha || 0) > 0 ? (opts.modelStyle || 'fill') : 'none';
+  // test hooks (S25 A6): the model text and the carrier layer (none for a sign: the whole syllable is the model)
+  if (opts.text) el.dataset.text = opts.text;
+  if (opts.carrier) el.dataset.carrier = opts.carrier;
   root.append(el);
   const ctx = cv.getContext('2d');
   const bg = document.createElement('canvas'), bgx = bg.getContext('2d');      // guides, model, marks
   const ink = document.createElement('canvas'), inkx = ink.getContext('2d');   // bg + committed ink + live
 
   let modelAlpha = opts.modelAlpha || 0;
+  let modelStyle = opts.modelStyle || 'fill';   // S25: 'fill' (Trace, Show me) | 'outline' (Fade)
   let strokes = [];        // [{pts: [[x,y]...], w: [..], t: [..]}]
   let live = null;         // the stroke being drawn {id, pts, w, t, owned, moved, drawn}
   let tail = [];           // predicted points (display only)
@@ -135,12 +145,15 @@ export function mountPad(root, opts = {}) {
   let k = 1, dpr = 1, cssW = 0;
   let C = null;
 
+  // S25 D2 / D5: writing-scoped colours (write.css, light and dark): guides, model and marks each 3:1 or more
+  // against the pad, the marks and the model also against the ink
   function colors() {
     C = {
-      ink: cssVar(el, '--ink', '#1F1A17'), line: cssVar(el, '--line', '#DDD2C1'), border: cssVar(el, '--border', '#8C7F70'),
-      wrong: cssVar(el, '--wrong', '#A8231C'), wrongBg: cssVar(el, '--wrong-bg', 'rgba(168,35,28,0.08)'),
-      primary: cssVar(el, '--primary', '#0B6B63'), carrier: cssVar(el, '--ink-2', '#574C44'), accent: cssVar(el, '--accent', '#E9A100'),
-      close: cssVar(el, '--close', '#7A4F00'), closeBg: cssVar(el, '--close-bg', '#FBF0D2'),
+      ink: cssVar(el, '--ink', '#1F1A17'), line: cssVar(el, '--wl-guide', '#8C7F70'), border: cssVar(el, '--wl-base', '#574C44'),
+      wrong: cssVar(el, '--wl-missing', '#D33A2C'), extra: cssVar(el, '--wl-extra', '#D33A2C'), wrongBg: cssVar(el, '--wrong-bg', 'rgba(168,35,28,0.08)'),
+      primary: cssVar(el, '--primary', '#0B6B63'), carrier: cssVar(el, '--ink-2', '#574C44'), accent: cssVar(el, '--wl-pass-ink', '#1B6E36'),
+      close: cssVar(el, '--wl-spot', '#A86B00'), closeBg: cssVar(el, '--surface', '#FFFFFF'),
+      model: cssVar(el, '--wl-model', '#1A8278'), trace: cssVar(el, '--wl-trace', '#9A8F84'),
     };
   }
 
@@ -164,9 +177,22 @@ export function mountPad(root, opts = {}) {
 
   function schedule() { if (!raf && alive) raf = requestAnimationFrame(paint); }
 
-  function drawModel(c, alpha, color) {
-    c.save(); c.globalAlpha = alpha; c.fillStyle = color; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-    for (const cell of L.cells) { c.font = fontStr(cell.size * k); c.fillText(cell.text, cell.x * k, L.base * k); }
+  // the model: 'fill' (Trace, Show me: solid, 3:1 on the pad) or 'outline' (Fade, Compare: a hollow dotted outline)
+  function drawModel(c, alpha, color, style = modelStyle) {
+    c.save(); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    for (const cell of L.cells) {
+      c.font = fontStr(cell.size * k);
+      if (style === 'outline') outlineText(c, cell.text, cell.x * k, L.base * k);
+      // S25 D5: the fill is opaque in its own colour (3:1 on the pad, the ink 4:1 on it); alpha only switches it on
+      else { c.fillStyle = color; c.fillText(cell.text, cell.x * k, L.base * k); }
+    }
+    c.restore();
+  }
+  function outlineText(c, text, x, y) {
+    c.save();
+    c.strokeStyle = C.model; c.lineWidth = Math.max(1.5, 7 * k); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.setLineDash([0.1, 15 * k]);
+    c.strokeText(text, x, y);
     c.restore();
   }
 
@@ -180,7 +206,7 @@ export function mountPad(root, opts = {}) {
     }
     if (opts.guides !== false) {
       c.save();
-      c.strokeStyle = C.line; c.lineWidth = Math.max(1, 3 * k);
+      c.strokeStyle = C.line; c.lineWidth = Math.max(1.5, 4 * k);
       const ln = (y, dash) => { c.setLineDash(dash.map(d => d * k)); c.beginPath(); c.moveTo(40 * k, y * k); c.lineTo((W - 40) * k, y * k); c.stroke(); };
       ln(L.head, [24, 18]); ln(L.mid, [4, 22]);
       c.strokeStyle = C.border; ln(L.base, []);
@@ -197,25 +223,18 @@ export function mountPad(root, opts = {}) {
       c.save(); c.globalAlpha = 0.45; c.fillStyle = C.carrier; c.font = fontStr(L.cells[0].size * k);
       c.fillText(opts.carrier, L.cells[0].x * k, L.base * k); c.restore();
     }
-    const showModel = marks ? Math.max(modelAlpha, 0.3) : modelAlpha;
-    if (showModel > 0 && !fits) drawModel(c, showModel, C.ink);
-    if (marks && marks.res) {
-      // review r3 #2: a missing part must never look like written ink. It is a soft wide band in the
-      // "wrong" tint with a dotted line along the model's path: a zone to fill, not a stroke.
-      const path = run => {
-        c.beginPath();
-        run.forEach((p, i) => (i ? c.lineTo(p[0] * k, p[1] * k) : c.moveTo(p[0] * k, p[1] * k)));
-        if (run.length === 1) c.lineTo(run[0][0] * k + 0.1, run[0][1] * k);
-      };
-      c.save();
-      c.strokeStyle = C.wrong; c.lineCap = 'round'; c.lineJoin = 'round';
-      const missing = (marks.res.missing || []).map(run => run.map(follow(run)));   // on the model as drawn (fitInside)
-      c.globalAlpha = 0.14; c.lineWidth = 96 * k;
-      for (const run of missing) { path(run); c.stroke(); }
-      c.globalAlpha = 1; c.lineWidth = 9 * k; c.setLineDash([0.1, 22 * k]);
-      for (const run of missing) { path(run); c.stroke(); }
+    // S25 D1: the model (Compare, after a fail) is a hollow dotted outline under the ink, aligned as graded
+    if (fits) {
+      c.save(); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+      for (const { fit: f } of fits) {
+        c.setTransform(k * f.s, 0, 0, k * f.s, k * f.ox, k * f.oy);
+        c.font = fontStr(f.size);
+        c.strokeStyle = C.model; c.lineWidth = 7 / f.s; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.setLineDash([0.1, 15 / f.s]);
+        c.strokeText(f.text, f.x, f.base);
+      }
       c.restore();
-    }
+    } else if (modelAlpha > 0) drawModel(c, modelAlpha, C.trace);
     if (hint && !marks) {
       c.save();
       c.strokeStyle = C.primary; c.fillStyle = C.primary; c.lineWidth = 8 * k;
@@ -226,18 +245,29 @@ export function mountPad(root, opts = {}) {
     bgDirty = false;
   }
 
+  // the marks of a failed check, over the ink (they never cover it: thin lines, no fills)
+  function drawMarks(c) {
+    if (!(marks && marks.res)) return;
+    const path = run => {
+      c.beginPath();
+      run.forEach((p, i) => (i ? c.lineTo(p[0] * k, p[1] * k) : c.moveTo(p[0] * k, p[1] * k)));
+      if (run.length === 1) c.lineTo(run[0][0] * k + 0.1, run[0][1] * k);
+    };
+    // S25 D2: a missing part is a thick dashed line along the model there
+    const missing = (marks.res.missing || []).map(run => run.map(follow(run)));   // on the model as drawn (fitInside)
+    c.save();
+    c.strokeStyle = C.wrong; c.lineCap = 'butt'; c.lineJoin = 'round';
+    c.lineWidth = 14 * k; c.setLineDash([28 * k, 16 * k]);
+    for (const run of missing) { path(run); c.stroke(); }
+    c.restore();
+  }
+
   function overlays(c) {
-    if (fits) {
-      c.save(); c.globalAlpha = 0.45; c.fillStyle = C.primary; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-      for (const { fit: f } of fits) {
-        c.setTransform(k * f.s, 0, 0, k * f.s, k * f.ox, k * f.oy);
-        c.font = fontStr(f.size); c.fillText(f.text, f.x, f.base);
-      }
-      c.restore();
-    }
+    drawMarks(c);
     if (marks && marks.res) {
+      // S25 D2: extra ink: a ring of short dashes
       c.save();
-      c.strokeStyle = C.wrong; c.lineWidth = 7 * k; c.setLineDash([16 * k, 10 * k]);
+      c.strokeStyle = C.extra; c.lineWidth = 7 * k; c.setLineDash([8 * k, 9 * k]); c.lineCap = 'butt';
       // with a look-alike spot the spot names the difference: no second, red ring on the same cell
       for (const run of marks.res.spot ? [] : marks.res.extra || []) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -258,13 +288,15 @@ export function mountPad(root, opts = {}) {
         const rx = Math.min(Math.abs(b[0] - a[0]) / 2 + R, W / 2 - E), ry = Math.min(Math.abs(b[1] - a[1]) / 2 + R, H / 2 - E);
         const cx = clamp((a[0] + b[0]) / 2, rx + E, W - rx - E), cy = clamp((a[1] + b[1]) / 2, ry + E, H - ry - E);
         spotDrawn = [cx - rx, cy - ry, cx + rx, cy + ry];
+        // S25 D2: the look-alike spot is a double ring (two solid lines, no fill: the ink under it stays as written)
         c.save();
-        c.beginPath();
-        if (tight) roundRect(c, (cx - rx) * k, (cy - ry) * k, 2 * rx * k, 2 * ry * k, 40 * k);
-        else c.ellipse(cx * k, cy * k, rx * k, ry * k, 0, 0, Math.PI * 2);
-        c.globalAlpha = 0.35; c.fillStyle = C.closeBg; c.fill();
-        c.globalAlpha = 1; c.strokeStyle = C.closeBg; c.lineWidth = 16 * k; c.stroke();   // a halo: readable on the pink cell
-        c.strokeStyle = C.close; c.lineWidth = 9 * k; c.setLineDash([22 * k, 12 * k]); c.stroke();
+        c.strokeStyle = C.close; c.lineWidth = 6 * k;
+        for (const g of [0, 20]) {
+          c.beginPath();
+          if (tight) roundRect(c, (cx - rx + g) * k, (cy - ry + g) * k, (2 * rx - 2 * g) * k, (2 * ry - 2 * g) * k, Math.max(8, 40 - g) * k);
+          else c.ellipse(cx * k, cy * k, Math.max(8, rx - g) * k, Math.max(8, ry - g) * k, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
         c.restore();
       }
     }
@@ -288,7 +320,8 @@ export function mountPad(root, opts = {}) {
   function paintInk() {
     inkx.clearRect(0, 0, ink.width, ink.height);
     inkx.drawImage(bg, 0, 0);
-    inkStyle(inkx, marks || fits ? C.carrier : settled ? C.accent : C.ink);
+    // S25 D1: the ink is never recoloured after a fail; after a pass it turns the pass colour (3:1 or more)
+    inkStyle(inkx, settled ? C.accent : C.ink);
     for (const s of strokes) inkPieces(inkx, k, s.pts, s.w);
     overlays(inkx);
     if (live && live.owned) live.drawn = 0;
@@ -420,8 +453,9 @@ export function mountPad(root, opts = {}) {
   const setFits = f => { fits = f && f.length ? f.map(x => fitInside(x, W, H)) : null; el.toggleAttribute('data-compare', !!fits); };
 
   // ---- replay: the learner's own strokes, at their speed, over the model's demo when given ----
-  function replay(model = null) {
-    if (!strokes.length || replaying) return Promise.resolve(false);
+  // (only: S25 G5 "Show me": the model's strokes alone, drawn solid one after another, no learner ink)
+  function replay(model = null, { only = false } = {}) {
+    if ((!strokes.length && !only) || replaying || (only && !(model && model.length))) return Promise.resolve(false);
     if (!C) colors();
     if (bgDirty) paintBg();
     const reduce = reducedMotion();
@@ -429,7 +463,7 @@ export function mountPad(root, opts = {}) {
     // a timeline: [{pts, w, t: [abs ms], color, alpha}]
     const tl = [];
     let at = 0;
-    for (const s of strokes) {
+    for (const s of only ? [] : strokes) {
       const ts = s.t && s.t.length === s.pts.length ? s.t : s.pts.map((p, i) => (i ? null : 0));
       if (ts.includes(null)) {   // test ink: no times; a steady hand speed
         let acc = 0;
@@ -445,7 +479,7 @@ export function mountPad(root, opts = {}) {
       for (const pts of model) {
         let acc = 0;
         const ts = pts.map((p, i) => { if (i) acc += dist(pts[i - 1], p) / PEN; return mt + (reduce ? 0 : acc); });
-        tl.push({ pts, w: pts.map(() => BASE_W * 0.9), t: ts, color: C.primary, alpha: 0.4, model: true });
+        tl.push({ pts, w: pts.map(() => BASE_W * (only ? 1.2 : 0.9)), t: ts, color: C.primary, alpha: only ? 1 : 0.4, model: true });
         mt += (reduce ? 400 : acc + 250);
       }
       at = Math.max(mine, mt);
@@ -468,7 +502,7 @@ export function mountPad(root, opts = {}) {
           ctx.restore();
         }
         if (tt < at + 200) requestAnimationFrame(step);
-        else { replaying = null; delete el.dataset.replay; inkDirty = true; schedule(); resolve(true); }
+        else { replaying = null; delete el.dataset.replay; inkDirty = true; bgDirty = bgDirty || only; schedule(); resolve(true); }
       };
       requestAnimationFrame(step);
     });
@@ -484,14 +518,18 @@ export function mountPad(root, opts = {}) {
     inkLength: () => strokes.reduce((a, s) => a + s.pts.reduce((b, p, i) => b + (i ? dist(s.pts[i - 1], p) : 0), 0), 0),
     count: () => strokes.length,
     undo() { strokes.pop(); marks = null; unsettle(); setFits(null); redrawAll(); },
-    clear() { strokes = []; marks = null; unsettle(); setFits(null); redrawAll(); },
+    clear() {
+      if (replaying) { replaying = null; delete el.dataset.replay; bgDirty = true; }   // "My turn" stops a demo
+      strokes = []; marks = null; unsettle(); setFits(null); redrawAll();
+    },
     settle() {
       settled = true; marks = null; setFits(null);
       el.setAttribute('data-settled', reducedMotion() ? 'still' : 'pulse');
       redrawAll();
     },
     settled: () => settled,
-    setModel(a) { if (a !== modelAlpha) { modelAlpha = a; redrawAll(); } },
+    setModel(a, style = null) { const st = style || modelStyle; if (a !== modelAlpha || st !== modelStyle) { modelAlpha = a; modelStyle = st; el.dataset.model = a > 0 ? st : 'none'; redrawAll(); } },
+    model: () => (modelAlpha > 0 ? modelStyle : null),
     setHint(p) { const same = JSON.stringify(p || null) === JSON.stringify(hint); if (!same) { hint = p || null; el.toggleAttribute('data-hint', !!hint); redrawAll(); } },
     mark(res) { marks = { res }; redrawAll(); },
     unmark() { if (marks || fits) { marks = null; setFits(null); redrawAll(); } },
