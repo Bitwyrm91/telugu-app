@@ -21,9 +21,9 @@ import { shareBlock } from './write-share.js';
 const CHIP = { right: ['tick', 'Looks right'], wrong: ['cross', 'Wrong'], unsure: ['question', 'Not sure'] };
 
 export function chip(verdict) {
-  if (!verdict) return h('span', { class: 'rv-chip rv-chip-none', 'data-chip': 'none', text: 'Not yet' });
+  if (!verdict) return h('span', { class: 'sr-chip sr-chip-none', 'data-chip': 'none', text: 'Not yet' });
   const [ic, words] = CHIP[verdict];
-  return h('span', { class: `rv-chip rv-chip-${verdict}`, 'data-chip': verdict }, icon(ic), h('span', { text: words }));
+  return h('span', { class: `sr-chip sr-chip-${verdict}`, 'data-chip': verdict }, icon(ic), h('span', { text: words }));
 }
 
 /** The letters with stroke data, in the letter chart's order. */
@@ -40,10 +40,10 @@ export function mountReview(page, P) {
   let alive = true, cleanup = [], pad = null, view = 'letter';
   let i = Math.min(rv.load().pos, Math.max(0, ids.length - 1));
 
-  const head = h('div', { class: 'rv-top' },
-    h('a', { class: 'btn btn-quiet rv-back', href: '#/settings' }, icon('back'), h('span', { text: 'Settings' })),
-    h('h1', { class: 'screen-title rv-title', text: 'Check stroke order' }));
-  const body = h('div', { class: 'rv-body' });
+  const head = h('div', { class: 'sr-top' },
+    h('a', { class: 'btn btn-quiet sr-back', href: '#/settings' }, icon('back'), h('span', { text: 'Settings' })),
+    h('h1', { class: 'screen-title sr-title', text: 'Check stroke order' }));
+  const body = h('div', { class: 'sr-body' });
   const root = h('div', { class: 'rv', 'data-review': '' }, head, body);
   page.append(root);
 
@@ -79,52 +79,52 @@ export function mountReview(page, P) {
     root.dataset.letter = id;
     const verdict = rv.verdictOf(id);
     const n = entry.strokes.length;
-    const name = h('div', { class: 'rv-name' },
-      teNode(showOf(letter), { class: 'rv-glyph' }),
-      h('span', { class: 'rv-rom', text: nameOf(letter) }),
-      h('span', { class: 'rv-count', text: `${n} stroke${n === 1 ? '' : 's'}` }));
-    const progress = h('div', { class: 'rv-progress' },
-      h('span', { class: 'rv-pos', 'data-pos': '', text: `${i + 1} of ${ids.length}` }),
+    const name = h('div', { class: 'sr-name' },
+      teNode(showOf(letter), { class: 'sr-glyph' }),
+      h('span', { class: 'sr-rom', text: nameOf(letter) }),
+      h('span', { class: 'sr-count', text: `${n} stroke${n === 1 ? '' : 's'}` }));
+    const progress = h('div', { class: 'sr-progress' },
+      h('span', { class: 'sr-pos', 'data-pos': '', text: `${i + 1} of ${ids.length}` }),
       chip(verdict),
-      h('button', { type: 'button', class: 'btn btn-quiet rv-list-go', text: 'All letters' }));
-    progress.querySelector('.rv-list-go').addEventListener('click', listView);
+      h('button', { type: 'button', class: 'btn btn-quiet sr-list-go', text: 'All letters' }));
+    progress.querySelector('.sr-list-go').addEventListener('click', listView);
 
     const player = strokePlayer(entry, { label: `How the app writes ${nameOf(letter)}, stroke by stroke` });
-    const replay = h('button', { type: 'button', class: 'btn btn-secondary rv-replay' }, icon('play'), h('span', { text: 'Replay' }));
+    const replay = h('button', { type: 'button', class: 'btn btn-secondary sr-replay' }, icon('play'), h('span', { text: 'Replay' }));
     replay.addEventListener('click', () => player.play());
     cleanup.push(() => player.stop());
-    const figs = h('div', { class: 'rv-figs' },
-      h('figure', { class: 'rv-fig rv-fig-play' }, h('div', { class: 'rv-box' }, player.svg), h('figcaption', {}, replay)),
-      h('figure', { class: 'rv-fig rv-fig-still' },
-        h('div', { class: 'rv-box' }, strokeFigure(entry, { label: `${nameOf(letter)}: ${n} numbered strokes with their direction` })),
-        h('figcaption', { class: 'rv-cap', text: 'Numbers: the order. Arrows: the direction.' })));
+    const figs = h('div', { class: 'sr-figs' },
+      h('figure', { class: 'sr-fig sr-fig-play' }, h('div', { class: 'sr-box' }, player.svg), h('figcaption', {}, replay)),
+      h('figure', { class: 'sr-fig sr-fig-still' },
+        h('div', { class: 'sr-box' }, strokeFigure(entry, { label: `${nameOf(letter)}: ${n} numbered strokes with their direction` })),
+        h('figcaption', { class: 'sr-cap', text: 'Numbers: the order. Arrows: the direction.' })));
 
     const vb = (v, ic, words) => {
-      const b = h('button', { type: 'button', class: `btn rv-v rv-v-${v}${verdict === v ? ' is-on' : ''}`, 'data-v': v,
+      const b = h('button', { type: 'button', class: `btn sr-v sr-v-${v}${verdict === v ? ' is-on' : ''}`, 'data-v': v,
         'aria-pressed': String(verdict === v) }, icon(ic), h('span', { text: words }));
       return b;
     };
-    const verdicts = h('div', { class: 'rv-verdicts', role: 'group', 'aria-label': 'Is this how you write it?' },
+    const verdicts = h('div', { class: 'sr-verdicts', role: 'group', 'aria-label': 'Is this how you write it?' },
       vb('right', 'tick', 'Looks right'), vb('wrong', 'cross', 'Wrong'), vb('unsure', 'question', 'Not sure'));
-    const wrongSlot = h('div', { class: 'rv-wrong-slot' });
+    const wrongSlot = h('div', { class: 'sr-wrong-slot' });
     verdicts.addEventListener('click', e => {
-      const b = e.target.closest('.rv-v');
+      const b = e.target.closest('.sr-v');
       if (!b) return;
       const v = b.dataset.v;
       if (v === 'wrong') { wrongPanel(wrongSlot, letter, entry); return; }
       rv.setVerdict(id, v);
       if (i < ids.length - 1) go(i + 1); else listView(true);
     });
-    const prev = h('button', { type: 'button', class: 'btn btn-secondary rv-prev', disabled: i === 0 }, icon('back'), h('span', { text: 'Back' }));
-    const next = h('button', { type: 'button', class: 'btn btn-secondary rv-next', text: i === ids.length - 1 ? 'Finish' : 'Next' });
+    const prev = h('button', { type: 'button', class: 'btn btn-secondary sr-prev', disabled: i === 0 }, icon('back'), h('span', { text: 'Back' }));
+    const next = h('button', { type: 'button', class: 'btn btn-secondary sr-next', text: i === ids.length - 1 ? 'Finish' : 'Next' });
     prev.addEventListener('click', () => go(i - 1));
     next.addEventListener('click', () => (i < ids.length - 1 ? go(i + 1) : listView(true)));
     const intro = i === 0 && !counts().done
-      ? h('p', { class: 'rv-intro', text: 'For someone who writes Telugu. Watch how the app writes each letter, then say if that is the order and direction you use.' })
+      ? h('p', { class: 'sr-intro', text: 'For someone who writes Telugu. Watch how the app writes each letter, then say if that is the order and direction you use.' })
       : null;
     body.replaceChildren(...[intro].filter(Boolean), progress, name, figs,
-      h('p', { class: 'rv-ask', text: 'Is this how you write it?' }), verdicts, wrongSlot,
-      h('div', { class: 'rv-nav' }, prev, next));
+      h('p', { class: 'sr-ask', text: 'Is this how you write it?' }), verdicts, wrongSlot,
+      h('div', { class: 'sr-nav' }, prev, next));
     if (verdict === 'wrong') wrongPanel(wrongSlot, letter, entry, true);
     player.play();
     if (focusTitle) { try { name.setAttribute('tabindex', '-1'); name.focus({ preventScroll: true }); } catch { /* ignore */ } }
@@ -136,26 +136,26 @@ export function mountReview(page, P) {
     const id = letter.id;
     const old = rv.load().items[id] || {};
     const tf = targetFor(letter, carrier);
-    const note = h('textarea', { class: 'rv-note', rows: '2', maxlength: String(rv.NOTE_MAX),
+    const note = h('textarea', { class: 'sr-note', rows: '2', maxlength: String(rv.NOTE_MAX),
       'aria-label': 'What is different? (optional)', placeholder: 'What is different? (optional)' });
     note.value = old.note || '';
-    const padSlot = h('div', { class: 'rv-pad' });
-    const undo = h('button', { type: 'button', class: 'btn btn-secondary rv-undo', text: 'Undo' });
-    const clear = h('button', { type: 'button', class: 'btn btn-secondary rv-clear', text: 'Clear' });
-    const save = h('button', { type: 'button', class: 'btn btn-main rv-save', text: 'Save' });
-    const cancel = h('button', { type: 'button', class: 'btn btn-quiet rv-cancel', text: 'Cancel' });
+    const padSlot = h('div', { class: 'sr-pad' });
+    const undo = h('button', { type: 'button', class: 'btn btn-secondary sr-undo', text: 'Undo' });
+    const clear = h('button', { type: 'button', class: 'btn btn-secondary sr-clear', text: 'Clear' });
+    const save = h('button', { type: 'button', class: 'btn btn-main sr-save', text: 'Save' });
+    const cancel = h('button', { type: 'button', class: 'btn btn-quiet sr-cancel', text: 'Cancel' });
     const had = old.verdict === 'wrong' && old.strokes && old.strokes.length;
-    const panel = h('div', { class: 'rv-wrong', 'data-wrong': '' },
-      h('label', { class: 'rv-label', text: 'What is different? (optional)' }), note,
-      h('p', { class: 'rv-label', text: 'Draw it the way you write it (optional): one stroke at a time, in your order.' }),
-      had ? h('p', { class: 'rv-had', text: `Your earlier drawing (${old.strokes.length} stroke${old.strokes.length === 1 ? '' : 's'}) is kept unless you draw again.` }) : null,
+    const panel = h('div', { class: 'sr-wrong', 'data-wrong': '' },
+      h('label', { class: 'sr-label', text: 'What is different? (optional)' }), note,
+      h('p', { class: 'sr-label', text: 'Draw it the way you write it (optional): one stroke at a time, in your order.' }),
+      had ? h('p', { class: 'sr-had', text: `Your earlier drawing (${old.strokes.length} stroke${old.strokes.length === 1 ? '' : 's'}) is kept unless you draw again.` }) : null,
       padSlot,
-      h('div', { class: 'rv-pad-tools' }, undo, clear),
-      h('div', { class: 'rv-save-row' }, cancel, save));
-    note.id = `rv-note-${id}`;
+      h('div', { class: 'sr-pad-tools' }, undo, clear),
+      h('div', { class: 'sr-save-row' }, cancel, save));
+    note.id = `sr-note-${id}`;
     panel.querySelector('label').setAttribute('for', note.id);
     slot.replaceChildren(panel);
-    for (const b of document.querySelectorAll('.rv-v')) { const on = b.dataset.v === 'wrong'; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }
+    for (const b of document.querySelectorAll('.sr-v')) { const on = b.dataset.v === 'wrong'; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }
     pad = mountPad(padSlot, { text: tf.text, carrier: tf.carrier, layout: letterLayout(tf.text), modelAlpha: 0.16,
       cellMarks: false, label: `Draw ${letter.rom || id} the way you write it` });
     undo.addEventListener('click', () => pad && pad.undo());
@@ -186,29 +186,29 @@ export function mountReview(page, P) {
     delete root.dataset.letter;
     const items = rv.load().items;
     const c = counts();
-    const grid = h('ul', { class: 'rv-list', 'aria-label': 'Letters' });
+    const grid = h('ul', { class: 'sr-list', 'aria-label': 'Letters' });
     list.forEach(({ letter }, k) => {
       const v = (items[letter.id] || {}).verdict || null;
-      const b = h('button', { type: 'button', class: `rv-item${k === i ? ' is-here' : ''}`, 'data-id': letter.id,
+      const b = h('button', { type: 'button', class: `sr-item${k === i ? ' is-here' : ''}`, 'data-id': letter.id,
         'aria-label': `${letter.rom || letter.id}: ${v ? CHIP[v][1] : 'not checked yet'}` },
-        teNode(showOf(letter), { class: 'rv-item-glyph' }), h('span', { class: 'rv-item-rom', 'aria-hidden': 'true', text: letter.rom || letter.id }), chip(v));
+        teNode(showOf(letter), { class: 'sr-item-glyph' }), h('span', { class: 'sr-item-rom', 'aria-hidden': 'true', text: letter.rom || letter.id }), chip(v));
       b.addEventListener('click', () => go(k));
       grid.append(h('li', {}, b));
     });
     // S25 H1: grammar by count ("1 looks right")
-    const sum = h('p', { class: 'rv-sum', 'data-sum': '',
+    const sum = h('p', { class: 'sr-sum', 'data-sum': '',
       text: `${c.done} of ${ids.length} checked: ${c.right} ${c.right === 1 ? 'looks' : 'look'} right, ${c.wrong} wrong, ${c.unsure} not sure.` });
     const share = shareBlock({ label: 'Share results', file: () => `telugu-stroke-review-${stamp()}.json`,
-      build: () => rv.exportJson(ids), empty: () => !counts().done, cls: 'rv-share' });
-    const back = h('button', { type: 'button', class: 'btn btn-secondary rv-resume', text: `Back to ${list[i].letter.rom || ids[i]}` });
+      build: () => rv.exportJson(ids), empty: () => !counts().done, cls: 'sr-share' });
+    const back = h('button', { type: 'button', class: 'btn btn-secondary sr-resume', text: `Back to ${list[i].letter.rom || ids[i]}` });
     back.addEventListener('click', () => letterView());
     body.replaceChildren(
       // S25 H1: the closing message is true to the count
-      ...(finished ? [h('p', { class: 'rv-finished', text: c.done >= ids.length
+      ...(finished ? [h('p', { class: 'sr-finished', text: c.done >= ids.length
         ? `All ${ids.length} checked. Thank you! Share the results when you are ready.`
         : `${c.done} of ${ids.length} checked. Share now or keep going.` })] : []),
       sum, share, back, grid);
-    try { body.querySelector('.rv-sum').setAttribute('tabindex', '-1'); body.querySelector('.rv-sum').focus({ preventScroll: true }); } catch { /* ignore */ }
+    try { body.querySelector('.sr-sum').setAttribute('tabindex', '-1'); body.querySelector('.sr-sum').focus({ preventScroll: true }); } catch { /* ignore */ }
   }
 
   root.__review = { ids, index: () => i, go, list: () => listView(), view: () => view, pad: () => pad };

@@ -114,9 +114,9 @@ export function romMode(w, cx) {
   return readable(w, cx) ? 'tap' : 'show';
 }
 
-function romEl(w, mode, size) {
+function romEl(w, mode, size, text = w.rom) {
   if (mode === 'none') return null;
-  const r = h('span', { class: `rom rom-${size}`, text: w.rom });
+  const r = h('span', { class: `rom rom-${size}`, text });
   if (mode === 'tap') r.hidden = true;
   return r;
 }
@@ -128,6 +128,12 @@ export function revealRom(root) {
 }
 
 const TRAIL = /[.,?!]+$/;
+
+/** design 2 #9: romanization with the Telugu line's closing mark when the romanization lacks it. */
+export function romWithEnd(te, rom) {
+  const end = String(te || '').trim().match(TRAIL);
+  return end && rom && !TRAIL.test(String(rom).trim()) ? `${rom}${end[0]}` : rom;
+}
 
 /**
  * Telugu words with romanization under each word (S10: the rule is per W).
@@ -152,7 +158,10 @@ export function teWords(src, cx, size = 'md', opts = {}) {
   for (const w of words) {
     const mode = romMode(w, cx);
     if (mode === 'tap') tap = true;
-    box.append(h('span', { class: 'tew-word' }, teNode(w.show, { class: `te-${size}` }), romEl(w, mode, size)));
+    // design 2 #9: the romanization keeps the word's closing mark ("bāgunnārā?" under "బాగున్నారా?")
+    const end = String(w.show || '').match(TRAIL);
+    const romText = end && w.rom && !TRAIL.test(String(w.rom)) ? `${w.rom}${end[0]}` : w.rom;
+    box.append(h('span', { class: 'tew-word' }, teNode(w.show, { class: `te-${size}` }), romEl(w, mode, size, romText)));
   }
   if (tap) {
     box.setAttribute('data-rom', 'tap');
@@ -336,7 +345,7 @@ const CONF = {
   native: ['shield', 'Checked by a native speaker'],
   attested: ['book', 'From textbook'],
   checked: ['cpu', 'AI-checked'],
-  low: ['question', 'Unverified'],
+  low: ['question', 'Awaiting native review'],   // design 2 #6: one quiet chip; the why is behind it
   reviewed: ['shield', 'Checked'],   // S21: stroke order a native writer marked "Looks right"
 };
 const CONF_HELP = {
@@ -355,7 +364,7 @@ export function confidenceLabel(conf, source = null, opts = {}) {
   const short = opts.short && conf === 'native';
   const btn = h('button', { type: 'button', class: `conf conf-${conf}`, 'data-confidence': conf,
     'aria-label': words, 'aria-expanded': 'false' }, icon(ic), short ? null : h('span', { text: words }));
-  const help = h('span', { class: 'conf-help', hidden: true, text: CONF_HELP[conf] });
+  const help = h('span', { class: 'conf-help', hidden: true, text: opts.help || CONF_HELP[conf] });
   btn.addEventListener('click', e => {
     e.stopPropagation();
     help.hidden = !help.hidden;

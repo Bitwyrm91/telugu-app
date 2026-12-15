@@ -68,10 +68,10 @@
 .lb-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .lb-forms { display: flex; flex-direction: column; gap: 8px; min-height: 48px; }
 .tile.lb-cons, .tile.lb-form { min-width: 64px; min-height: 64px; }
-.tile.is-selected { border-color: var(--primary); background: var(--primary-bg); }
-.tile.is-right { border-color: var(--right); background: var(--right-bg); }
-.tile.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
-.tile.is-answer { border: 2px dashed var(--right); }
+.lb-board .tile.is-selected { border-color: var(--primary); background: var(--primary-bg); }
+.lb-board .tile.is-right { border-color: var(--right); background: var(--right-bg); }
+.lb-board .tile.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+.lb-board .tile.is-answer { border: 2px dashed var(--right); }
 .lb-result { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: var(--surface-2); }
 .lb-result .caption { margin: 0; font-size: var(--en-small); color: var(--ink-2); }
 

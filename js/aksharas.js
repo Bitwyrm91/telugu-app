@@ -42,6 +42,16 @@ function pieces(te) {
 }
 
 // Step 2: join ZWNJ and virama-final pieces onto the unit before them.
+/**
+ * How a letter from letters.json may be shown as a sample (design 2 A1): a vowel sign, mark or final is never
+ * shown bare (the font would draw it on a dotted circle); it is shown on its carrier, i.e. its `say` (ని, నం).
+ */
+export function shownLetter(l) {
+  if (!l) return '';
+  if (l.type === 'sign' || l.type === 'mark' || l.type === 'final') return String(l.say || '');
+  return String(l.glyph || l.say || '');
+}
+
 export function split(te) {
   const units = [];
   for (const p of pieces(te)) {

@@ -19,7 +19,7 @@ import * as content from '../content.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { teNode, fitTe } from './te.js';
-import { h, ensureStyles, makeCtx, romMode, revealRom, teWords, hasAudio, audioMsg, confidenceLabel, icon } from '../ex/common.js';
+import { h, ensureStyles, makeCtx, romMode, revealRom, teWords, hasAudio, audioMsg, confidenceLabel, icon, romWithEnd } from '../ex/common.js';
 import { buildList, parseQuery, filter, countText, isStarred, registerWords } from '../phrases.js';
 
 // ---- styles ------------------------------------------------------------------------------------
@@ -308,7 +308,7 @@ export async function render(el, route) {
     dlg.setAttribute('aria-label', `${it.en}, shown large`);
     dlg.replaceChildren(h('div', { class: 'pb-large-in' },
       box,
-      mode === 'none' ? null : h('p', { class: 'rom pb-large-rom', text: it.rom }),
+      mode === 'none' ? null : h('p', { class: 'rom pb-large-rom', text: romWithEnd(it.te, it.rom) }),
       h('p', { class: 'en pb-large-en', text: it.en }),
       h('div', { class: 'pb-large-acts' }, play || null, close),
       msg));

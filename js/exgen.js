@@ -2,7 +2,7 @@
 // Every random choice comes from mulberry32(opts.seed), drawn in a fixed order,
 // so the same input and seed always give the same exercises.
 //
-// forLesson(unit, lessonId, prior, opts)   opts = {seed, speak, typing, pool: [items]}
+// forLesson(unit, lessonId, prior, opts)   opts = {seed, speak, typing, pool: [items], replay?, bank_avoid?}
 // forReview(items, pool, opts)             opts = {seed, typing, letters?, names?, loan?, bank_avoid?}
 // forLetters(lesson, known, opts)          opts = {seed, built, letters?, draw?}  (S17: letter_draw for every new letter)
 //
@@ -286,7 +286,8 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
     known: () => [...introduced.values(), ...news, ...priorItems],
     names: namesMap(unit),
     loan: unit.loan || {},
-    bankAvoid: unit.bank_avoid || [],
+    // S5: the unit's list plus opts.bank_avoid (the screen passes every unit's in the index)
+    bankAvoid: [...new Set([...(unit.bank_avoid || []), ...(opts.bank_avoid || [])])],
   };
 
   const out = [];

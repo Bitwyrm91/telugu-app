@@ -2,7 +2,7 @@
 // Tap a bank tile to put it on the answer line (it leaves a ghost behind); tap a placed tile to
 // send it back. A `reuse` tile (the space tile) never runs out. Backspace takes the last one back.
 
-import { h, teWords, revealRom, icon, shortcutOk } from './common.js';
+import { h, teWords, revealRom, icon, shortcutOk, romMode } from './common.js';
 
 /**
  * tiles: [{kind: 'te'|'en'|'space', w (W, for te), text (for en), value}]
@@ -16,13 +16,18 @@ export function tileBoard(tiles, opts) {
   const line = h('div', { class: 'answer-line', 'aria-label': opts.label || 'Your answer', role: 'list' });
   const bank = h('div', { class: 'bank', role: 'list', 'aria-label': 'Tiles' });
 
+  // design 2 #10: romanization on every tile or on none. When one tile has to show it (a letter not yet
+  // taught), every tile shows it, so a bare tile never looks like a mistake.
+  const anyShow = tiles.some(t => t.kind === 'te' && t.w && romMode(t.w, cx) === 'show');
+  const tcx = anyShow ? { ...cx, settings: { ...cx.settings, rom: 'on' } } : cx;
+
   function face(t, isPlaced) {
     if (t.kind === 'space') {
       return h('span', { class: 'tile-space-face' }, icon('space-bar', 'i-space'),
         h('span', { class: 'en', text: 'space' }));
     }
     if (t.kind === 'te') {
-      const words = teWords(t.w, cx, 'md', { tapReveal: false });
+      const words = teWords(t.w, tcx, 'md', { tapReveal: false });
       if (isPlaced) revealRom(words);
       return words;
     }

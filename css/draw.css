@@ -84,9 +84,14 @@
 .ex-draw .draw-note { margin: 0; font-size: var(--en-small); color: var(--ink-2); text-align: center; }
 .ex-draw .draw-note[hidden] { display: none; }
 /* R8: Continue first (DOM and screen), "Can't draw now" beside it */
-.draw-step-actions { flex-wrap: nowrap; justify-content: center; }
+/* design 2 #1 / #8 / A3: one button shows at a time (Continue or "Can't draw now"); the bar is not sticky, so it
+   never covers the panel's "My turn" / "Next" and nothing overlaps at 200 % zoom */
+.lesson-stage > .ex > .ex-actions.draw-step-actions, .draw-step-actions { position: static; flex-wrap: wrap; justify-content: center;
+  padding-block: 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+.draw-step-actions::before { content: none; }
 .draw-step-actions .btn { min-width: 0; }
-.draw-step-actions .draw-skip.btn-quiet { flex: 0 1 auto; white-space: nowrap; }
+.draw-step-actions .btn[hidden] { display: none; }
+.draw-step-actions .draw-skip.btn-quiet { flex: 0 1 auto; white-space: normal; overflow-wrap: normal; }
 .draw-step-actions .ex-continue { flex: 1 1 auto; }
 
 /* S25 A5 / A6: a sign's grey base is the whole syllable from the font (no data outline, no ghost carrier) */
@@ -99,3 +104,7 @@
 .draw-headline { stroke: var(--border); stroke-width: 4; stroke-dasharray: 24 18; }
 .draw-midline { stroke: var(--border); stroke-width: 3; stroke-dasharray: 4 22; stroke-linecap: round; }
 .draw-svg[data-fit] .draw-baseline { display: inline; stroke-dasharray: none; stroke-linecap: butt; }
+
+/* design 2 #7: the instruction line takes focus only so a screen reader reads it (tabindex -1, not a control);
+   it shows no focus ring */
+.draw-line[tabindex="-1"]:focus, .draw-line[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }

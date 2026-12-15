@@ -8,6 +8,10 @@
 // skipped -> onAnswer({seen: true}); until then it says why (aria-describedby). "Can't draw now" -> onAnswer
 // ({skip: true}) and is hidden once Continue opens. DOM order: Continue, then "Can't draw now". The step opens
 // with focus on its heading.
+// design 2 #8: one primary action at a time. While Continue is disabled it is hidden (the bar offers only "Can't
+// draw now"; the panel's "My turn" is the primary); while the ladder shows its own primary ("Next: Fade", "Check")
+// Continue is a secondary button; with none, Continue is the primary. The bar is not sticky here, so it never
+// covers the panel's buttons (critic issue 1).
 
 import { h, ensureStyles, title } from './common.js';
 import { drawStyles } from '../ui/draw.js';
@@ -37,11 +41,22 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   el.replaceChildren(root);
   try { head.focus({ preventScroll: true }); } catch { /* ignore */ }
 
+  const sync = () => {
+    const inner = [...slot.querySelectorAll('.btn-main')].some(b => !b.hidden && b.offsetParent !== null);   // a disabled Check is still the primary
+    cont.hidden = cont.disabled;
+    cont.classList.toggle('btn-main', !inner);
+    cont.classList.toggle('btn-secondary', inner);
+  };
+  const mo = new MutationObserver(() => sync());
+  mo.observe(slot, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'disabled', 'data-stage'] });
+  sync();
+
   let answered = false, alive = true, m = null;
   const finish = ans => {
     if (answered) return;
     answered = true;
     skip.disabled = true; cont.disabled = true;
+    mo.disconnect();
     onAnswer(ans);
   };
   const open = () => {
@@ -50,6 +65,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     cont.disabled = false;
     cont.removeAttribute('aria-describedby');
     skip.hidden = true;
+    sync();
     if (had) { try { cont.focus({ preventScroll: true }); } catch { /* ignore */ } }
   };
   skip.addEventListener('click', () => finish({ skip: true }));
@@ -72,5 +88,5 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     });
   })();
 
-  return { root, showResult() {}, destroy() { alive = false; if (m) m.destroy(); } };
+  return { root, showResult() {}, destroy() { alive = false; mo.disconnect(); if (m) m.destroy(); } };
 }

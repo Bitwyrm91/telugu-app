@@ -22,6 +22,7 @@
 import * as store from '../store.js';
 import * as content from '../content.js';
 import { teNode } from './te.js';
+import { shownLetter } from '../aksharas.js';   // design 2 A1: a sign is shown on its carrier
 import { h } from '../ex/common.js';
 import { localDate } from '../session.js';
 import { current as currentStreak, goalToday, xpTotal, dueText } from '../streak.js'; // S11 F3
@@ -103,8 +104,7 @@ function unitOfLetterLesson(l) {
 function sideGlyph(lesson, letters) {
   const first = (lesson.letters || [])[0];
   const l = (letters && letters.letters || []).find(x => x.id === first);
-  if (!l) return null;
-  return (l.type === 'sign' || l.type === 'mark') ? (l.say || null) : (l.glyph || l.say || null);
+  return shownLetter(l) || null;
 }
 
 /** "Letters 3": the course-order name of a letter lesson (S27 D). */
@@ -394,7 +394,7 @@ function writeCardEl(n) {
 
 function glyphsOf(ll, letters) {
   const byId = new Map(((letters && letters.letters) || []).map(l => [l.id, l]));
-  return (ll.letters || []).map(id => byId.get(id)).filter(Boolean).map(l => l.glyph || l.say).filter(Boolean).join(' ');
+  return (ll.letters || []).map(id => byId.get(id)).filter(Boolean).map(shownLetter).filter(Boolean).join(' ');
 }
 
 function completeCard(u, st, model, letters) {

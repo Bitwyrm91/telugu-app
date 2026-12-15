@@ -117,6 +117,10 @@ async function runScreen(el, id) {
   const cx = makeCtx({ item: x => items.get(x) || null });
   const item = x => items.get(x);
   const name = who => d.speakers[who].name;
+  // design 2 #10: in "Your turn" and "Swap roles" the learner's own lines say "You" and the other side keeps
+  // its name; a side whose name is "You" but is not the learner's now is "Partner"
+  let curMe = null;
+  const label = who => (!curMe ? name(who) : who === curMe ? 'You' : /^you$/i.test(String(name(who)).trim()) ? 'Partner' : name(who));
   const other = d.you === 'a' ? 'b' : 'a';
   const of = picksPerRun(d);
 
@@ -147,7 +151,7 @@ async function runScreen(el, id) {
     const it = item(line.item);
     const side = line.who === 'a' ? 'left' : 'right';
     const msg = audioMsg();
-    const replay = h('button', { type: 'button', class: 'audio-btn talk-replay', 'aria-label': `Play again: ${name(line.who)}` }, icon('play'));
+    const replay = h('button', { type: 'button', class: 'audio-btn talk-replay', 'aria-label': `Play again: ${label(line.who)}` }, icon('play'));
     const en = h('p', { class: 'en talk-en', text: it.en });
     let meaning = null;
     if (opts.en === 'hide') {
@@ -157,7 +161,7 @@ async function runScreen(el, id) {
     }
     const words = teWords(it, cx, 'md');
     const box = h('div', { class: 'talk-bubble', 'data-card': '' },
-      h('p', { class: 'talk-name', text: name(line.who) }),
+      h('p', { class: 'talk-name', text: label(line.who) }),
       h('div', { class: 'talk-te' }, words),
       en, meaning, replay);
     const li = h('li', { class: 'talk-line', 'data-side': side, 'data-who': line.who, 'data-item': line.item }, box, msg);
@@ -193,12 +197,13 @@ async function runScreen(el, id) {
 
   // ---- part 1: listen
   function listen() {
+    curMe = null;
     gen++;
     audio.stop();
     picked = 0; right = 0;
     progress(0);
     const conf = d.confidence === 'low'
-      ? h('div', { class: 'talk-conf' }, confidenceLabel('low'), h('p', { class: 'talk-conf-note', text: LOW_NOTE }))
+      ? h('div', { class: 'talk-conf' }, confidenceLabel('low', null, { help: LOW_NOTE }))   // design 2 #6
       : null;
     const people = h('p', { class: 'talk-people' },
       h('span', { class: 'talk-who', 'data-side': 'left', text: name('a') }), ' and ',
@@ -239,6 +244,7 @@ async function runScreen(el, id) {
   // ---- parts 2 and 3: the learner plays `me`; swap hides the cue behind "Show hint"
   function turn(me, swap) {
     gen++;
+    curMe = me;
     audio.stop();
     const my = gen;
     progress(1 + (swap ? countLines(d.you) : 0));

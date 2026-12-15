@@ -11,6 +11,7 @@
 import * as store from '../store.js';
 import { h, icon } from '../ex/common.js';
 import * as diag from '../write/diag.js';
+import { shownLetter } from '../aksharas.js';
 import * as content from '../content.js';
 import * as pwa from '../pwa.js';
 import { teNode } from './te.js';
@@ -364,7 +365,7 @@ async function itemTe(id) {
     if (String(id).startsWith('L:')) {
       const L = await content.loadLetters();
       const l = (L.letters || []).find(x => x.id === String(id).slice(2));
-      return l ? l.glyph : null;
+      return l ? (shownLetter(l) || null) : null;   // design 2 A1: a sign on its carrier
     }
     const index = await content.loadIndex();
     const uid = String(id).split('.')[0];

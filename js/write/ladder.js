@@ -82,6 +82,16 @@ const mayAutoplay = () => { const u = typeof navigator !== 'undefined' ? navigat
 const AUTO_MS = 1200;
 const FADE_AT = 0.6;   // S25 D5: the Fade model goes once this share of the letter's length is written
 const FAILS_FOR_HELP = 3;
+
+/** design 2 #4 (SPECS S25 B3): the pad's side for a window height and a column width; 200-480 px (never wider
+ *  than the column). PAD_CHROME is what the tallest writing screen (a letter lesson step: lesson bar, heading,
+ *  ladder, target, instruction, tools, verdict, sticky bar) needs around the pad on a phone. */
+export const PAD_CHROME = 470;
+export function padSide(vh, colW, twoCol = false) {
+  const w = Math.max(0, Math.floor(colW));
+  const room = Math.floor(vh - (twoCol ? 330 : PAD_CHROME));
+  return Math.max(Math.min(200, w), Math.min(480, w, room));
+}
 export const TIGHT_PAD = 24;   // S21 item 3: target units around a subscript's own bounds in the panel
 
 export function describe(id, L, S, W = null) {
@@ -203,8 +213,8 @@ export function mountLadder(root, item, opts = {}) {
   const toolRow = h('div', { class: 'wl-tools', role: 'group', 'aria-label': 'Writing help' });
   // S25 B6: "unverified" once per screen, one line
   const confKind = item.entry ? confidenceKind(item.entry, item.id) : 'low';
-  const conf = h('div', { class: 'wl-conf ww-honest', 'data-confidence': confKind }, confidenceLabel(confKind),
-    confKind === 'low' ? h('span', { class: 'ww-honest-text', text: CONF_LOW }) : null);
+  // design 2 #6: the chip alone; its sentence opens from it
+  const conf = h('div', { class: 'wl-conf ww-honest', 'data-confidence': confKind }, confidenceLabel(confKind, null, confKind === 'low' ? { help: CONF_LOW } : {}));
   if (opts.conf === false || opts.inLesson) conf.hidden = true;   // a lesson step keeps its short tab loop
   // S25 D6: "How they differ" is a sheet over the screen (the lesson feedback sheet's look); "Got it" closes it
   const diffBox = h('div', { class: 'wl-sheet wl-diff', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `wl-diff-t-${++uid}` });
@@ -863,23 +873,15 @@ export function mountLadder(root, item, opts = {}) {
     }
     return Math.max(0, used);
   }
+  // design 2 #4: one pad side per window size, the same in a lesson and in the trainer, for the Watch/Trace
+  // panel and the pad alike. It comes from the window and the column only: a verdict, a "Stuck?" panel or a
+  // sheet that appears later never resizes it (what appears below the pad is scrolled into view instead).
   function sizePad() {
     if (!alive) return;
-    const box = body.querySelector('.wl-box');
-    if (!box) { el.style.removeProperty('--wl-pad'); return; }
-    const vh = window.innerHeight;
     const twoCol = getComputedStyle(el).getPropertyValue('--wl-cols').trim() === '2';
     // two columns: the pad column takes what the 260 px text column and the 24 px gap leave
     const colW = Math.floor(twoCol ? (el.clientWidth || 640) - 260 - 24 : (padCol.clientWidth || el.clientWidth || 320));
-    const cur = box.getBoundingClientRect().height;
-    const r = el.getBoundingClientRect();
-    const docTop = r.top + (window.scrollY || 0);
-    const vb = verdict.getBoundingClientRect(), pb = padCol.getBoundingClientRect();
-    // the lowest part that must be in view, below the pad's own height
-    const need = twoCol ? (pb.bottom - r.top) - cur : Math.max(pb.bottom, vb.bottom) - r.top - cur;
-    const room = vh - bottomBars() - Math.min(docTop, vh * 0.4) - need - 12;
-    const side = Math.max(200, Math.min(480, colW, Math.floor(room)));
-    el.style.setProperty('--wl-pad', `${side}px`);
+    el.style.setProperty('--wl-pad', `${padSide(window.innerHeight, colW, twoCol)}px`);
   }
   const onResize = () => { if (alive) later(sizePad, 0); };
   window.addEventListener('resize', onResize);
@@ -1020,7 +1022,8 @@ export function mountLadder(root, item, opts = {}) {
     if (res.fits && res.fits.length && pad.comparing()) lg.add('model');
     setLegend(lg);
     let hint = res.hint;
-    if (rivalText && !metRival && (useDif === null) && (res.rival || dif)) hint = [`That is not `, teNode(cellText, { class: 'wl-inline-te' }), ` yet. Look at the model and try again.`];
+    // design 2 #5: the recogniser's look-alike is named even when not yet met (no comparison sheet then)
+    if (rivalText && !metRival && (useDif === null) && (res.rival || dif)) hint = [`That looks like `, teNode(rivalText, { class: 'wl-inline-te' }), `, a letter you have not met yet.`];
     else if (useDif) hint = `That looks like ${useDif.rival}.`;
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
@@ -1030,12 +1033,15 @@ export function mountLadder(root, item, opts = {}) {
       if (!PAIRS_SHOWN.has(pk)) { PAIRS_SHOWN.add(pk); openSheet(); } else diffOpen.hidden = false;
     }
     const hintParts = h => (Array.isArray(h) ? h : [h || 'Not quite.']);
+    // design 2 #5: one instruction, not two ("... try again. Write it again.")
+    const saysAgain = /\b(again|clear)\b/i.test(hintParts(hint).map(x => (typeof x === 'string' ? x : '')).join(''));
+    const tailNow = saysAgain ? '' : ` ${tail}`;
     if (item.word) {
       const i = layout ? res.bad : seq.j;
       const te = item.word.units[i];
       const empty = (res.why || []).includes('empty');
-      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'wl-inline-te' }), `, needs work. `, ...hintParts(hint), empty ? '' : ` ${tail}`], true);
-    } else say([...hintParts(hint), ` ${tail}`], true);
+      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'wl-inline-te' }), `, needs work. `, ...hintParts(hint), empty ? '' : tailNow], true);
+    } else say([...hintParts(hint), tailNow], true);
     revealAfterCheck();
     if (tools) tools();
     showVerdict();

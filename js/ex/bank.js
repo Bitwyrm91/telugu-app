@@ -26,8 +26,15 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     answer: (ex.accept || []).map(o => (Array.isArray(o) ? o.map(t => (t && t.te) ?? t).join(' ') : String(o))) });
 
   const english = ex.type === 'bank_te_en';
+  // design 2 (round-1 S11): a word capitalised only because it starts the sentence shows in lower case on its
+  // tile, so the capital does not give the first word away. Display only: the tile's value (graded) is unchanged.
+  // Kept as written: "I" and "I'm"..., and a word that is capitalised anywhere but first (a name).
+  const accEn = (ex.accept || []).map(a => String(Array.isArray(a) ? a.join(' ') : a).replace(/\(.*?\)/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/[.,!?]+$/, '')));
+  const firstOnly = w => /^[A-Z][a-z']+$/.test(w) && !/^I(?:'|$)/.test(w)
+    && accEn.some(ws => ws[0] === w) && !accEn.some(ws => ws.slice(1).includes(w));
+  const shown = w => (firstOnly(w) ? w[0].toLowerCase() + w.slice(1) : w);
   const tiles = (ex.bank || []).map(b => english
-    ? { kind: 'en', text: String(b), value: String(b) }
+    ? { kind: 'en', text: shown(String(b)), value: String(b) }
     : { kind: 'te', w: b, value: b.te });
 
   let done = false;

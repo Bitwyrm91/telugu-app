@@ -50,6 +50,7 @@ const MORE = {
   star: `<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" ${S}/>`,
   flame: `<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.6 3-5.6 3.8-9 2.2 1.3 3.2 3.4 3.2 5.2 1-.6 1.6-1.6 1.8-2.8 1.7 1.5 4.2 3.8 4.2 6.6 0 3.4-2.6 6-6.5 6z" ${S}/>`,
   clock: `<circle cx="12" cy="12" r="9" ${S}/><path d="M12 7v5l3 2" ${S}/>`,
+  "chevron-down": `<path d="M6 9l6 6 6-6" ${S}/>`,
 };
 function icon2(name, cls = '') {
   if (!MORE[name]) return icon(name, cls);
@@ -86,9 +87,30 @@ function noteText(note) {
   return String(note.text ?? '');
 }
 
-function fmtSecs(secs) {
+// design 2 #3: short enough for one stat column ("45 s", "4 min 5 s", "12 min")
+export function fmtSecs(secs) {
+  secs = Math.max(0, Math.round(Number(secs) || 0));
   const m = Math.floor(secs / 60), s = secs % 60;
+  if (m >= 10) return `${Math.round(secs / 60)} min`;
   return m ? `${m} min ${s} s` : `${s} s`;
+}
+
+// design 2 #3: the lesson clock counts active time only. It stops while the tab is hidden, and the time
+// between two readings (an answer and the next) counts for at most GAP_CAP seconds, so a phone put down
+// mid-lesson does not add an hour. `now` and `hidden` are injectable for tests.
+export const GAP_CAP = 60;
+export function activeClock(now = () => Date.now(), hidden = () => (typeof document !== 'undefined' && document.hidden)) {
+  let total = 0, last = now(), away = hidden();
+  const tick = () => {
+    const t = now();
+    if (!away) total += Math.min(GAP_CAP, Math.max(0, (t - last) / 1000));
+    last = t;
+  };
+  return {
+    read() { tick(); return total; },
+    reset() { total = 0; last = now(); away = hidden(); },
+    visibility() { tick(); away = hidden(); },
+  };
 }
 
 /** te -> rom for every unit, syllable and letter the compiled content names (rom is never made up). */
@@ -208,6 +230,8 @@ export async function render(el, route) {
   const ids = content.contentIds(units, letters);
   const roms = romIndex(units, letters);
   const pool = unit ? units.filter(u => u !== unit).flatMap(u => u.items || []) : [];
+  // S5: in a lesson and in review every unit's bank_avoid is in force (the pool holds every unit's items)
+  const lessonAvoid = [...new Set(units.flatMap(u => u.bank_avoid || []))];
 
   // S11 F4: the unit that owns an item or a letter card, and whether it has a compiled note.
   const unitOfItem = new Map();
@@ -232,7 +256,8 @@ export async function render(el, route) {
     return a;
   }
 
-  // S11 F2: what a review run is built from: its cards, the learned pool, the owning units' rules.
+  // S11 F2: what a review run is built from: its cards, the learned pool, every unit's bank_avoid
+  // (S5, as in a lesson) and the owning units' names and loan.
   function reviewArgs() {
     const cards = store.get('cards');
     const sess = review.ids.map(id => (id.startsWith('L:') ? id : items.get(id))).filter(Boolean);
@@ -240,7 +265,7 @@ export async function render(el, route) {
     const rpool = [...learned.filter(id => !id.startsWith('L:')).map(id => items.get(id)).filter(Boolean),
       ...learned.filter(id => id.startsWith('L:'))];   // letters only lend their choices (as forLetters)
     const owners = [...new Set(review.ids.map(unitOfCard).filter(Boolean))];
-    const bankAvoid = [...new Set(owners.flatMap(u => u.bank_avoid || []))];
+    const bankAvoid = lessonAvoid;
     const names = Object.assign({}, ...owners.map(u => exgen.namesMap(u)));
     const loan = Object.assign({}, ...owners.map(u => u.loan || {}));
     return { sess, rpool, bankAvoid, names, loan };
@@ -280,7 +305,7 @@ export async function render(el, route) {
           strokes: strokes ? strokes.letters : null });
     }
     return exgen.forLesson(unit, lessonId, session.priorIds(cards, ids),
-      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: isReplay });
+      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: isReplay, bank_avoid: lessonAvoid });
   }
 
   // ---- run state ----
@@ -299,7 +324,10 @@ export async function render(el, route) {
   let paintAt = 0;     // S11 F3: when the current step was first painted
   let answerAt = 0;
 
-  const elapsed = () => base + (Date.now() - t0) / 1000;
+  const clock = activeClock();
+  const onVis = () => { if (!el.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } clock.visibility(); };
+  document.addEventListener('visibilitychange', onVis);
+  const elapsed = () => base + clock.read();
 
   el.__lesson = {
     get exercises() { return exercises; },
@@ -410,6 +438,7 @@ export async function render(el, route) {
     pos = results.length;
     base = results.length ? Number(results[results.length - 1].t) || 0 : 0;
     t0 = Date.now();
+    clock.reset();
     finished = false;
     el.replaceChildren(page);
     showStep();
@@ -819,6 +848,16 @@ export async function render(el, route) {
     }
     // Q3c minor 1: when the sheet grows after it opens (an audio-failure line), Continue is kept
     // fully on screen.
+    // design 2 #2: when the sheet body scrolls, a small "More below" button above Continue says so
+    // (and scrolls on); it goes once the end of the body is in view
+    const fbBody = sheet.querySelector('.fb-body');
+    const more = h('button', { type: 'button', class: 'btn btn-quiet fb-more', hidden: '' }, h('span', { text: 'More below' }), icon2('chevron-down'));
+    more.addEventListener('click', () => { try { fbBody.scrollBy({ top: Math.max(48, fbBody.clientHeight * 0.8), behavior: 'smooth' }); } catch { fbBody.scrollTop += fbBody.clientHeight * 0.8; } });
+    sheet.querySelector('.fb-actions').prepend(more);
+    const moreSync = () => { if (sheet.isConnected) more.hidden = !(fbBody.scrollHeight - fbBody.scrollTop - fbBody.clientHeight > 8); };
+    fbBody.addEventListener('scroll', moreSync, { passive: true });
+    requestAnimationFrame(moreSync);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => moreSync()).observe(fbBody);
     if (typeof ResizeObserver === 'function') {
       let h0 = sheet.offsetHeight;
       const ro = new ResizeObserver(() => {
@@ -1397,12 +1436,13 @@ export async function render(el, route) {
       h('li', { class: 'sum-streak' }, icon2('flame', 'sum-icon'), h('span', { class: 'sum-num', text: String(run) }),
         h('span', { class: 'stat-label', text: 'day streak' })),
       h('li', { class: 'sum-time' }, icon2('clock', 'sum-icon'), h('span', { class: 'sum-num', text: fmtSecs(s.secs) }), h('span', { class: 'stat-label', text: 'Time' }))),
+    // design 2 leftover: "Daily goal met" sits with the stats it belongs to, not after the word list
+    goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' })) : null,
     revisit.length ? h('div', { class: 'sum-revisit' }, h('h2', { class: 'sum-h2',
       text: anyClose && !anyWrong ? 'Almost right: look at these again' : isLetters ? 'Letters to revisit' : review ? 'Cards to revisit' : 'Words to revisit' }),
       h('ul', { class: 'sum-words' }, revisit), more,
       // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
       s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'sum-review-link', href: '#/review?show=mistakes', text: 'Practise these in Review' }) : null) : null,
-    goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' })) : null,
     h('div', { class: 'sum-actions' }, cont));
     // S20 lesson-to-writing bridge: a quiet card under Continue (it never blocks it). Decided here from the
     // lesson, the writing record and the stroke data already loaded for the lesson: no writing module loads.

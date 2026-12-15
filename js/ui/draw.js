@@ -414,8 +414,8 @@ function build(root, letterId, entry, letter, opts) {
   // R3/R5: one compact block; "partner" -> the app's partner-checked label, anything else Unverified
   // S25 B6: one line per screen: in the writing ladder the ladder says it once (opts.ladder: no block here)
   const kind = confidenceKind(entry, letterId);
-  const conf = opts.ladder ? null : h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind),
-    kind === 'low' ? h('span', { class: 'draw-conf-text', text: CONF_LOW }) : null);
+  // design 2 #6: the chip alone; its sentence opens from it
+  const conf = opts.ladder ? null : h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind, null, kind === 'low' ? { help: CONF_LOW } : {}));
   panel.dataset.confidence = kind;
   panel.append(...[h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live].filter(Boolean));
   root.replaceChildren(panel);
@@ -795,7 +795,7 @@ export function strokeFigure(entry, { label = 'Stroke order' } = {}) {
   const strokes = entry.strokes.map(l => l.map(p => [+p[0], +p[1]]));
   const ghost = Array.isArray(entry.ghost) ? entry.ghost.map(l => l.map(p => [+p[0], +p[1]])) : [];
   const W = entryWidth(entry);
-  const svg = s('svg', { class: 'draw-svg rv-still-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
+  const svg = s('svg', { class: 'draw-svg sr-still-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
   svg.style.setProperty('--draw-w', `${W}px`);
   svg.append(s('path', { class: 'draw-outline', d: entry.outline || '', 'fill-rule': 'nonzero' }));
   for (const g of ghost) svg.append(inked(g, 'draw-ghost-stroke'));
@@ -815,7 +815,7 @@ export function strokePlayer(entry, { label = 'Stroke order, animated' } = {}) {
   const strokes = entry.strokes.map(l => l.map(p => [+p[0], +p[1]]));
   const ghost = Array.isArray(entry.ghost) ? entry.ghost.map(l => l.map(p => [+p[0], +p[1]])) : [];
   const W = entryWidth(entry);
-  const svg = s('svg', { class: 'draw-svg rv-play-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
+  const svg = s('svg', { class: 'draw-svg sr-play-svg', viewBox: `0 0 ${BOX} ${BOX}`, role: 'img', 'aria-label': label, focusable: 'false' });
   svg.style.setProperty('--draw-w', `${W}px`);
   const gDone = s('g', { class: 'draw-done' });
   svg.append(s('path', { class: 'draw-outline', d: entry.outline || '', 'fill-rule': 'nonzero' }));

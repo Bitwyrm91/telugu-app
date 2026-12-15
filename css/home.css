@@ -3,8 +3,8 @@
 .home-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .home-head .screen-title { position: relative; z-index: 1; }
 .muggu { color: var(--line); flex: none; }
-.muggu-line { fill: none; stroke: currentColor; stroke-width: 1.5; }
-.muggu-dot { fill: var(--accent); }
+.muggu .muggu-line { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.muggu .muggu-dot { fill: var(--accent); }
 .home-muggu { width: 72px; height: 72px; }
 
 .home-path { display: grid; gap: 32px; padding-bottom: 24px; }
@@ -267,13 +267,13 @@ button.path-node { width: 100%; }
 
 /* B: the unit-complete card (top of Home) */
 .home-complete { margin-top: 0; align-items: stretch; text-align: start; padding: 16px; gap: 8px; }
-.uc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.uc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-self: stretch; min-width: 0; }   /* design 2 A3: never wider than the card */
 .uc-link, .uc-plain { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--ink); text-decoration: none; }
 .uc-link:hover { background: var(--primary-bg); }
 .uc-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
 .uc-plain { color: var(--ink-2); }
 .uc-icon { display: inline-flex; flex: none; color: var(--primary); }
-.uc-text { min-width: 0; overflow-wrap: anywhere; }
+.uc-text { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; text-align: start; }
 .uc-te { font-size: var(--te-body, 1.25rem); }
 .uc-chev { width: 16px; height: 16px; margin-inline-start: auto; flex: none; color: var(--ink-2); }
 .home-complete .unit-end-note { text-align: center; }
@@ -304,6 +304,7 @@ a.more-node { border: 2px solid var(--primary); }
   .home-play-text { flex: 1 1 100%; }
   .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; hyphens: auto; }
   .uc-icon { display: none; }
+  .unit-end { padding: 16px 8px; }
   .uc-link, .uc-plain { padding: 4px; }
   .uc-text { overflow-wrap: break-word; hyphens: auto; }
   .home-play-icon { width: 40px; height: 40px; }
