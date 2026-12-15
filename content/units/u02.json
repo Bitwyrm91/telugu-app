@@ -1,0 +1,9995 @@
+{
+ "id": "u02",
+ "title": "Who's who",
+ "section": 1,
+ "scope": "Sentences that say what or who something is, with no word for 'is' (A B). Denying with kādu as the last word, about things only. Yes/no questions made by adding -ā to the last word (after a consonant, after a dropped final u, and -am becoming -amā), with kādā and avunā. nā / mī (my / polite your) before a noun; idi / adi (this / that, standing alone) and ī / ā (this / that, before a noun); the respectful āyana / āviḍa (he / she) and īyana / īviḍa (this man / this lady), which also serve unchanged as his / her. Question words ēmiṭi (what) and evaru (who), normally placed last. Polite speech only: mīru and mī for 'you / your'; familiar forms come later. Not taught here: 'I am a ...' sentences and sentences with the familiar 'you' (the noun takes an ending there), kādu about a person, family words, 'there is'.",
+ "names": {
+  "రవి": "Ravi",
+  "సిరి": "Siri"
+ },
+ "bank_avoid": [
+  "అవునా"
+ ],
+ "loan": {
+  "phone": "phōn",
+  "phonea": "phōnā",
+  "phoneaa": "phōnā",
+  "doctor": "ḍākṭar",
+  "doctora": "ḍākṭarā",
+  "doctoraa": "ḍākṭarā",
+  "friend": "phreṇḍ",
+  "frienda": "phreṇḍā",
+  "friendaa": "phreṇḍā",
+  "teacher": "ṭīchar",
+  "ticher": "ṭīchar",
+  "yemiti": "ēmiṭi",
+  "yenti": "ēṇṭi",
+  "yevaru": "evaru",
+  "caru": "kāru",
+  "caaru": "kāru",
+  "cara": "kārā",
+  "caraa": "kārā",
+  "caara": "kārā",
+  "caaraa": "kārā"
+ },
+ "note": [
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "No word for \"is\""
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "To say what something is, Telugu puts the two things side by side: \"this, my phone\". Nothing stands between them. There is no word for \"is\" in a sentence like this, and none for \"a\" or \"the\"."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.s6"
+  },
+  {
+   "t": "item",
+   "id": "u02.s1"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "s": "The thing you are talking about comes first, what you say about it comes last."
+     }
+    ],
+    [
+     {
+      "s": "A question word such as \"what\" or \"who\" normally takes that last place, where English puts it first: "
+     },
+     {
+      "i": "mī pēru ēmiṭi?"
+     },
+     {
+      "s": " Putting it first is heard too, but it can sound pressing."
+     }
+    ],
+    [
+     {
+      "s": "For now, use this pattern about a thing or about another person. When "
+     },
+     {
+      "i": "nēnu"
+     },
+     {
+      "s": " (\"I\") is the first word, the last word usually takes an extra ending (\"I am a doctor\"); that comes in a later unit."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.s2"
+  },
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "My and your"
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.na"
+  },
+  {
+   "t": "item",
+   "id": "u02.mi"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "s": "Both stand before the noun and never change: "
+     },
+     {
+      "i": "nā pēru"
+     },
+     {
+      "s": " is \"my name\", "
+     },
+     {
+      "i": "mī pēru"
+     },
+     {
+      "s": " is \"your name\"."
+     }
+    ],
+    [
+     {
+      "i": "nā"
+     },
+     {
+      "s": " belongs with "
+     },
+     {
+      "i": "nēnu"
+     },
+     {
+      "s": " (\"I\"), and "
+     },
+     {
+      "i": "mī"
+     },
+     {
+      "s": " belongs with "
+     },
+     {
+      "i": "mīru"
+     },
+     {
+      "s": ", the polite \"you\" from Unit 1."
+     }
+    ],
+    [
+     {
+      "s": "For family members Telugu normally uses a different word (\"our mother\"); that comes later."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "This and that"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "Telugu has two pairs. One pair stands alone, the other goes before a noun."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.idi"
+  },
+  {
+   "t": "item",
+   "id": "u02.adi"
+  },
+  {
+   "t": "item",
+   "id": "u02.ii"
+  },
+  {
+   "t": "item",
+   "id": "u02.aa"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "i": "idi"
+     },
+     {
+      "s": " and "
+     },
+     {
+      "i": "adi"
+     },
+     {
+      "s": " stand alone: \"this (thing)\", \"that (thing)\". "
+     },
+     {
+      "i": "adi"
+     },
+     {
+      "s": " is also the everyday word for \"it\"."
+     }
+    ],
+    [
+     {
+      "i": "ī"
+     },
+     {
+      "s": " and "
+     },
+     {
+      "i": "ā"
+     },
+     {
+      "s": " go before a noun and never change: "
+     },
+     {
+      "i": "ī pēru"
+     },
+     {
+      "s": " is \"this name\", "
+     },
+     {
+      "i": "ā pustakam"
+     },
+     {
+      "s": " is \"that book\"."
+     }
+    ],
+    [
+     {
+      "s": "The sound tells you the distance: "
+     },
+     {
+      "i": "i"
+     },
+     {
+      "s": " or "
+     },
+     {
+      "i": "ī"
+     },
+     {
+      "s": " is near you, "
+     },
+     {
+      "i": "a"
+     },
+     {
+      "s": " or "
+     },
+     {
+      "i": "ā"
+     },
+     {
+      "s": " is away from you. The same holds for the he and she words below."
+     }
+    ],
+    [
+     {
+      "s": "Do not use "
+     },
+     {
+      "i": "idi"
+     },
+     {
+      "s": " or "
+     },
+     {
+      "i": "adi"
+     },
+     {
+      "s": " for a person you respect."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "He and she, with respect"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "For any adult you would call "
+    },
+    {
+     "i": "mīru"
+    },
+    {
+     "s": ", use the respectful words for \"he\" and \"she\"."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.ayana"
+  },
+  {
+   "t": "item",
+   "id": "u02.avida"
+  },
+  {
+   "t": "item",
+   "id": "u02.iyana"
+  },
+  {
+   "t": "item",
+   "id": "u02.ivida"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "i": "āyana"
+     },
+     {
+      "s": " and "
+     },
+     {
+      "i": "āviḍa"
+     },
+     {
+      "s": " are for someone who is not beside you. "
+     },
+     {
+      "i": "īyana"
+     },
+     {
+      "s": " and "
+     },
+     {
+      "i": "īviḍa"
+     },
+     {
+      "s": " are for someone who is here with you, so they are the words for introducing a person: \"this is ...\"."
+     }
+    ],
+    [
+     {
+      "s": "The same four words also mean \"his\" and \"her\". They do not change before a noun: "
+     },
+     {
+      "i": "āyana pēru"
+     },
+     {
+      "s": " is \"his name\", "
+     },
+     {
+      "i": "āviḍa pēru"
+     },
+     {
+      "s": " is \"her name\"."
+     }
+    ],
+    [
+     {
+      "s": "The familiar words for \"he\" and \"she\", used for children and close friends, come later."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "\"Is not\""
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "To say what something is not, add "
+    },
+    {
+     "i": "kādu"
+    },
+    {
+     "s": " as the last word. You know it from Unit 1 as the answer \"no, it isn't\"; it is the same word."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u01.kadu"
+  },
+  {
+   "t": "item",
+   "id": "u02.s18"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "s": "Nothing else in the sentence changes."
+     }
+    ],
+    [
+     {
+      "s": "The sentences in this unit use "
+     },
+     {
+      "i": "kādu"
+     },
+     {
+      "s": " about things: a phone, a book, a car, a mistake."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "h",
+   "spans": [
+    {
+     "s": "Asking yes or no"
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "A statement becomes a yes/no question when the long vowel "
+    },
+    {
+     "i": "-ā"
+    },
+    {
+     "s": " is added to its last word. The word order stays the same."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.s19"
+  },
+  {
+   "t": "ul",
+   "items": [
+    [
+     {
+      "s": "After a consonant, "
+     },
+     {
+      "i": "-ā"
+     },
+     {
+      "s": " is simply added: "
+     },
+     {
+      "i": "phōn"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "phōnā"
+     },
+     {
+      "s": ", "
+     },
+     {
+      "i": "phreṇḍ"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "phreṇḍā"
+     },
+     {
+      "s": ", "
+     },
+     {
+      "i": "ḍākṭar"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "ḍākṭarā"
+     },
+     {
+      "s": "."
+     }
+    ],
+    [
+     {
+      "s": "A final short "
+     },
+     {
+      "i": "u"
+     },
+     {
+      "s": " drops out first: "
+     },
+     {
+      "i": "tappu"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "tappā"
+     },
+     {
+      "s": ", "
+     },
+     {
+      "i": "kāru"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "kārā"
+     },
+     {
+      "s": "."
+     }
+    ],
+    [
+     {
+      "s": "A word in "
+     },
+     {
+      "i": "-am"
+     },
+     {
+      "s": " keeps its "
+     },
+     {
+      "i": "m"
+     },
+     {
+      "s": " and adds "
+     },
+     {
+      "i": "-ā"
+     },
+     {
+      "s": ": "
+     },
+     {
+      "i": "nijam"
+     },
+     {
+      "s": " becomes "
+     },
+     {
+      "i": "nijamā"
+     },
+     {
+      "s": ". In writing, the small circle that stands for the final "
+     },
+     {
+      "i": "m"
+     },
+     {
+      "s": " becomes the full letter "
+     },
+     {
+      "i": "ma"
+     },
+     {
+      "s": " with the vowel sign."
+     }
+    ],
+    [
+     {
+      "s": "This unit only asks questions that end in the words shown here. How "
+     },
+     {
+      "i": "-ā"
+     },
+     {
+      "s": " joins a word that ends in another vowel comes later."
+     }
+    ],
+    [
+     {
+      "s": "Do not confuse this ending with "
+     },
+     {
+      "i": "ā"
+     },
+     {
+      "s": " (\"that\"), which is a word of its own before a noun."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "s": "A yes/no question of this kind is answered with "
+    },
+    {
+     "i": "avunu"
+    },
+    {
+     "s": " or "
+    },
+    {
+     "i": "kādu"
+    },
+    {
+     "s": "; to an elder, "
+    },
+    {
+     "i": "avunaṇḍi"
+    },
+    {
+     "s": " or "
+    },
+    {
+     "i": "kādaṇḍi"
+    },
+    {
+     "s": "."
+    }
+   ]
+  },
+  {
+   "t": "p",
+   "spans": [
+    {
+     "i": "avunu"
+    },
+    {
+     "s": " and "
+    },
+    {
+     "i": "kādu"
+    },
+    {
+     "s": " take the question ending too, and both are worth knowing as words of their own."
+    }
+   ]
+  },
+  {
+   "t": "item",
+   "id": "u02.avuna"
+  },
+  {
+   "t": "item",
+   "id": "u02.kaadaa"
+  }
+ ],
+ "note_confidence": "checked",
+ "lessons": [
+  {
+   "id": "u02.l1",
+   "title": "Names",
+   "items": [
+    "u02.na",
+    "u02.mi",
+    "u02.peru",
+    "u02.emiti"
+   ],
+   "practice": [
+    "u02.s1",
+    "u02.s2",
+    "u02.s3",
+    "u02.s4"
+   ],
+   "steps": 17,
+   "secs": 254,
+   "skipped": []
+  },
+  {
+   "id": "u02.l2",
+   "title": "This and that",
+   "items": [
+    "u02.idi",
+    "u02.adi",
+    "u02.phone",
+    "u02.pustakam",
+    "u02.nijam"
+   ],
+   "practice": [
+    "u02.s5",
+    "u02.s6",
+    "u02.s7",
+    "u02.s8",
+    "u02.s9"
+   ],
+   "steps": 20,
+   "secs": 290,
+   "skipped": []
+  },
+  {
+   "id": "u02.l3",
+   "title": "He and she",
+   "items": [
+    "u02.ayana",
+    "u02.avida",
+    "u02.iyana",
+    "u02.ivida",
+    "u02.evaru"
+   ],
+   "practice": [
+    "u02.s10",
+    "u02.s12",
+    "u02.s13"
+   ],
+   "steps": 20,
+   "secs": 266,
+   "skipped": [
+    "u02.iyana",
+    "u02.ivida"
+   ]
+  },
+  {
+   "id": "u02.l4",
+   "title": "Is not",
+   "items": [
+    "u02.doctor",
+    "u02.friend",
+    "u02.tappu"
+   ],
+   "practice": [
+    "u02.s14",
+    "u02.s15",
+    "u02.s17",
+    "u02.s18",
+    "u02.s24"
+   ],
+   "steps": 16,
+   "secs": 258,
+   "skipped": []
+  },
+  {
+   "id": "u02.l5",
+   "title": "Yes or no?",
+   "items": [
+    "u02.ii",
+    "u02.aa",
+    "u02.teacher",
+    "u02.avuna",
+    "u02.kaadaa"
+   ],
+   "practice": [
+    "u02.s19",
+    "u02.s20",
+    "u02.s21",
+    "u02.s22",
+    "u02.s23"
+   ],
+   "steps": 20,
+   "secs": 290,
+   "skipped": []
+  },
+  {
+   "id": "u02.l6",
+   "title": "Me too",
+   "items": [
+    "u02.nenu",
+    "u02.kuda",
+    "u02.car"
+   ],
+   "practice": [
+    "u02.s16",
+    "u02.s25",
+    "u02.s26",
+    "u02.s27",
+    "u02.s28"
+   ],
+   "steps": 16,
+   "secs": 258,
+   "skipped": []
+  }
+ ],
+ "items": [
+  {
+   "id": "u02.na",
+   "kind": "word",
+   "te": "నా",
+   "en": "my",
+   "en_alt": [],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-7#35"
+   },
+   "note": "Goes before the noun and never changes: nā pēru, my name.",
+   "similar": [],
+   "rom": "nā",
+   "units": [
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "నా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/9ca232bd4f0c74b2.f.mp3",
+    "m": "../audio/u02/d3d6b7bb9d2ea3e4.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.mi",
+   "kind": "word",
+   "te": "మీ",
+   "en": "your (polite)",
+   "en_alt": [
+    "your"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-7#41"
+   },
+   "note": "The polite 'your', the partner of mīru. Goes before the noun: mī pēru, your name.",
+   "similar": [],
+   "rom": "mī",
+   "units": [
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "మీ"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/f33daa9c5edf9488.f.mp3",
+    "m": "../audio/u02/40afa26d54476252.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.peru",
+   "kind": "word",
+   "te": "పేరు",
+   "en": "name",
+   "en_alt": [
+    "a name",
+    "the name"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "pēru",
+   "units": [
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "పేరు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/0fd0cbf53bf36569.f.mp3",
+    "m": "../audio/u02/488745406567c7d5.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.emiti",
+   "kind": "word",
+   "te": "ఏమిటి",
+   "en": "what",
+   "en_alt": [
+    "what?",
+    "what is it?"
+   ],
+   "te_alt": [
+    "ఏంటి"
+   ],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Comes last in the question, where English puts 'what' first. In quick speech it is often shortened to ēṇṭi.",
+   "similar": [],
+   "rom": "ēmiṭi",
+   "units": [
+    {
+     "te": "ఏ",
+     "rom": "ē",
+     "needs": [
+      "ee"
+     ]
+    },
+    {
+     "te": "మి",
+     "rom": "mi",
+     "needs": [
+      "ma",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "టి",
+     "rom": "ṭi",
+     "needs": [
+      "tta",
+      "sign-i"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఏమిటి",
+     "rom": "ēmiṭi",
+     "needs": [
+      "ee",
+      "ma",
+      "sign-i",
+      "tta"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఏంటి",
+     "rom": "ēṇṭi",
+     "units": [
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఏమిటి"
+    ],
+    [
+     "ఏంటి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/53c4867b80380c3d.f.mp3",
+    "m": "../audio/u02/06196c25ae83036f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s1",
+   "kind": "sentence",
+   "te": "నా పేరు రవి",
+   "en": "My name is Ravi",
+   "en_alt": [
+    "My name's Ravi",
+    "Ravi is my name"
+   ],
+   "te_alt": [],
+   "words": [
+    "నా=my",
+    "పేరు=name",
+    "రవి=Ravi"
+   ],
+   "chunks": [
+    "నా పేరు",
+    "రవి"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "1-6#15"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "nā pēru ravi",
+   "units": [
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ర",
+     "rom": "ra",
+     "needs": [
+      "ra"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    },
+    {
+     "te": "రవి",
+     "rom": "ravi",
+     "needs": [
+      "ra",
+      "va",
+      "sign-i"
+     ],
+     "hint": "Ravi"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "నా",
+     "పేరు",
+     "రవి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/89e869d10c9115c5.f.mp3",
+    "m": "../audio/u02/52ad0a6afe80ebe8.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.s2",
+   "kind": "sentence",
+   "te": "మీ పేరు ఏమిటి?",
+   "en": "What is your name? (polite)",
+   "en_alt": [
+    "What's your name?",
+    "Your name is what?"
+   ],
+   "te_alt": [
+    "ఏమిటి మీ పేరు?",
+    "మీ పేరు ఏంటి?",
+    "ఏంటి మీ పేరు?",
+    "మీ పేరేమిటి?",
+    "మీ పేరేంటి?"
+   ],
+   "words": [
+    "మీ=your (polite)",
+    "పేరు=name",
+    "ఏమిటి=what"
+   ],
+   "chunks": [
+    "మీ పేరు",
+    "ఏమిటి"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-7#16"
+   },
+   "note": "In quick speech the last two words run together: mī pērēmiṭi.",
+   "similar": [
+    "u02.s4"
+   ],
+   "rom": "mī pēru ēmiṭi?",
+   "units": [
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఏ",
+     "rom": "ē",
+     "needs": [
+      "ee"
+     ]
+    },
+    {
+     "te": "మి",
+     "rom": "mi",
+     "needs": [
+      "ma",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "టి",
+     "rom": "ṭi",
+     "needs": [
+      "tta",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    },
+    {
+     "te": "ఏమిటి",
+     "rom": "ēmiṭi",
+     "needs": [
+      "ee",
+      "ma",
+      "sign-i",
+      "tta"
+     ],
+     "hint": "what"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఏమిటి మీ పేరు?",
+     "rom": "ēmiṭi mī pēru?",
+     "units": [
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మీ పేరు ఏంటి?",
+     "rom": "mī pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఏంటి మీ పేరు?",
+     "rom": "ēṇṭi mī pēru?",
+     "units": [
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మీ పేరేమిటి?",
+     "rom": "mī pērēmiṭi?",
+     "units": [
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రే",
+       "rom": "rē",
+       "needs": [
+        "ra",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మీ పేరేంటి?",
+     "rom": "mī pērēṇṭi?",
+     "units": [
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రేం",
+       "rom": "rēṇ",
+       "needs": [
+        "ra",
+        "sign-ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "మీ",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "ఏమిటి",
+     "మీ",
+     "పేరు"
+    ],
+    [
+     "మీ",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "ఏంటి",
+     "మీ",
+     "పేరు"
+    ],
+    [
+     "మీ",
+     "పేరేమిటి"
+    ],
+    [
+     "మీ",
+     "పేరేంటి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/9fe15c19632a878d.f.mp3",
+    "m": "../audio/u02/2d62c1447cd72386.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.s3",
+   "kind": "sentence",
+   "te": "నమస్కారం, నా పేరు సిరి",
+   "en": "Hello, my name is Siri",
+   "en_alt": [
+    "Hello, my name's Siri",
+    "Hello, Siri is my name",
+    "Hi, my name is Siri",
+    "Greetings, my name is Siri",
+    "Namaste, my name is Siri"
+   ],
+   "te_alt": [
+    "నమస్తే, నా పేరు సిరి"
+   ],
+   "words": [
+    "నమస్కారం=hello (polite)",
+    "నా=my",
+    "పేరు=name",
+    "సిరి=Siri"
+   ],
+   "chunks": [
+    "నమస్కారం",
+    "నా పేరు",
+    "సిరి"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "namaskāram, nā pēru siri",
+   "units": [
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    },
+    {
+     "te": "మ",
+     "rom": "ma",
+     "needs": [
+      "ma"
+     ]
+    },
+    {
+     "te": "స్కా",
+     "rom": "skā",
+     "needs": [
+      "cl-ska",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "రం",
+     "rom": "ram",
+     "needs": [
+      "ra",
+      "anusvara"
+     ]
+    },
+    {
+     "te": ",",
+     "rom": ",",
+     "needs": []
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "సి",
+     "rom": "si",
+     "needs": [
+      "sa",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "రి",
+     "rom": "ri",
+     "needs": [
+      "ra",
+      "sign-i"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నమస్కారం",
+     "rom": "namaskāram",
+     "needs": [
+      "na",
+      "ma",
+      "cl-ska",
+      "sign-aa",
+      "ra",
+      "anusvara"
+     ],
+     "hint": "hello (polite)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    },
+    {
+     "te": "సిరి",
+     "rom": "siri",
+     "needs": [
+      "sa",
+      "sign-i",
+      "ra"
+     ],
+     "hint": "Siri"
+    }
+   ],
+   "alts": [
+    {
+     "te": "నమస్తే, నా పేరు సిరి",
+     "rom": "namastē, nā pēru siri",
+     "units": [
+      {
+       "te": "న",
+       "rom": "na",
+       "needs": [
+        "na"
+       ]
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "స్తే",
+       "rom": "stē",
+       "needs": [
+        "cl-sta",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "సి",
+       "rom": "si",
+       "needs": [
+        "sa",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "నమస్కారం",
+     "నా",
+     "పేరు",
+     "సిరి"
+    ],
+    [
+     "నమస్తే",
+     "నా",
+     "పేరు",
+     "సిరి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/05ae2fd7ff667a8c.f.mp3",
+    "m": "../audio/u02/8ab7b9c47f0bc90b.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s4",
+   "kind": "sentence",
+   "te": "మరి మీ పేరు?",
+   "en": "And your name? (polite)",
+   "en_alt": [
+    "And what is your name?",
+    "And what's your name?",
+    "And your name is?",
+    "And your name is what?",
+    "And yours?",
+    "What about your name?",
+    "And what about your name?"
+   ],
+   "te_alt": [
+    "మరి మీ పేరు ఏమిటి?",
+    "మరి మీ పేరు ఏంటి?",
+    "మరి మీ పేరేమిటి?",
+    "మరి మీ పేరేంటి?"
+   ],
+   "words": [
+    "మరి=and, then",
+    "మీ=your (polite)",
+    "పేరు=name"
+   ],
+   "chunks": [
+    "మరి",
+    "మీ పేరు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "What you say after giving your own name. The question word can be left out, as in 'and you?' in Unit 1.",
+   "similar": [
+    "u02.s2"
+   ],
+   "rom": "mari mī pēru?",
+   "units": [
+    {
+     "te": "మ",
+     "rom": "ma",
+     "needs": [
+      "ma"
+     ]
+    },
+    {
+     "te": "రి",
+     "rom": "ri",
+     "needs": [
+      "ra",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "మరి",
+     "rom": "mari",
+     "needs": [
+      "ma",
+      "ra",
+      "sign-i"
+     ],
+     "hint": "and, then"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    }
+   ],
+   "alts": [
+    {
+     "te": "మరి మీ పేరు ఏమిటి?",
+     "rom": "mari mī pēru ēmiṭi?",
+     "units": [
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మరి మీ పేరు ఏంటి?",
+     "rom": "mari mī pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మరి మీ పేరేమిటి?",
+     "rom": "mari mī pērēmiṭi?",
+     "units": [
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రే",
+       "rom": "rē",
+       "needs": [
+        "ra",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "మరి మీ పేరేంటి?",
+     "rom": "mari mī pērēṇṭi?",
+     "units": [
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రేం",
+       "rom": "rēṇ",
+       "needs": [
+        "ra",
+        "sign-ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "మరి",
+     "మీ",
+     "పేరు"
+    ],
+    [
+     "మరి",
+     "మీ",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "మరి",
+     "మీ",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "మరి",
+     "మీ",
+     "పేరేమిటి"
+    ],
+    [
+     "మరి",
+     "మీ",
+     "పేరేంటి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/1fa61e46e0e7b267.f.mp3",
+    "m": "../audio/u02/900f5a9bd644cb9e.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.idi",
+   "kind": "word",
+   "te": "ఇది",
+   "en": "this (thing)",
+   "en_alt": [
+    "this",
+    "this one",
+    "this thing"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Stands alone, for a thing near you. Not used for a person you respect.",
+   "similar": [
+    "u02.ii",
+    "u02.ivida",
+    "u02.iyana"
+   ],
+   "rom": "idi",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/53cd82536397ce9a.f.mp3",
+    "m": "../audio/u02/1395c4e6e48ffa7d.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.adi",
+   "kind": "word",
+   "te": "అది",
+   "en": "that (thing)",
+   "en_alt": [
+    "that",
+    "that one",
+    "that thing",
+    "it"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Stands alone, for a thing away from you. It is also the everyday word for 'it'. Not used for a person you respect.",
+   "similar": [
+    "u02.aa"
+   ],
+   "rom": "adi",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అది"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/96a46cc39d5da4e7.f.mp3",
+    "m": "../audio/u02/4bdc659f3c4421ed.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.phone",
+   "kind": "word",
+   "te": "ఫోన్",
+   "en": "phone",
+   "en_alt": [
+    "a phone",
+    "the phone",
+    "telephone",
+    "mobile",
+    "mobile phone",
+    "cell phone"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The English word. The romanization writes ph, but it is said like the English f.",
+   "similar": [],
+   "rom": "phōn",
+   "units": [
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "ఫోనా?",
+     "en": "phone? (question form)",
+     "rom": "phōnā?",
+     "units": [
+      {
+       "te": "ఫో",
+       "rom": "phō",
+       "needs": [
+        "pha",
+        "sign-oo"
+       ]
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/d47520e663d7a552.f.mp3",
+      "m": "../audio/u02/57b0ebe7313fd84b.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "ఫోన్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/6375be086f72cc0d.f.mp3",
+    "m": "../audio/u02/c4d32d03a65f426b.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.pustakam",
+   "kind": "word",
+   "te": "పుస్తకం",
+   "en": "book",
+   "en_alt": [
+    "a book",
+    "the book"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "pustakam",
+   "units": [
+    {
+     "te": "పు",
+     "rom": "pu",
+     "needs": [
+      "pa",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "స్త",
+     "rom": "sta",
+     "needs": [
+      "cl-sta"
+     ]
+    },
+    {
+     "te": "కం",
+     "rom": "kam",
+     "needs": [
+      "ka",
+      "anusvara"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "పుస్తకం",
+     "rom": "pustakam",
+     "needs": [
+      "pa",
+      "sign-u",
+      "cl-sta",
+      "ka",
+      "anusvara"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "పుస్తకం"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/08f4fbda56f055f3.f.mp3",
+    "m": "../audio/u02/83e3f5dbdbf77f47.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.nijam",
+   "kind": "word",
+   "te": "నిజం",
+   "en": "true, the truth",
+   "en_alt": [
+    "true",
+    "truth",
+    "the truth"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "One word for 'true' and 'the truth': adi nijam, that is true.",
+   "similar": [
+    "u02.s8"
+   ],
+   "rom": "nijam",
+   "units": [
+    {
+     "te": "ని",
+     "rom": "ni",
+     "needs": [
+      "na",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "జం",
+     "rom": "jam",
+     "needs": [
+      "ja",
+      "anusvara"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నిజం",
+     "rom": "nijam",
+     "needs": [
+      "na",
+      "sign-i",
+      "ja",
+      "anusvara"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "నిజమా?",
+     "en": "true? (question form)",
+     "rom": "nijamā?",
+     "units": [
+      {
+       "te": "ని",
+       "rom": "ni",
+       "needs": [
+        "na",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "జ",
+       "rom": "ja",
+       "needs": [
+        "ja"
+       ]
+      },
+      {
+       "te": "మా",
+       "rom": "mā",
+       "needs": [
+        "ma",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/59841b72f04980a1.f.mp3",
+      "m": "../audio/u02/3ad3da49c02aabc4.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "నిజం"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/f4ff29fb7ab5dc01.f.mp3",
+    "m": "../audio/u02/1db9f30b7b67bbb4.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s5",
+   "kind": "sentence",
+   "te": "ఇది ఏమిటి?",
+   "en": "What is this?",
+   "en_alt": [
+    "What's this?",
+    "This is what?",
+    "What is this thing?",
+    "What's this thing?",
+    "What is it?"
+   ],
+   "te_alt": [
+    "ఏమిటి ఇది?",
+    "ఇది ఏంటి?",
+    "ఏంటి ఇది?",
+    "ఇదేమిటి?",
+    "ఇదేంటి?"
+   ],
+   "words": [
+    "ఇది=this (thing)",
+    "ఏమిటి=what"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "idi ēmiṭi?",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఏ",
+     "rom": "ē",
+     "needs": [
+      "ee"
+     ]
+    },
+    {
+     "te": "మి",
+     "rom": "mi",
+     "needs": [
+      "ma",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "టి",
+     "rom": "ṭi",
+     "needs": [
+      "tta",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "ఏమిటి",
+     "rom": "ēmiṭi",
+     "needs": [
+      "ee",
+      "ma",
+      "sign-i",
+      "tta"
+     ],
+     "hint": "what"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఏమిటి ఇది?",
+     "rom": "ēmiṭi idi?",
+     "units": [
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "ది",
+       "rom": "di",
+       "needs": [
+        "da",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఇది ఏంటి?",
+     "rom": "idi ēṇṭi?",
+     "units": [
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "ది",
+       "rom": "di",
+       "needs": [
+        "da",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఏంటి ఇది?",
+     "rom": "ēṇṭi idi?",
+     "units": [
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "ది",
+       "rom": "di",
+       "needs": [
+        "da",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఇదేమిటి?",
+     "rom": "idēmiṭi?",
+     "units": [
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "దే",
+       "rom": "dē",
+       "needs": [
+        "da",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఇదేంటి?",
+     "rom": "idēṇṭi?",
+     "units": [
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "దేం",
+       "rom": "dēṇ",
+       "needs": [
+        "da",
+        "sign-ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "ఏమిటి"
+    ],
+    [
+     "ఏమిటి",
+     "ఇది"
+    ],
+    [
+     "ఇది",
+     "ఏంటి"
+    ],
+    [
+     "ఏంటి",
+     "ఇది"
+    ],
+    [
+     "ఇదేమిటి"
+    ],
+    [
+     "ఇదేంటి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/fd12d801ce27ed1d.f.mp3",
+    "m": "../audio/u02/31217821789ddb2f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s6",
+   "kind": "sentence",
+   "te": "ఇది నా ఫోన్",
+   "en": "This is my phone",
+   "en_alt": [
+    "This is my mobile",
+    "This is my mobile phone",
+    "This is my cell phone",
+    "This is my telephone",
+    "This one is my phone",
+    "It is my phone",
+    "It's my phone"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఇది=this (thing)",
+    "నా=my",
+    "ఫోన్=phone"
+   ],
+   "chunks": [
+    "ఇది",
+    "నా ఫోన్"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "idi nā phōn",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ],
+     "hint": "phone"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "నా",
+     "ఫోన్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/6c084ac74b301cf6.f.mp3",
+    "m": "../audio/u02/603b248ba8c5673b.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s7",
+   "kind": "sentence",
+   "te": "అది మీ పుస్తకం",
+   "en": "That is your book (polite)",
+   "en_alt": [
+    "That's your book",
+    "That one is your book",
+    "It is your book",
+    "It's your book"
+   ],
+   "te_alt": [],
+   "words": [
+    "అది=that (thing)",
+    "మీ=your (polite)",
+    "పుస్తకం=book"
+   ],
+   "chunks": [
+    "అది",
+    "మీ పుస్తకం"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "adi mī pustakam",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పు",
+     "rom": "pu",
+     "needs": [
+      "pa",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "స్త",
+     "rom": "sta",
+     "needs": [
+      "cl-sta"
+     ]
+    },
+    {
+     "te": "కం",
+     "rom": "kam",
+     "needs": [
+      "ka",
+      "anusvara"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "పుస్తకం",
+     "rom": "pustakam",
+     "needs": [
+      "pa",
+      "sign-u",
+      "cl-sta",
+      "ka",
+      "anusvara"
+     ],
+     "hint": "book"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అది",
+     "మీ",
+     "పుస్తకం"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/e86a6ce1b6ce131b.f.mp3",
+    "m": "../audio/u02/e094e15c7f6c9f41.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s8",
+   "kind": "sentence",
+   "te": "అది నిజం",
+   "en": "That is true",
+   "en_alt": [
+    "That's true",
+    "It is true",
+    "It's true",
+    "That is the truth",
+    "That's the truth",
+    "It is the truth",
+    "It's the truth"
+   ],
+   "te_alt": [],
+   "words": [
+    "అది=that (thing)",
+    "నిజం=true, the truth"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [
+    "u02.nijam"
+   ],
+   "rom": "adi nijam",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ని",
+     "rom": "ni",
+     "needs": [
+      "na",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "జం",
+     "rom": "jam",
+     "needs": [
+      "ja",
+      "anusvara"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "నిజం",
+     "rom": "nijam",
+     "needs": [
+      "na",
+      "sign-i",
+      "ja",
+      "anusvara"
+     ],
+     "hint": "true, the truth"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అది",
+     "నిజం"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/da0030bdec54ef7b.f.mp3",
+    "m": "../audio/u02/3601825700c824c1.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s9",
+   "kind": "sentence",
+   "te": "ఇది నా పేరు",
+   "en": "This is my name",
+   "en_alt": [
+    "This one is my name",
+    "It is my name",
+    "It's my name"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఇది=this (thing)",
+    "నా=my",
+    "పేరు=name"
+   ],
+   "chunks": [
+    "ఇది",
+    "నా పేరు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Said while pointing, for example at your name on a list.",
+   "similar": [],
+   "rom": "idi nā pēru",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "నా",
+     "పేరు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/f04f2924864d801c.f.mp3",
+    "m": "../audio/u02/4b61a4e8d5433e1f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.ayana",
+   "kind": "word",
+   "te": "ఆయన",
+   "en": "he, that man (respectful)",
+   "en_alt": [
+    "he",
+    "that man",
+    "that gentleman"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-7#73"
+   },
+   "note": "For any man you would call mīru: an elder, a stranger, someone's father. It also means 'his', unchanged: āyana pēru, his name.",
+   "similar": [
+    "u02.iyana"
+   ],
+   "rom": "āyana",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "య",
+     "rom": "ya",
+     "needs": [
+      "ya"
+     ]
+    },
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆయన",
+     "rom": "āyana",
+     "needs": [
+      "aa",
+      "ya",
+      "na"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఆయన"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/9c124c1a5d4979af.f.mp3",
+    "m": "../audio/u02/fd6b2ed4faad6803.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.avida",
+   "kind": "word",
+   "te": "ఆవిడ",
+   "en": "she, that lady (respectful)",
+   "en_alt": [
+    "she",
+    "that lady",
+    "that woman"
+   ],
+   "te_alt": [
+    "ఆమె"
+   ],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-7#76"
+   },
+   "note": "For any woman you would call mīru. It also means 'her', unchanged: āviḍa pēru, her name. You will also hear āme for 'she', in speech as well as in writing. Families differ on which one they use for elders; āviḍa is always safe.",
+   "similar": [
+    "u02.ivida"
+   ],
+   "rom": "āviḍa",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆవిడ",
+     "rom": "āviḍa",
+     "needs": [
+      "aa",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఆమె",
+     "rom": "āme",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఆవిడ"
+    ],
+    [
+     "ఆమె"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/2c349f6fd5dd2e6b.f.mp3",
+    "m": "../audio/u02/af8019f3d72a0fa8.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.iyana",
+   "kind": "word",
+   "te": "ఈయన",
+   "en": "he, this man (respectful)",
+   "en_alt": [
+    "he",
+    "this man",
+    "this gentleman"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "For a man who is here with you, as when you introduce him. It also means 'his', unchanged: īyana pēru.",
+   "similar": [
+    "u02.ayana",
+    "u02.idi",
+    "u02.ii"
+   ],
+   "rom": "īyana",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": "య",
+     "rom": "ya",
+     "needs": [
+      "ya"
+     ]
+    },
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈయన",
+     "rom": "īyana",
+     "needs": [
+      "ii",
+      "ya",
+      "na"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఈయన"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/f398f23ae7ae6da1.f.mp3",
+    "m": "../audio/u02/f6722593b9c554f9.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.ivida",
+   "kind": "word",
+   "te": "ఈవిడ",
+   "en": "she, this lady (respectful)",
+   "en_alt": [
+    "she",
+    "this lady",
+    "this woman"
+   ],
+   "te_alt": [
+    "ఈమె"
+   ],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "For a woman who is here with you, as when you introduce her. It also means 'her', unchanged: īviḍa pēru. You will also hear īme.",
+   "similar": [
+    "u02.avida",
+    "u02.idi",
+    "u02.ii"
+   ],
+   "rom": "īviḍa",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈవిడ",
+     "rom": "īviḍa",
+     "needs": [
+      "ii",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఈమె",
+     "rom": "īme",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఈవిడ"
+    ],
+    [
+     "ఈమె"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/3cda90c282d10ab4.f.mp3",
+    "m": "../audio/u02/5273e809dcdd3bac.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.evaru",
+   "kind": "word",
+   "te": "ఎవరు",
+   "en": "who",
+   "en_alt": [
+    "who?",
+    "who is it?"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Comes last in the question: āyana evaru, who is he?",
+   "similar": [],
+   "rom": "evaru",
+   "units": [
+    {
+     "te": "ఎ",
+     "rom": "e",
+     "needs": [
+      "e"
+     ]
+    },
+    {
+     "te": "వ",
+     "rom": "va",
+     "needs": [
+      "va"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఎవరు",
+     "rom": "evaru",
+     "needs": [
+      "e",
+      "va",
+      "ra",
+      "sign-u"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఎవరు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/7dcd6dffee92551c.f.mp3",
+    "m": "../audio/u02/024caa5812cbdacc.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s10",
+   "kind": "sentence",
+   "te": "ఆయన ఎవరు?",
+   "en": "Who is he? (respectful)",
+   "en_alt": [
+    "Who's he?",
+    "He is who?",
+    "Who is that?",
+    "Who's that?",
+    "Who is that man?",
+    "Who's that man?",
+    "Who is that gentleman?",
+    "Who's that gentleman?"
+   ],
+   "te_alt": [
+    "ఎవరు ఆయన?",
+    "ఈయన ఎవరు?",
+    "ఎవరు ఈయన?"
+   ],
+   "words": [
+    "ఆయన=he (respectful)",
+    "ఎవరు=who"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "āyana evaru?",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "య",
+     "rom": "ya",
+     "needs": [
+      "ya"
+     ]
+    },
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఎ",
+     "rom": "e",
+     "needs": [
+      "e"
+     ]
+    },
+    {
+     "te": "వ",
+     "rom": "va",
+     "needs": [
+      "va"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆయన",
+     "rom": "āyana",
+     "needs": [
+      "aa",
+      "ya",
+      "na"
+     ],
+     "hint": "he (respectful)"
+    },
+    {
+     "te": "ఎవరు",
+     "rom": "evaru",
+     "needs": [
+      "e",
+      "va",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "who"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఎవరు ఆయన?",
+     "rom": "evaru āyana?",
+     "units": [
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "య",
+       "rom": "ya",
+       "needs": [
+        "ya"
+       ]
+      },
+      {
+       "te": "న",
+       "rom": "na",
+       "needs": [
+        "na"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈయన ఎవరు?",
+     "rom": "īyana evaru?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "య",
+       "rom": "ya",
+       "needs": [
+        "ya"
+       ]
+      },
+      {
+       "te": "న",
+       "rom": "na",
+       "needs": [
+        "na"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఎవరు ఈయన?",
+     "rom": "evaru īyana?",
+     "units": [
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "య",
+       "rom": "ya",
+       "needs": [
+        "ya"
+       ]
+      },
+      {
+       "te": "న",
+       "rom": "na",
+       "needs": [
+        "na"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఆయన",
+     "ఎవరు"
+    ],
+    [
+     "ఎవరు",
+     "ఆయన"
+    ],
+    [
+     "ఈయన",
+     "ఎవరు"
+    ],
+    [
+     "ఎవరు",
+     "ఈయన"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/5c39aabbdaf25585.f.mp3",
+    "m": "../audio/u02/98bcb6ed69784820.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s12",
+   "kind": "sentence",
+   "te": "ఆవిడ పేరు ఏమిటి?",
+   "en": "What is her name? (respectful)",
+   "en_alt": [
+    "What's her name?",
+    "Her name is what?",
+    "What is that lady's name?",
+    "What's that lady's name?",
+    "What is that woman's name?",
+    "What's that woman's name?"
+   ],
+   "te_alt": [
+    "ఏమిటి ఆవిడ పేరు?",
+    "ఈవిడ పేరు ఏమిటి?",
+    "ఆమె పేరు ఏమిటి?",
+    "ఆవిడ పేరు ఏంటి?",
+    "ఈమె పేరు ఏమిటి?",
+    "ఈవిడ పేరు ఏంటి?",
+    "ఆమె పేరు ఏంటి?",
+    "ఈమె పేరు ఏంటి?",
+    "ఏంటి ఆవిడ పేరు?",
+    "ఆవిడ పేరేమిటి?",
+    "ఆవిడ పేరేంటి?"
+   ],
+   "words": [
+    "ఆవిడ=her (respectful)",
+    "పేరు=name",
+    "ఏమిటి=what"
+   ],
+   "chunks": [
+    "ఆవిడ పేరు",
+    "ఏమిటి"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "āviḍa pēru ēmiṭi?",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఏ",
+     "rom": "ē",
+     "needs": [
+      "ee"
+     ]
+    },
+    {
+     "te": "మి",
+     "rom": "mi",
+     "needs": [
+      "ma",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "టి",
+     "rom": "ṭi",
+     "needs": [
+      "tta",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆవిడ",
+     "rom": "āviḍa",
+     "needs": [
+      "aa",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": "her (respectful)"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    },
+    {
+     "te": "ఏమిటి",
+     "rom": "ēmiṭi",
+     "needs": [
+      "ee",
+      "ma",
+      "sign-i",
+      "tta"
+     ],
+     "hint": "what"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఏమిటి ఆవిడ పేరు?",
+     "rom": "ēmiṭi āviḍa pēru?",
+     "units": [
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈవిడ పేరు ఏమిటి?",
+     "rom": "īviḍa pēru ēmiṭi?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఆమె పేరు ఏమిటి?",
+     "rom": "āme pēru ēmiṭi?",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఆవిడ పేరు ఏంటి?",
+     "rom": "āviḍa pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈమె పేరు ఏమిటి?",
+     "rom": "īme pēru ēmiṭi?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏ",
+       "rom": "ē",
+       "needs": [
+        "ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈవిడ పేరు ఏంటి?",
+     "rom": "īviḍa pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఆమె పేరు ఏంటి?",
+     "rom": "āme pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈమె పేరు ఏంటి?",
+     "rom": "īme pēru ēṇṭi?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఏంటి ఆవిడ పేరు?",
+     "rom": "ēṇṭi āviḍa pēru?",
+     "units": [
+      {
+       "te": "ఏం",
+       "rom": "ēṇ",
+       "needs": [
+        "ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఆవిడ పేరేమిటి?",
+     "rom": "āviḍa pērēmiṭi?",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రే",
+       "rom": "rē",
+       "needs": [
+        "ra",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "మి",
+       "rom": "mi",
+       "needs": [
+        "ma",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఆవిడ పేరేంటి?",
+     "rom": "āviḍa pērēṇṭi?",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పే",
+       "rom": "pē",
+       "needs": [
+        "pa",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "రేం",
+       "rom": "rēṇ",
+       "needs": [
+        "ra",
+        "sign-ee",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "టి",
+       "rom": "ṭi",
+       "needs": [
+        "tta",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఆవిడ",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "ఏమిటి",
+     "ఆవిడ",
+     "పేరు"
+    ],
+    [
+     "ఈవిడ",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "ఆమె",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "ఆవిడ",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "ఈమె",
+     "పేరు",
+     "ఏమిటి"
+    ],
+    [
+     "ఈవిడ",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "ఆమె",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "ఈమె",
+     "పేరు",
+     "ఏంటి"
+    ],
+    [
+     "ఏంటి",
+     "ఆవిడ",
+     "పేరు"
+    ],
+    [
+     "ఆవిడ",
+     "పేరేమిటి"
+    ],
+    [
+     "ఆవిడ",
+     "పేరేంటి"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/af12151f109a1210.f.mp3",
+    "m": "../audio/u02/ccb2f6737f4b613f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s13",
+   "kind": "sentence",
+   "te": "ఈవిడ ఎవరు?",
+   "en": "Who is this? (a woman, respectful)",
+   "en_alt": [
+    "Who's this?",
+    "This is who?",
+    "Who is she?",
+    "Who's she?",
+    "She is who?",
+    "Who is this lady?",
+    "Who's this lady?",
+    "Who is this woman?",
+    "Who's this woman?"
+   ],
+   "te_alt": [
+    "ఎవరు ఈవిడ?",
+    "ఈమె ఎవరు?",
+    "ఎవరు ఈమె?"
+   ],
+   "words": [
+    "ఈవిడ=this lady, she (respectful)",
+    "ఎవరు=who"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Asked about a woman who is here with you; quietly, to someone else, it is the polite way to find out who she is.",
+   "similar": [],
+   "rom": "īviḍa evaru?",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఎ",
+     "rom": "e",
+     "needs": [
+      "e"
+     ]
+    },
+    {
+     "te": "వ",
+     "rom": "va",
+     "needs": [
+      "va"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈవిడ",
+     "rom": "īviḍa",
+     "needs": [
+      "ii",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": "this lady, she (respectful)"
+    },
+    {
+     "te": "ఎవరు",
+     "rom": "evaru",
+     "needs": [
+      "e",
+      "va",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "who"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఎవరు ఈవిడ?",
+     "rom": "evaru īviḍa?",
+     "units": [
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఈమె ఎవరు?",
+     "rom": "īme evaru?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "ఎవరు ఈమె?",
+     "rom": "evaru īme?",
+     "units": [
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఈవిడ",
+     "ఎవరు"
+    ],
+    [
+     "ఎవరు",
+     "ఈవిడ"
+    ],
+    [
+     "ఈమె",
+     "ఎవరు"
+    ],
+    [
+     "ఎవరు",
+     "ఈమె"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/f0ce5c7bb6336848.f.mp3",
+    "m": "../audio/u02/908ce2459b4a8c4a.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.doctor",
+   "kind": "word",
+   "te": "డాక్టర్",
+   "en": "doctor",
+   "en_alt": [
+    "a doctor",
+    "the doctor"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": {
+    "te": "వైద్యుడు",
+    "note": "The Telugu word, used in writing and formal speech; for a woman doctor it is vaidyurālu. Everyday speech uses the English word."
+   },
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The English word, as people say it at home.",
+   "similar": [],
+   "rom": "ḍākṭar",
+   "units": [
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "క్టర్",
+     "rom": "kṭar",
+     "needs": [
+      "ka",
+      "cl-ttta",
+      "ra",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "డాక్టర్",
+     "rom": "ḍākṭar",
+     "needs": [
+      "dda",
+      "sign-aa",
+      "ka",
+      "cl-ttta",
+      "ra",
+      "virama"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "డాక్టరా?",
+     "en": "doctor? (question form)",
+     "rom": "ḍākṭarā?",
+     "units": [
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "క్ట",
+       "rom": "kṭa",
+       "needs": [
+        "ka",
+        "cl-ttta"
+       ]
+      },
+      {
+       "te": "రా",
+       "rom": "rā",
+       "needs": [
+        "ra",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/63b4cf58d44205b8.f.mp3",
+      "m": "../audio/u02/08f5d0a4a902d9e4.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "డాక్టర్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/5b9dbc27d5d5dfa5.f.mp3",
+    "m": "../audio/u02/4196c0f3a4d52800.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.friend",
+   "kind": "word",
+   "te": "ఫ్రెండ్",
+   "en": "friend",
+   "en_alt": [
+    "a friend",
+    "the friend"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": {
+    "te": "స్నేహితుడు",
+    "note": "The Telugu word, used in writing and formal speech, for a male friend; a female friend is snēhiturālu. Everyday speech uses the English word."
+   },
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The English word, as people say it at home. The romanization writes ph, but it is said like the English f.",
+   "similar": [],
+   "rom": "phreṇḍ",
+   "units": [
+    {
+     "te": "ఫ్రెండ్",
+     "rom": "phreṇḍ",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara",
+      "dda",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఫ్రెండ్",
+     "rom": "phreṇḍ",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara",
+      "dda",
+      "virama"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "ఫ్రెండా?",
+     "en": "friend? (question form)",
+     "rom": "phreṇḍā?",
+     "units": [
+      {
+       "te": "ఫ్రెం",
+       "rom": "phreṇ",
+       "needs": [
+        "pha",
+        "cl-pra",
+        "sign-e",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/e30cb665e27c25b5.f.mp3",
+      "m": "../audio/u02/ac3c20dab35e5c98.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "ఫ్రెండ్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/9c1051a245606ab4.f.mp3",
+    "m": "../audio/u02/7582f71437f0eefd.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.nenu",
+   "kind": "word",
+   "te": "నేను",
+   "en": "I",
+   "en_alt": [
+    "me"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Often left out, because the verb ending already shows who is meant: bāgunnānu alone is 'I'm fine'.",
+   "similar": [],
+   "rom": "nēnu",
+   "units": [
+    {
+     "te": "నే",
+     "rom": "nē",
+     "needs": [
+      "na",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "ను",
+     "rom": "nu",
+     "needs": [
+      "na",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నేను",
+     "rom": "nēnu",
+     "needs": [
+      "na",
+      "sign-ee",
+      "sign-u"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "నేను"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/25f679e0d12b73b2.f.mp3",
+    "m": "../audio/u02/6494784fee258ece.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.kuda",
+   "kind": "word",
+   "te": "కూడా",
+   "en": "also, too",
+   "en_alt": [
+    "also",
+    "too",
+    "as well"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Goes right after the word it adds: nēnu kūḍā, me too.",
+   "similar": [],
+   "rom": "kūḍā",
+   "units": [
+    {
+     "te": "కూ",
+     "rom": "kū",
+     "needs": [
+      "ka",
+      "sign-uu"
+     ]
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "కూడా",
+     "rom": "kūḍā",
+     "needs": [
+      "ka",
+      "sign-uu",
+      "dda",
+      "sign-aa"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "కూడా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/6b3a292bfb5692b7.f.mp3",
+    "m": "../audio/u02/75a0bd0e1cfa0dcb.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.tappu",
+   "kind": "word",
+   "te": "తప్పు",
+   "en": "mistake, wrong",
+   "en_alt": [
+    "mistake",
+    "a mistake",
+    "wrong",
+    "fault",
+    "error"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "A mistake, and also 'wrong'. nā tappu is 'my mistake' or 'my fault'.",
+   "similar": [],
+   "rom": "tappu",
+   "units": [
+    {
+     "te": "త",
+     "rom": "ta",
+     "needs": [
+      "ta"
+     ]
+    },
+    {
+     "te": "ప్పు",
+     "rom": "ppu",
+     "needs": [
+      "cl-ppa",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "తప్పు",
+     "rom": "tappu",
+     "needs": [
+      "ta",
+      "cl-ppa",
+      "sign-u"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "తప్పా?",
+     "en": "wrong? (question form)",
+     "rom": "tappā?",
+     "units": [
+      {
+       "te": "త",
+       "rom": "ta",
+       "needs": [
+        "ta"
+       ]
+      },
+      {
+       "te": "ప్పా",
+       "rom": "ppā",
+       "needs": [
+        "cl-ppa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/8d49eab02207c421.f.mp3",
+      "m": "../audio/u02/57fa6cb4b6a6c13d.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "తప్పు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/fca51d0f832a987f.f.mp3",
+    "m": "../audio/u02/96080ecee7cdd3fa.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s14",
+   "kind": "sentence",
+   "te": "ఆవిడ డాక్టర్",
+   "en": "She is a doctor (respectful)",
+   "en_alt": [
+    "She's a doctor",
+    "That lady is a doctor",
+    "That woman is a doctor"
+   ],
+   "te_alt": [
+    "ఈవిడ డాక్టర్",
+    "ఆమె డాక్టర్",
+    "ఈమె డాక్టర్"
+   ],
+   "words": [
+    "ఆవిడ=she (respectful)",
+    "డాక్టర్=doctor"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "āviḍa ḍākṭar",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "క్టర్",
+     "rom": "kṭar",
+     "needs": [
+      "ka",
+      "cl-ttta",
+      "ra",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆవిడ",
+     "rom": "āviḍa",
+     "needs": [
+      "aa",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": "she (respectful)"
+    },
+    {
+     "te": "డాక్టర్",
+     "rom": "ḍākṭar",
+     "needs": [
+      "dda",
+      "sign-aa",
+      "ka",
+      "cl-ttta",
+      "ra",
+      "virama"
+     ],
+     "hint": "doctor"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఈవిడ డాక్టర్",
+     "rom": "īviḍa ḍākṭar",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "వి",
+       "rom": "vi",
+       "needs": [
+        "va",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "డ",
+       "rom": "ḍa",
+       "needs": [
+        "dda"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "క్టర్",
+       "rom": "kṭar",
+       "needs": [
+        "ka",
+        "cl-ttta",
+        "ra",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "ఆమె డాక్టర్",
+     "rom": "āme ḍākṭar",
+     "units": [
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "క్టర్",
+       "rom": "kṭar",
+       "needs": [
+        "ka",
+        "cl-ttta",
+        "ra",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "ఈమె డాక్టర్",
+     "rom": "īme ḍākṭar",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "క్టర్",
+       "rom": "kṭar",
+       "needs": [
+        "ka",
+        "cl-ttta",
+        "ra",
+        "virama"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఆవిడ",
+     "డాక్టర్"
+    ],
+    [
+     "ఈవిడ",
+     "డాక్టర్"
+    ],
+    [
+     "ఆమె",
+     "డాక్టర్"
+    ],
+    [
+     "ఈమె",
+     "డాక్టర్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/3c32d52ecb063c96.f.mp3",
+    "m": "../audio/u02/83a2f12c39488d4d.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s15",
+   "kind": "sentence",
+   "te": "ఈయన నా ఫ్రెండ్",
+   "en": "This is my friend (a man, respectful)",
+   "en_alt": [
+    "He is my friend",
+    "He's my friend",
+    "This man is my friend",
+    "This gentleman is my friend",
+    "This is a friend of mine",
+    "He is a friend of mine",
+    "He's a friend of mine"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఈయన=this man, he (respectful)",
+    "నా=my",
+    "ఫ్రెండ్=friend"
+   ],
+   "chunks": [
+    "ఈయన",
+    "నా ఫ్రెండ్"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The respectful word fits an older or respected friend. For a friend your own age people use a more familiar word, which comes later.",
+   "similar": [],
+   "rom": "īyana nā phreṇḍ",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": "య",
+     "rom": "ya",
+     "needs": [
+      "ya"
+     ]
+    },
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఫ్రెండ్",
+     "rom": "phreṇḍ",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara",
+      "dda",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈయన",
+     "rom": "īyana",
+     "needs": [
+      "ii",
+      "ya",
+      "na"
+     ],
+     "hint": "this man, he (respectful)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "ఫ్రెండ్",
+     "rom": "phreṇḍ",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara",
+      "dda",
+      "virama"
+     ],
+     "hint": "friend"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఈయన",
+     "నా",
+     "ఫ్రెండ్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/534e6de40b3a1a69.f.mp3",
+    "m": "../audio/u02/1e1fe34a4e7a3924.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s16",
+   "kind": "sentence",
+   "te": "నేను కూడా బాగున్నాను",
+   "en": "I'm fine too",
+   "en_alt": [
+    "I am fine too",
+    "I'm also fine",
+    "I am also fine",
+    "I'm fine as well",
+    "I am fine as well",
+    "I'm fine also",
+    "I too am fine",
+    "I'm well too",
+    "I am well too",
+    "I'm also well",
+    "I am also well",
+    "I'm well as well",
+    "I'm good too",
+    "I am good too",
+    "I'm also good",
+    "I am also good",
+    "I'm okay too",
+    "I am okay too",
+    "I'm also okay",
+    "I am also okay",
+    "I'm doing well too",
+    "I'm also doing well",
+    "I'm doing fine too",
+    "I'm also doing fine",
+    "Me too, I'm fine",
+    "Me too, I am fine"
+   ],
+   "te_alt": [
+    "నేను కూడా బాగున్నానండి",
+    "నేను కూడా బావున్నాను",
+    "నేను కూడా బాగున్నా"
+   ],
+   "words": [
+    "నేను=I",
+    "కూడా=also, too",
+    "బాగున్నాను=I'm fine"
+   ],
+   "chunks": [
+    "నేను కూడా",
+    "బాగున్నాను"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "2-2#48"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "nēnu kūḍā bāgunnānu",
+   "units": [
+    {
+     "te": "నే",
+     "rom": "nē",
+     "needs": [
+      "na",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "ను",
+     "rom": "nu",
+     "needs": [
+      "na",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కూ",
+     "rom": "kū",
+     "needs": [
+      "ka",
+      "sign-uu"
+     ]
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "బా",
+     "rom": "bā",
+     "needs": [
+      "ba",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "గు",
+     "rom": "gu",
+     "needs": [
+      "ga",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "న్నా",
+     "rom": "nnā",
+     "needs": [
+      "cl-nna",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "ను",
+     "rom": "nu",
+     "needs": [
+      "na",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "నేను",
+     "rom": "nēnu",
+     "needs": [
+      "na",
+      "sign-ee",
+      "sign-u"
+     ],
+     "hint": "I"
+    },
+    {
+     "te": "కూడా",
+     "rom": "kūḍā",
+     "needs": [
+      "ka",
+      "sign-uu",
+      "dda",
+      "sign-aa"
+     ],
+     "hint": "also, too"
+    },
+    {
+     "te": "బాగున్నాను",
+     "rom": "bāgunnānu",
+     "needs": [
+      "ba",
+      "sign-aa",
+      "ga",
+      "sign-u",
+      "cl-nna",
+      "na"
+     ],
+     "hint": "I'm fine"
+    }
+   ],
+   "alts": [
+    {
+     "te": "నేను కూడా బాగున్నానండి",
+     "rom": "nēnu kūḍā bāgunnānaṇḍi",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కూ",
+       "rom": "kū",
+       "needs": [
+        "ka",
+        "sign-uu"
+       ]
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను కూడా బావున్నాను",
+     "rom": "nēnu kūḍā bāvunnānu",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కూ",
+       "rom": "kū",
+       "needs": [
+        "ka",
+        "sign-uu"
+       ]
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "వు",
+       "rom": "vu",
+       "needs": [
+        "va",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను కూడా బాగున్నా",
+     "rom": "nēnu kūḍā bāgunnā",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కూ",
+       "rom": "kū",
+       "needs": [
+        "ka",
+        "sign-uu"
+       ]
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "నేను",
+     "కూడా",
+     "బాగున్నాను"
+    ],
+    [
+     "నేను",
+     "కూడా",
+     "బాగున్నానండి"
+    ],
+    [
+     "నేను",
+     "కూడా",
+     "బావున్నాను"
+    ],
+    [
+     "నేను",
+     "కూడా",
+     "బాగున్నా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/b5804940290f2ca8.f.mp3",
+    "m": "../audio/u02/1637e01520c62b67.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.s17",
+   "kind": "sentence",
+   "te": "అది నా తప్పు కాదు",
+   "en": "That is not my fault",
+   "en_alt": [
+    "That's not my fault",
+    "That isn't my fault",
+    "It is not my fault",
+    "It's not my fault",
+    "It isn't my fault",
+    "That is not my mistake",
+    "That's not my mistake",
+    "That isn't my mistake",
+    "It is not my mistake",
+    "It's not my mistake",
+    "It isn't my mistake"
+   ],
+   "te_alt": [
+    "నా తప్పు కాదు"
+   ],
+   "words": [
+    "అది=that (thing)",
+    "నా=my",
+    "తప్పు=mistake, fault",
+    "కాదు=is not"
+   ],
+   "chunks": [
+    "అది",
+    "నా తప్పు",
+    "కాదు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "tatoeba",
+    "ref": "4639535"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "adi nā tappu kādu",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "త",
+     "rom": "ta",
+     "needs": [
+      "ta"
+     ]
+    },
+    {
+     "te": "ప్పు",
+     "rom": "ppu",
+     "needs": [
+      "cl-ppa",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దు",
+     "rom": "du",
+     "needs": [
+      "da",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "తప్పు",
+     "rom": "tappu",
+     "needs": [
+      "ta",
+      "cl-ppa",
+      "sign-u"
+     ],
+     "hint": "mistake, fault"
+    },
+    {
+     "te": "కాదు",
+     "rom": "kādu",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da",
+      "sign-u"
+     ],
+     "hint": "is not"
+    }
+   ],
+   "alts": [
+    {
+     "te": "నా తప్పు కాదు",
+     "rom": "nā tappu kādu",
+     "units": [
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "త",
+       "rom": "ta",
+       "needs": [
+        "ta"
+       ]
+      },
+      {
+       "te": "ప్పు",
+       "rom": "ppu",
+       "needs": [
+        "cl-ppa",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దు",
+       "rom": "du",
+       "needs": [
+        "da",
+        "sign-u"
+       ]
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "అది",
+     "నా",
+     "తప్పు",
+     "కాదు"
+    ],
+    [
+     "నా",
+     "తప్పు",
+     "కాదు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/0ea02463a064bec4.f.mp3",
+    "m": "../audio/u02/4f9ef438f458ba63.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.s18",
+   "kind": "sentence",
+   "te": "ఇది నా ఫోన్ కాదు",
+   "en": "This is not my phone",
+   "en_alt": [
+    "This isn't my phone",
+    "This one is not my phone",
+    "This one isn't my phone",
+    "It is not my phone",
+    "It's not my phone",
+    "It isn't my phone",
+    "This is not my mobile",
+    "This isn't my mobile",
+    "This is not my mobile phone",
+    "This is not my cell phone",
+    "This is not my telephone"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఇది=this (thing)",
+    "నా=my",
+    "ఫోన్=phone",
+    "కాదు=is not"
+   ],
+   "chunks": [
+    "ఇది",
+    "నా ఫోన్",
+    "కాదు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "idi nā phōn kādu",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దు",
+     "rom": "du",
+     "needs": [
+      "da",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "ఫోన్",
+     "rom": "phōn",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "virama"
+     ],
+     "hint": "phone"
+    },
+    {
+     "te": "కాదు",
+     "rom": "kādu",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da",
+      "sign-u"
+     ],
+     "hint": "is not"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "నా",
+     "ఫోన్",
+     "కాదు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/6b668ae4b047ea4e.f.mp3",
+    "m": "../audio/u02/ee84518d240a4e9e.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s24",
+   "kind": "sentence",
+   "te": "ఇది మీ పుస్తకం కాదు",
+   "en": "This is not your book (polite)",
+   "en_alt": [
+    "This isn't your book",
+    "This one is not your book",
+    "This one isn't your book",
+    "It is not your book",
+    "It's not your book",
+    "It isn't your book"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఇది=this (thing)",
+    "మీ=your (polite)",
+    "పుస్తకం=book",
+    "కాదు=is not"
+   ],
+   "chunks": [
+    "ఇది",
+    "మీ పుస్తకం",
+    "కాదు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "idi mī pustakam kādu",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పు",
+     "rom": "pu",
+     "needs": [
+      "pa",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "స్త",
+     "rom": "sta",
+     "needs": [
+      "cl-sta"
+     ]
+    },
+    {
+     "te": "కం",
+     "rom": "kam",
+     "needs": [
+      "ka",
+      "anusvara"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దు",
+     "rom": "du",
+     "needs": [
+      "da",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "పుస్తకం",
+     "rom": "pustakam",
+     "needs": [
+      "pa",
+      "sign-u",
+      "cl-sta",
+      "ka",
+      "anusvara"
+     ],
+     "hint": "book"
+    },
+    {
+     "te": "కాదు",
+     "rom": "kādu",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da",
+      "sign-u"
+     ],
+     "hint": "is not"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "మీ",
+     "పుస్తకం",
+     "కాదు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/bf29a3c7645507cc.f.mp3",
+    "m": "../audio/u02/0c8dd1f7b5bfc409.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.ii",
+   "kind": "word",
+   "te": "ఈ",
+   "en": "this (before a noun)",
+   "en_alt": [
+    "this"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Only before a noun, and it never changes: ī pēru, this name. Standing alone, 'this' is idi.",
+   "similar": [
+    "u02.idi",
+    "u02.ivida",
+    "u02.iyana"
+   ],
+   "rom": "ī",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఈ"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/dae9689639d83d91.f.mp3",
+    "m": "../audio/u02/d3526835a316c2e9.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.aa",
+   "kind": "word",
+   "te": "ఆ",
+   "en": "that (before a noun)",
+   "en_alt": [
+    "that"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "Only before a noun, and it never changes: ā pustakam, that book. Standing alone, 'that' is adi. It is not the question ending -ā, which is joined to the end of a word.",
+   "similar": [
+    "u02.adi"
+   ],
+   "rom": "ā",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఆ"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/90e72983072aa550.f.mp3",
+    "m": "../audio/u02/b12ba1942f91de8f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.teacher",
+   "kind": "word",
+   "te": "టీచర్",
+   "en": "teacher",
+   "en_alt": [
+    "a teacher",
+    "the teacher"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": {
+    "te": "ఉపాధ్యాయుడు",
+    "note": "The Telugu word, used in writing and formal speech; for a woman teacher it is upādhyāyurālu. Everyday speech uses the English word."
+   },
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The English word, as people say it at home.",
+   "similar": [],
+   "rom": "ṭīchar",
+   "units": [
+    {
+     "te": "టీ",
+     "rom": "ṭī",
+     "needs": [
+      "tta",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": "చర్",
+     "rom": "char",
+     "needs": [
+      "cha",
+      "ra",
+      "virama"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "టీచర్",
+     "rom": "ṭīchar",
+     "needs": [
+      "tta",
+      "sign-ii",
+      "cha",
+      "ra",
+      "virama"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "టీచర్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/75139b7028d11c57.f.mp3",
+    "m": "../audio/u02/ddd0c0a8af6bf105.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.avuna",
+   "kind": "phrase",
+   "te": "అవునా?",
+   "en": "is that so?",
+   "en_alt": [
+    "really?",
+    "oh really?",
+    "oh, is that so?",
+    "is it?",
+    "is it so?",
+    "is that right?"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "basic-telugu",
+    "ref": "3-3#58"
+   },
+   "note": "The word avunu (yes) with the question ending. A friendly way to show interest or surprise at what you have just heard.",
+   "similar": [
+    "u01.avunandi",
+    "u01.avunu",
+    "u02.s23"
+   ],
+   "rom": "avunā?",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "వు",
+     "rom": "vu",
+     "needs": [
+      "va",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అవునా",
+     "rom": "avunā",
+     "needs": [
+      "a",
+      "va",
+      "sign-u",
+      "na",
+      "sign-aa"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అవునా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/55f5dd233b33052f.f.mp3",
+    "m": "../audio/u02/d9d3996cd5684603.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "attested"
+  },
+  {
+   "id": "u02.kaadaa",
+   "kind": "phrase",
+   "te": "కాదా?",
+   "en": "it isn't?",
+   "en_alt": [
+    "is it not?",
+    "isn't it?",
+    "it's not?",
+    "is it not so?",
+    "isn't that so?",
+    "is that not so?"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "kādu with the question ending. Said alone it checks a 'no' you have just heard ('It isn't?'), as avunā? checks a 'yes'. As the last word of a sentence it asks 'isn't this ...?'. For '..., right?' people mostly use a shorter word, kadā; it comes later.",
+   "similar": [
+    "u01.kadu"
+   ],
+   "rom": "kādā?",
+   "units": [
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దా",
+     "rom": "dā",
+     "needs": [
+      "da",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "కాదా",
+     "rom": "kādā",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "కాదా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/5bd4a1d9afae9a3c.f.mp3",
+    "m": "../audio/u02/546c1bf27ca6c30e.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s19",
+   "kind": "sentence",
+   "te": "ఇది మీ ఫోనా?",
+   "en": "Is this your phone? (polite)",
+   "en_alt": [
+    "Is it your phone?",
+    "Is this one your phone?",
+    "Is this your mobile?",
+    "Is this your mobile phone?",
+    "Is this your cell phone?",
+    "Is this your telephone?"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఇది=this (thing)",
+    "మీ=your (polite)",
+    "ఫోనా=phone? (question form)"
+   ],
+   "chunks": [
+    "ఇది",
+    "మీ ఫోనా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The statement 'this is your phone' with -ā on its last word.",
+   "similar": [],
+   "rom": "idi mī phōnā?",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఫో",
+     "rom": "phō",
+     "needs": [
+      "pha",
+      "sign-oo"
+     ]
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "ఫోనా",
+     "rom": "phōnā",
+     "needs": [
+      "pha",
+      "sign-oo",
+      "na",
+      "sign-aa"
+     ],
+     "hint": "phone? (question form)"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "మీ",
+     "ఫోనా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/3a70eabe164103e3.f.mp3",
+    "m": "../audio/u02/7f4129cf2997dfe4.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s20",
+   "kind": "sentence",
+   "te": "ఆ టీచర్ మీ ఫ్రెండా?",
+   "en": "Is that teacher your friend? (polite)",
+   "en_alt": [
+    "Is that teacher a friend of yours?"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఆ=that (before a noun)",
+    "టీచర్=teacher",
+    "మీ=your (polite)",
+    "ఫ్రెండా=friend? (question form)"
+   ],
+   "chunks": [
+    "ఆ టీచర్",
+    "మీ ఫ్రెండా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "ā ṭīchar mī phreṇḍā?",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "టీ",
+     "rom": "ṭī",
+     "needs": [
+      "tta",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": "చర్",
+     "rom": "char",
+     "needs": [
+      "cha",
+      "ra",
+      "virama"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఫ్రెం",
+     "rom": "phreṇ",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara"
+     ]
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ],
+     "hint": "that (before a noun)"
+    },
+    {
+     "te": "టీచర్",
+     "rom": "ṭīchar",
+     "needs": [
+      "tta",
+      "sign-ii",
+      "cha",
+      "ra",
+      "virama"
+     ],
+     "hint": "teacher"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "ఫ్రెండా",
+     "rom": "phreṇḍā",
+     "needs": [
+      "pha",
+      "cl-pra",
+      "sign-e",
+      "anusvara",
+      "dda",
+      "sign-aa"
+     ],
+     "hint": "friend? (question form)"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఆ",
+     "టీచర్",
+     "మీ",
+     "ఫ్రెండా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/b4726077e15b0bb6.f.mp3",
+    "m": "../audio/u02/144e430e1b77726d.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s21",
+   "kind": "sentence",
+   "te": "ఈ పేరు తప్పా?",
+   "en": "Is this name wrong?",
+   "en_alt": [
+    "Is this name a mistake?",
+    "Is this name incorrect?"
+   ],
+   "te_alt": [],
+   "words": [
+    "ఈ=this (before a noun)",
+    "పేరు=name",
+    "తప్పా=wrong? (question form)"
+   ],
+   "chunks": [
+    "ఈ పేరు",
+    "తప్పా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "ī pēru tappā?",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పే",
+     "rom": "pē",
+     "needs": [
+      "pa",
+      "sign-ee"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "త",
+     "rom": "ta",
+     "needs": [
+      "ta"
+     ]
+    },
+    {
+     "te": "ప్పా",
+     "rom": "ppā",
+     "needs": [
+      "cl-ppa",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ],
+     "hint": "this (before a noun)"
+    },
+    {
+     "te": "పేరు",
+     "rom": "pēru",
+     "needs": [
+      "pa",
+      "sign-ee",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "name"
+    },
+    {
+     "te": "తప్పా",
+     "rom": "tappā",
+     "needs": [
+      "ta",
+      "cl-ppa",
+      "sign-aa"
+     ],
+     "hint": "wrong? (question form)"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "ఈ",
+     "పేరు",
+     "తప్పా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/6e51dc274c486aca.f.mp3",
+    "m": "../audio/u02/ab897e295ccbfd63.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s22",
+   "kind": "sentence",
+   "te": "ఇది ఆయన పుస్తకం కాదా?",
+   "en": "Isn't this his book? (respectful)",
+   "en_alt": [
+    "Is this not his book?",
+    "Is it not his book?",
+    "Isn't it his book?",
+    "Isn't this one his book?",
+    "Isn't this that man's book?",
+    "Isn't this that gentleman's book?"
+   ],
+   "te_alt": [
+    "ఇది ఈయన పుస్తకం కాదా?"
+   ],
+   "words": [
+    "ఇది=this (thing)",
+    "ఆయన=his (respectful)",
+    "పుస్తకం=book",
+    "కాదా=is not? (question form)"
+   ],
+   "chunks": [
+    "ఇది",
+    "ఆయన పుస్తకం",
+    "కాదా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The word for 'he' also means 'his': it does not change before a noun.",
+   "similar": [],
+   "rom": "idi āyana pustakam kādā?",
+   "units": [
+    {
+     "te": "ఇ",
+     "rom": "i",
+     "needs": [
+      "i"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": "య",
+     "rom": "ya",
+     "needs": [
+      "ya"
+     ]
+    },
+    {
+     "te": "న",
+     "rom": "na",
+     "needs": [
+      "na"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "పు",
+     "rom": "pu",
+     "needs": [
+      "pa",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "స్త",
+     "rom": "sta",
+     "needs": [
+      "cl-sta"
+     ]
+    },
+    {
+     "te": "కం",
+     "rom": "kam",
+     "needs": [
+      "ka",
+      "anusvara"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దా",
+     "rom": "dā",
+     "needs": [
+      "da",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఇది",
+     "rom": "idi",
+     "needs": [
+      "i",
+      "da",
+      "sign-i"
+     ],
+     "hint": "this (thing)"
+    },
+    {
+     "te": "ఆయన",
+     "rom": "āyana",
+     "needs": [
+      "aa",
+      "ya",
+      "na"
+     ],
+     "hint": "his (respectful)"
+    },
+    {
+     "te": "పుస్తకం",
+     "rom": "pustakam",
+     "needs": [
+      "pa",
+      "sign-u",
+      "cl-sta",
+      "ka",
+      "anusvara"
+     ],
+     "hint": "book"
+    },
+    {
+     "te": "కాదా",
+     "rom": "kādā",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da"
+     ],
+     "hint": "is not? (question form)"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఇది ఈయన పుస్తకం కాదా?",
+     "rom": "idi īyana pustakam kādā?",
+     "units": [
+      {
+       "te": "ఇ",
+       "rom": "i",
+       "needs": [
+        "i"
+       ]
+      },
+      {
+       "te": "ది",
+       "rom": "di",
+       "needs": [
+        "da",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "య",
+       "rom": "ya",
+       "needs": [
+        "ya"
+       ]
+      },
+      {
+       "te": "న",
+       "rom": "na",
+       "needs": [
+        "na"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "పు",
+       "rom": "pu",
+       "needs": [
+        "pa",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "స్త",
+       "rom": "sta",
+       "needs": [
+        "cl-sta"
+       ]
+      },
+      {
+       "te": "కం",
+       "rom": "kam",
+       "needs": [
+        "ka",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఇది",
+     "ఆయన",
+     "పుస్తకం",
+     "కాదా"
+    ],
+    [
+     "ఇది",
+     "ఈయన",
+     "పుస్తకం",
+     "కాదా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/9c48379e225f2a31.f.mp3",
+    "m": "../audio/u02/8e4d9f777ae69b11.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s23",
+   "kind": "sentence",
+   "te": "అవునా? అది నిజమా?",
+   "en": "Really, is that true?",
+   "en_alt": [
+    "Is that so, is that true?",
+    "Oh really, is that true?",
+    "Really, is it true?",
+    "Is that so, is it true?",
+    "Is that right, is that true?",
+    "Really, is that the truth?",
+    "Is that so, is that the truth?",
+    "Is that true, really?",
+    "Is that really true?"
+   ],
+   "te_alt": [
+    "అవునా? నిజమా?"
+   ],
+   "words": [
+    "అవునా=is that so?",
+    "అది=that (thing)",
+    "నిజమా=true? (question form)"
+   ],
+   "chunks": [
+    "అవునా",
+    "అది నిజమా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [
+    "u02.avuna"
+   ],
+   "rom": "avunā? adi nijamā?",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "వు",
+     "rom": "vu",
+     "needs": [
+      "va",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ని",
+     "rom": "ni",
+     "needs": [
+      "na",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "జ",
+     "rom": "ja",
+     "needs": [
+      "ja"
+     ]
+    },
+    {
+     "te": "మా",
+     "rom": "mā",
+     "needs": [
+      "ma",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అవునా",
+     "rom": "avunā",
+     "needs": [
+      "a",
+      "va",
+      "sign-u",
+      "na",
+      "sign-aa"
+     ],
+     "hint": "is that so?"
+    },
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "నిజమా",
+     "rom": "nijamā",
+     "needs": [
+      "na",
+      "sign-i",
+      "ja",
+      "ma",
+      "sign-aa"
+     ],
+     "hint": "true? (question form)"
+    }
+   ],
+   "alts": [
+    {
+     "te": "అవునా? నిజమా?",
+     "rom": "avunā? nijamā?",
+     "units": [
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "వు",
+       "rom": "vu",
+       "needs": [
+        "va",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ని",
+       "rom": "ni",
+       "needs": [
+        "na",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "జ",
+       "rom": "ja",
+       "needs": [
+        "ja"
+       ]
+      },
+      {
+       "te": "మా",
+       "rom": "mā",
+       "needs": [
+        "ma",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "అవునా",
+     "అది",
+     "నిజమా"
+    ],
+    [
+     "అవునా",
+     "నిజమా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/36c996cc0a47eed2.f.mp3",
+    "m": "../audio/u02/f0564b05e815a3de.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s25",
+   "kind": "sentence",
+   "te": "ఈవిడ డాక్టరా?",
+   "en": "Is this lady a doctor? (respectful)",
+   "en_alt": [
+    "Is she a doctor?",
+    "Is this woman a doctor?"
+   ],
+   "te_alt": [
+    "ఈమె డాక్టరా?"
+   ],
+   "words": [
+    "ఈవిడ=this lady, she (respectful)",
+    "డాక్టరా=doctor? (question form)"
+   ],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "īviḍa ḍākṭarā?",
+   "units": [
+    {
+     "te": "ఈ",
+     "rom": "ī",
+     "needs": [
+      "ii"
+     ]
+    },
+    {
+     "te": "వి",
+     "rom": "vi",
+     "needs": [
+      "va",
+      "sign-i"
+     ]
+    },
+    {
+     "te": "డ",
+     "rom": "ḍa",
+     "needs": [
+      "dda"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "క్ట",
+     "rom": "kṭa",
+     "needs": [
+      "ka",
+      "cl-ttta"
+     ]
+    },
+    {
+     "te": "రా",
+     "rom": "rā",
+     "needs": [
+      "ra",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఈవిడ",
+     "rom": "īviḍa",
+     "needs": [
+      "ii",
+      "va",
+      "sign-i",
+      "dda"
+     ],
+     "hint": "this lady, she (respectful)"
+    },
+    {
+     "te": "డాక్టరా",
+     "rom": "ḍākṭarā",
+     "needs": [
+      "dda",
+      "sign-aa",
+      "ka",
+      "cl-ttta",
+      "ra"
+     ],
+     "hint": "doctor? (question form)"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఈమె డాక్టరా?",
+     "rom": "īme ḍākṭarā?",
+     "units": [
+      {
+       "te": "ఈ",
+       "rom": "ī",
+       "needs": [
+        "ii"
+       ]
+      },
+      {
+       "te": "మె",
+       "rom": "me",
+       "needs": [
+        "ma",
+        "sign-e"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "డా",
+       "rom": "ḍā",
+       "needs": [
+        "dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "క్ట",
+       "rom": "kṭa",
+       "needs": [
+        "ka",
+        "cl-ttta"
+       ]
+      },
+      {
+       "te": "రా",
+       "rom": "rā",
+       "needs": [
+        "ra",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఈవిడ",
+     "డాక్టరా"
+    ],
+    [
+     "ఈమె",
+     "డాక్టరా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/b1c939db1fedae16.f.mp3",
+    "m": "../audio/u02/49a183aa807d6d2f.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s26",
+   "kind": "sentence",
+   "te": "ఆ టీచర్ ఎవరు?",
+   "en": "Who is that teacher?",
+   "en_alt": [
+    "Who's that teacher?",
+    "That teacher is who?"
+   ],
+   "te_alt": [
+    "ఎవరు ఆ టీచర్?"
+   ],
+   "words": [
+    "ఆ=that (before a noun)",
+    "టీచర్=teacher",
+    "ఎవరు=who"
+   ],
+   "chunks": [
+    "ఆ టీచర్",
+    "ఎవరు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "ā ṭīchar evaru?",
+   "units": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "టీ",
+     "rom": "ṭī",
+     "needs": [
+      "tta",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": "చర్",
+     "rom": "char",
+     "needs": [
+      "cha",
+      "ra",
+      "virama"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "ఎ",
+     "rom": "e",
+     "needs": [
+      "e"
+     ]
+    },
+    {
+     "te": "వ",
+     "rom": "va",
+     "needs": [
+      "va"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "ఆ",
+     "rom": "ā",
+     "needs": [
+      "aa"
+     ],
+     "hint": "that (before a noun)"
+    },
+    {
+     "te": "టీచర్",
+     "rom": "ṭīchar",
+     "needs": [
+      "tta",
+      "sign-ii",
+      "cha",
+      "ra",
+      "virama"
+     ],
+     "hint": "teacher"
+    },
+    {
+     "te": "ఎవరు",
+     "rom": "evaru",
+     "needs": [
+      "e",
+      "va",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "who"
+    }
+   ],
+   "alts": [
+    {
+     "te": "ఎవరు ఆ టీచర్?",
+     "rom": "evaru ā ṭīchar?",
+     "units": [
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఆ",
+       "rom": "ā",
+       "needs": [
+        "aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "టీ",
+       "rom": "ṭī",
+       "needs": [
+        "tta",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "చర్",
+       "rom": "char",
+       "needs": [
+        "cha",
+        "ra",
+        "virama"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "forms": [],
+   "orders": [
+    [
+     "ఆ",
+     "టీచర్",
+     "ఎవరు"
+    ],
+    [
+     "ఎవరు",
+     "ఆ",
+     "టీచర్"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/1ad8c797f3ab1d6f.f.mp3",
+    "m": "../audio/u02/62ea27756de59f7e.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.car",
+   "kind": "word",
+   "te": "కారు",
+   "en": "car",
+   "en_alt": [
+    "a car",
+    "the car"
+   ],
+   "te_alt": [],
+   "words": [],
+   "chunks": [],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": false,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "The English word. Its final u drops before the question ending: kāru becomes kārā?",
+   "similar": [],
+   "rom": "kāru",
+   "units": [
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "కారు",
+     "rom": "kāru",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "ra",
+      "sign-u"
+     ],
+     "hint": null
+    }
+   ],
+   "alts": [],
+   "forms": [
+    {
+     "te": "కారా?",
+     "en": "car? (question form)",
+     "rom": "kārā?",
+     "units": [
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రా",
+       "rom": "rā",
+       "needs": [
+        "ra",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ],
+     "audio": {
+      "f": "../audio/u02/e276363c5a625a6b.f.mp3",
+      "m": "../audio/u02/bfcee6827cc09853.m.mp3"
+     },
+     "confidence": "checked"
+    }
+   ],
+   "orders": [
+    [
+     "కారు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/cbdf91fa41149d40.f.mp3",
+    "m": "../audio/u02/1c67a10a882d01be.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s27",
+   "kind": "sentence",
+   "te": "అది కూడా మీ కారా?",
+   "en": "Is that also your car? (polite)",
+   "en_alt": [
+    "Is that your car also?",
+    "Is that your car too?",
+    "Is that your car as well?",
+    "Is that one also your car?",
+    "Is that too your car?",
+    "Is it also your car?",
+    "Is it your car too?",
+    "Is it your car also?",
+    "Is it your car as well?"
+   ],
+   "te_alt": [],
+   "words": [
+    "అది=that (thing)",
+    "కూడా=also, too",
+    "మీ=your (polite)",
+    "కారా=car? (question form)"
+   ],
+   "chunks": [
+    "అది కూడా",
+    "మీ కారా"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "polite",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": "kūḍā follows the word it adds: adi kūḍā, 'that one too'.",
+   "similar": [],
+   "rom": "adi kūḍā mī kārā?",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కూ",
+     "rom": "kū",
+     "needs": [
+      "ka",
+      "sign-uu"
+     ]
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "needs": [
+      "dda",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "రా",
+     "rom": "rā",
+     "needs": [
+      "ra",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "?",
+     "rom": "?",
+     "needs": []
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "కూడా",
+     "rom": "kūḍā",
+     "needs": [
+      "ka",
+      "sign-uu",
+      "dda",
+      "sign-aa"
+     ],
+     "hint": "also, too"
+    },
+    {
+     "te": "మీ",
+     "rom": "mī",
+     "needs": [
+      "ma",
+      "sign-ii"
+     ],
+     "hint": "your (polite)"
+    },
+    {
+     "te": "కారా",
+     "rom": "kārā",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "ra"
+     ],
+     "hint": "car? (question form)"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అది",
+     "కూడా",
+     "మీ",
+     "కారా"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/a9bbdd150daffaa8.f.mp3",
+    "m": "../audio/u02/d6eb4bfc076578a4.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  },
+  {
+   "id": "u02.s28",
+   "kind": "sentence",
+   "te": "అది నా కారు కాదు",
+   "en": "That is not my car",
+   "en_alt": [
+    "That's not my car",
+    "That isn't my car",
+    "That one is not my car",
+    "That one isn't my car",
+    "It is not my car",
+    "It's not my car",
+    "It isn't my car"
+   ],
+   "te_alt": [],
+   "words": [
+    "అది=that (thing)",
+    "నా=my",
+    "కారు=car",
+    "కాదు=is not"
+   ],
+   "chunks": [
+    "అది",
+    "నా కారు",
+    "కాదు"
+   ],
+   "order": "fixed",
+   "order_deny": [],
+   "practice": true,
+   "register": "neutral",
+   "literary": null,
+   "hyd": null,
+   "source": {
+    "kind": "authored"
+   },
+   "note": null,
+   "similar": [],
+   "rom": "adi nā kāru kādu",
+   "units": [
+    {
+     "te": "అ",
+     "rom": "a",
+     "needs": [
+      "a"
+     ]
+    },
+    {
+     "te": "ది",
+     "rom": "di",
+     "needs": [
+      "da",
+      "sign-i"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "రు",
+     "rom": "ru",
+     "needs": [
+      "ra",
+      "sign-u"
+     ]
+    },
+    {
+     "te": " ",
+     "rom": " ",
+     "needs": []
+    },
+    {
+     "te": "కా",
+     "rom": "kā",
+     "needs": [
+      "ka",
+      "sign-aa"
+     ]
+    },
+    {
+     "te": "దు",
+     "rom": "du",
+     "needs": [
+      "da",
+      "sign-u"
+     ]
+    }
+   ],
+   "tokens": [
+    {
+     "te": "అది",
+     "rom": "adi",
+     "needs": [
+      "a",
+      "da",
+      "sign-i"
+     ],
+     "hint": "that (thing)"
+    },
+    {
+     "te": "నా",
+     "rom": "nā",
+     "needs": [
+      "na",
+      "sign-aa"
+     ],
+     "hint": "my"
+    },
+    {
+     "te": "కారు",
+     "rom": "kāru",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "ra",
+      "sign-u"
+     ],
+     "hint": "car"
+    },
+    {
+     "te": "కాదు",
+     "rom": "kādu",
+     "needs": [
+      "ka",
+      "sign-aa",
+      "da",
+      "sign-u"
+     ],
+     "hint": "is not"
+    }
+   ],
+   "alts": [],
+   "forms": [],
+   "orders": [
+    [
+     "అది",
+     "నా",
+     "కారు",
+     "కాదు"
+    ]
+   ],
+   "audio": {
+    "f": "../audio/u02/35d4a71286a2de08.f.mp3",
+    "m": "../audio/u02/b3c116c41f1fbea7.m.mp3"
+   },
+   "audio_hyd": {},
+   "confidence": "checked"
+  }
+ ]
+}

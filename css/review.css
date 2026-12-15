@@ -35,7 +35,7 @@
 }
 .rv-item .stack-row { min-width: 0; }
 .rv-item .stack { min-width: 0; align-items: flex-start; text-align: start; }
-.rv-item .en { margin: 0; overflow-wrap: anywhere; }
+.rv-item .en { margin: 0; overflow-wrap: break-word; }
 .rv-missed { margin: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); white-space: nowrap; }
 .rv-missed-icon { width: 18px; height: 18px; color: var(--wrong); }
 
@@ -55,8 +55,10 @@
   gap: 2px;
   min-width: 0;
 }
-.st-num { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.st-num { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 .st-label { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+/* design 3: at 150-200 % zoom on a phone the tiles stack, so a value like "12 days" never breaks inside a word */
+@media (max-width: 299.98px) { .st-grid, .st-grid.st-grid-cards { grid-template-columns: minmax(0, 1fr); } }
 .st-card { margin-bottom: 24px; align-items: stretch; }
 .st-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
 .st-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }

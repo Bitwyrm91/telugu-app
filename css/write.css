@@ -53,7 +53,8 @@
 /* the target head (S25 B1): Telugu first and largest, then romanization, then meaning, with the speaker */
 .wl-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 16px; row-gap: 0; }
 .wl-target-te { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 2px; max-width: 100%; }
-.wl-target-te[hidden] { display: none; }
+/* design 3 #6: a hidden head glyph (Recall, Listen) keeps its slot, so the pad does not move when it shows */
+.wl-target-te[hidden] { display: flex; visibility: hidden; }
 .wl-target-te .te { font-size: var(--wl-te-head); line-height: 1.7; font-weight: 400; }
 .wl-target-te.wl-word-te { flex-basis: 100%; }
 .wl-target-te.wl-word-te .te { font-size: var(--wl-word-px, clamp(32px, 9vw, 40px)); white-space: nowrap; }
@@ -61,10 +62,10 @@
 .wl-copy-word .wl-unit[data-on] { border-color: var(--primary); background: var(--primary-bg); }
 .wl-target-row { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .wl-target-words { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.wl-rom { font-size: var(--rom-xl); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.wl-rom { font-size: var(--rom-xl); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
 .wl-rom[hidden], .wl-en[hidden], .wl-meaning[hidden] { display: none; }
-.wl-en { font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); max-width: 32ch;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* design 3: the meaning is never cut off with "…" (a long meaning wraps) */
+.wl-en { font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); max-width: 32ch; overflow-wrap: break-word; }
 .wl-hear.audio-btn { flex: none; min-width: 44px; min-height: 44px; }
 .wl-hear.wl-play { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 .wl-hear .icon { width: 22px; height: 22px; }
@@ -75,7 +76,7 @@
 .wl-sound-fail .btn { min-height: 48px; min-width: 48px; }
 
 /* the instruction: one line of plain text, no box (critic issue 10) */
-.wl-line { margin: 0; text-align: center; color: var(--ink); font-weight: 600; }
+.wl-line { margin: 0; text-align: center; color: var(--ink); font-weight: 600; min-height: 3.4em; }
 .wl-line[hidden] { display: none; }
 .wl-line:focus { outline: none; }
 .wl-line:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
@@ -98,7 +99,18 @@
 .wl .wl-draw { width: 100%; }
 .wl .draw { max-width: var(--wl-pad, 560px); margin-inline: auto; }   /* design 2 #4: the panel box is the pad size */
 .wl .draw-head .draw-dots { display: none; }
-.ex-draw .wl .draw { max-width: var(--wl-pad, 560px); min-width: min(200px, 100%); }
+/* design 3 #4: in a lesson the box is the pad size but the panel is not: "Watch again" and "My turn" share one row,
+   so at 360x640 the step's "My turn" and "Can't draw now" stay on screen (the title moves off screen when short) */
+.ex-draw .wl .draw { max-width: 100%; min-width: min(200px, 100%); }
+.ex-draw .wl .draw-box { width: var(--wl-pad, 100%); max-width: 100%; min-width: min(200px, 100%); margin-inline: auto; }
+.ex-draw .wl .draw-line { max-width: var(--wl-pad-line, 340px); margin-inline: auto; }
+.ex-draw .wl .draw-actions .btn { flex: 1 1 0; min-width: min(100%, 120px); }
+/* design 3 #4 + smaller note: on a phone up to 800 px tall the stage strip names the step, so the heading is
+   kept for screen readers only and the step's Continue fits on Fade at 360x740 */
+@media (max-height: 800px) and (max-width: 699px) {
+  .ex-draw { gap: 8px; }
+  .ex-draw > .ex-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 /* words: the strip of syllables, 8 px or more from the pad (S25 C1) */
 .wl-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; margin: 0 0 4px; padding: 0; max-width: 100%; }
@@ -115,6 +127,15 @@
 .wl-verdict { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 3em; }
 .wl-say { margin: 0; text-align: center; color: var(--ink); max-width: 44ch; }
 .wl-say:empty { display: none; }
+/* design 3 #1: every line of the message is the same height: the line is 1.7 and the inline Telugu (1.25em) gets
+   1.36, the same 1.7 of the line's own size, so a line with Telugu is no taller; a named look-alike carries its
+   romanization and a 44 px play button that does not stretch its line */
+.wl-say { line-height: 1.7; }
+.wl-say .te, .wl-say .wl-inline-te { line-height: 1.36; }
+.wl-look-rom { color: var(--ink-2); font-weight: 500; padding-inline: 2px; }
+.wl-look-play { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -9px; vertical-align: middle;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; }
+.wl-look-play .icon { width: 22px; height: 22px; }
 .wl-say[data-hint] { font-weight: 600; }
 .wl-say:focus { outline: none; }
 .wl-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; list-style: none; margin: 0; padding: 0;
@@ -287,7 +308,7 @@
 .ww-grid-words { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 /* S25 A1: no dimming; locked = dashed border, lock icon, reason (full-contrast text) */
 .ww-cell[data-locked] { border-style: dashed; border-width: 2px; background: var(--surface-2); }
-.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); text-align: center; overflow-wrap: anywhere; }
+.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); text-align: center; overflow-wrap: break-word; }
 .ww-cell-word .ww-rom { text-align: center; }
 .ww-actions { gap: 8px; flex-wrap: wrap; }
 .ww-free-btn { min-height: 48px; }
@@ -298,7 +319,7 @@
 .ww-sum-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "te name stars" "te move move"; align-items: center; gap: 2px 10px;
   padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); text-align: left; min-width: 0; }
 .ww-sum-te { grid-area: te; font-size: var(--te-lg); line-height: 1.7; min-width: 0; overflow-wrap: anywhere; }
-.ww-sum-name { grid-area: name; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ww-sum-name { grid-area: name; font-weight: 600; min-width: 0; overflow-wrap: break-word; }
 .ww-sum-row .wl-stars, .ww-sum-skip { grid-area: stars; flex: none; white-space: nowrap; justify-self: end; }
 /* phones: the word on its own full-width line (a long word never pushes the stars out), then the name
    (wraps) with the stars beside it, then the stage move */
@@ -311,7 +332,7 @@
 .ww-sum-skip { font-size: var(--en-small); color: var(--ink-2); }
 .ww-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ww-label { font-weight: 600; }
-.ww-select { min-height: 44px; min-width: 200px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--ink);
+.ww-select { min-height: 44px; min-width: min(200px, 100%); max-width: 100%; padding: 0 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--ink);
   font: inherit; }
 .ww-free { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 900px; margin-inline: auto; }
 .ww-free-box .wpad { width: 100%; }
@@ -412,10 +433,8 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .sr-v.is-on.sr-v-wrong { background: var(--wrong-bg); border-color: var(--wrong); }
 .sr-v.is-on.sr-v-unsure { background: var(--close-bg); border-color: var(--close); }
 .sr-nav, .sm-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-/* S25 H1: Back and Next stay in view on phones (above the app's bottom bar) */
-@media (max-width: 1099px) {
-  .sr-nav { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 2; padding: 8px 0; background: var(--bg); }
-}
+/* design 3 F2: Back and Next follow the verdict row in the page; no sticky bar, so nothing covers the verdicts */
+.sr-nav { padding: 4px 0 8px; }
 .sm-inline-te { font-size: 1.25em; line-height: 1.7; }
 .sr-item-rom { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 .sr-wrong { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 2px solid var(--wrong); border-radius: 14px; background: var(--surface); }
@@ -500,7 +519,7 @@ details.ww-unit > summary::before { content: ''; width: 8px; height: 8px; border
 details.ww-unit[open] > summary::before { transform: rotate(45deg); }
 details.ww-unit > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { details.ww-unit > summary::before { transition: none; } }
-.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
+.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); text-align: center; overflow-wrap: break-word; }
 .ww-cell[data-locked] .ww-reason { color: var(--ink); }
 
 /* design 2 #1: in the Watch/Trace panel the panel says its own result; an empty verdict slot takes no room there,
@@ -510,3 +529,13 @@ details.ww-unit > summary:focus-visible { outline: 3px solid var(--ink); outline
 
 /* design 2 leftover: the trainer's review chip sits centred under the pad like the panel's */
 .ww-honest { align-items: center; text-align: center; }
+
+/* design 3 #5: while "Show me" plays, My turn is the one primary: Check waits (space kept, so nothing moves)
+   until the learner draws or taps My turn */
+[data-ladder][data-showing] .wl-check { visibility: hidden; }
+/* design 3 (zoom sweep): under 240 px a long romanised word goes under its play button instead of pushing the page
+   sideways; it wraps at spaces and breaks only if one word is wider than the screen */
+@media (max-width: 239.98px) {
+  .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .wl-target-words { align-items: stretch; text-align: center; max-width: 100%; }
+}

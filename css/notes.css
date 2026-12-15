@@ -5,7 +5,7 @@
 .notes-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .notes-back { margin-left: -8px; }
 .notes-unit { margin: 8px 0 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
-.notes-title { margin: 0; overflow-wrap: anywhere; }
+.notes-title { margin: 0; overflow-wrap: break-word; }
 .notes-conf { margin-left: -8px; }
 
 .notes-body { display: flex; flex-direction: column; gap: 16px; }

@@ -134,3 +134,26 @@
 .lc-row, .lb-result .stack { flex-wrap: wrap; min-width: 0; }
 .letter-card, .lookalike { min-width: 0; max-width: 100%; }
 @media (max-width: 240px) { .lc-well { min-width: 0; width: 100%; } .letter-card, .lookalike { padding: 8px; } }
+/* design 3 (smaller note): on a phone the letter intro puts the glyph beside its sound and buttons, so the
+   card (with its example) ends above the sticky Continue at 360x740. A vowel sign (carrier → syllable) is too wide
+   for that and keeps the stacked card */
+@media (min-width: 300px) and (max-width: 899px) {
+  .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 8px; align-items: center; }
+  .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-well { grid-column: 1; grid-row: 1 / span 2; min-width: 128px; min-height: 128px; }
+  .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-rom { grid-column: 2; grid-row: 1; justify-self: start; align-self: end; }
+  .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-row { grid-column: 2; grid-row: 2; justify-content: flex-start; align-self: start; gap: 8px 12px; }
+  .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > :not(.lc-well):not(.lc-rom):not(.lc-row) { grid-column: 1 / -1; }
+}
+/* design 3 (sweep at 180 px): a vowel sign's carrier → syllable well is three hero glyphs wide; under 300 px it
+   uses the extra-large size so the page never scrolls sideways */
+@media (max-width: 299.98px) {
+  .ex-letter .lw-on-carrier .te.te-hero, .letters .lw-on-carrier .te.te-hero { font-size: var(--te-xl); line-height: var(--te-xl-lh); }
+  .lw-on-carrier { gap: 6px; }
+  .lw-on-carrier .lw-arrow { font-size: var(--en-h2); }
+  .lc-well:has(.lw-on-carrier) { min-width: 0; max-width: 100%; padding-inline: 8px; }
+}
+/* design 3 (sweep at 180 px): three letter tiles in a row overlapped under 240 px; they go two to a row */
+@media (max-width: 239.98px) {
+  .lx-grid, .lx-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lx-grid .choice { min-width: 0; }
+}

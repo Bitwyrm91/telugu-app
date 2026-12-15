@@ -5,6 +5,8 @@
 @media (min-width: 1024px) { .pr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* two columns need room: at 640 px a row with "Conversations" and the Ready tag pushed its chevron to the edge */
 @media (min-width: 1024px) { .main:has(.pr-list) { max-width: calc(800px + 2 * 24px); } }
+/* design 3 #11: with the left-aligned desktop column (1100 px and wider) Practice keeps its 800 px width */
+@media (min-width: 1100px) { .shell:not([data-layout="focus"]):not([data-route="game"]) .main:has(.pr-list) { max-width: calc(800px + 40px + 24px); } }
 
 .pr-row {
   display: flex; align-items: center; gap: 14px;
@@ -25,7 +27,7 @@
 .pr-icon .icon { width: 24px; height: 24px; }
 .pr-text { display: grid; gap: 2px; min-width: min-content; flex: 1 1 auto; }   /* the title never slides under the Ready tag */
 .pr-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
-.pr-state { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: anywhere; }
+.pr-state { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: break-word; }
 .pr-tag {
   flex: none; padding: 2px 10px; border-radius: 999px;
   background: var(--primary); color: var(--on-primary);
@@ -40,11 +42,12 @@
   .pr-icon { display: none; }
   .pr-title { font-size: var(--en-body, 1rem); }
 }
-/* very narrow (180 px at 200 %): the tag goes under the title, the row never pushes past the screen */
-@media (max-width: 239.98px) {
+/* narrow (180 to 275 px, 150 to 200 % zoom): the tag goes under the title, the row never pushes past the
+   screen (design 3 F4: 240 px was left out and overflowed by 6 px) */
+@media (max-width: 299.98px) {
   .pr-row { flex-wrap: wrap; min-width: 0; }
-  .pr-text { flex: 1 1 100%; }
-  .pr-title { overflow-wrap: anywhere; }
+  .pr-text { flex: 1 1 0; min-width: 0; }
+  .pr-title, .pr-state { overflow-wrap: break-word; }
   .pr-tag { order: 3; flex: none; }
-  .pr-chev { display: none; }
 }
+@media (max-width: 239.98px) { .pr-text { flex-basis: 100%; } .pr-chev { display: none; } }

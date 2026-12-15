@@ -42,8 +42,8 @@
 .game-mode-title { font-weight: 600; }
 .game-mode-desc, .game-mode-meta { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 .game-mode-meta { font-variant-numeric: tabular-nums; }
-.game-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
-.game-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.game-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin: 12px 0 4px; }   /* design 3 F4 */
+.game-option { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: break-word; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .game-option-title { display: block; font-weight: 600; }
 .game-option-note { display: block; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 .game-check { width: 22px; height: 22px; flex: none; accent-color: var(--primary); margin: 0; }
@@ -84,8 +84,8 @@
   will-change: transform; text-align: center;
 }
 .game-chip .te { color: var(--ink); padding-block: 0; }
-.game-chip-te { font-size: var(--te-lg); line-height: 1.35; }
-.game-chip-te.is-letter { font-size: 2rem; line-height: 1.3; }
+.game-chip-te { font-size: var(--te-lg); line-height: 1.5; }
+.game-chip-te.is-letter { font-size: 2rem; line-height: 1.5; }
 .game-chip-en { font-size: 1.375rem; line-height: 1.25; font-weight: 600; }
 .game-chip.is-tap { pointer-events: auto; cursor: pointer; font: inherit; opacity: 0.72; }
 .game-chip.is-tap.is-aim { opacity: 1; outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -117,7 +117,7 @@
 .game-card .btn { width: 100%; }
 .game-card-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
 .game-card-note, .game-card-kicker { margin: 0; color: var(--ink-2); font-size: var(--en-small); }
-.game-reveal-te { font-size: var(--te-xl); line-height: 1.4; font-weight: 600; }
+.game-reveal-te { font-size: var(--te-xl); line-height: 1.5; font-weight: 600; }
 .game-reveal-te.is-letter { font-size: 3rem; }
 .game-reveal-rom { font-size: var(--rom-xl); }
 .game-reveal-en { font-size: var(--en-body); }
@@ -147,9 +147,9 @@
 .game-lab { min-width: 0; text-align: center; }
 .game-lab .te { color: var(--ink); padding-block: 0; }
 .game-lab-te { font-size: 1.5rem; line-height: 1.35; }
-.game-lab-te.is-letter { font-size: 2rem; line-height: 1.3; }
+.game-lab-te.is-letter { font-size: 2rem; line-height: 1.5; }
 .game-lab-rom { font-size: 1.5rem; line-height: 1.2; font-weight: 600; }
-.game-lab-en { font-size: 1.125rem; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; }
+.game-lab-en { font-size: 1.125rem; line-height: 1.25; font-weight: 600; overflow-wrap: break-word; }
 .game-jam { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--jam, 0) * 100%); background: var(--wrong); }
 
 /* ---- end screen ---- */
@@ -224,9 +224,9 @@
 .game-prompt:hover:not(:disabled) { border-color: var(--primary); }
 .game-prompt:disabled { cursor: default; }
 .game-prompt .te { color: var(--ink); padding-block: 0; }
-.game-prompt-te { font-size: var(--te-lg); line-height: 1.4; overflow-wrap: anywhere; }
-.game-prompt-te.is-letter { font-size: 3rem; line-height: 1.3; }
-.game-prompt-en { font-size: 1.125rem; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; text-align: center; }
+.game-prompt-te { font-size: var(--te-lg); line-height: 1.5; overflow-wrap: anywhere; }
+.game-prompt-te.is-letter { font-size: 3rem; line-height: 1.5; }
+.game-prompt-en { font-size: 1.125rem; line-height: 1.25; font-weight: 600; overflow-wrap: break-word; text-align: center; }
 .game-prompt[data-kind="audio"] { color: var(--primary); }
 .game-prompt[data-kind="audio"] .icon { width: 40px; height: 40px; }
 .game-prompt-hint { font-size: 0.75rem; color: var(--ink-2); text-align: center; }

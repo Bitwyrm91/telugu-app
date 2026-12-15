@@ -306,20 +306,10 @@ const CHIP_WORD = {
   familiar: { te: 'నువ్వు', rom: 'nuvvu', needs: ['na', 'sign-u', 'va'] },
 };
 
-/** Does the chip's Telugu word appear in (or as) an expected answer? (S26 rule 1) */
-function inAnswer(te, answer) {
-  const want = te.normalize('NFC');
-  const list = Array.isArray(answer) ? answer : [answer];
-  return list.some(a => {
-    const words = String(a ?? '').normalize('NFC').replace(/[.,?!"]/g, ' ').split(/\s+/).filter(Boolean);
-    return words.includes(want);
-  });
-}
-
 /**
  * Politeness chip (DESIGN 7): nothing for neutral.
- * opts.answer: the expected Telugu answer(s) of a production step; when the chip's word is (part of)
- * it, the chip says only "Polite" / "Familiar" (S26 rule 1: the chip never gives the answer away).
+ * opts.answer: given on a question step; the chip then says only "Polite" / "Familiar" (S26 rule 1, design 3
+ * round-2 #12: its Telugu is neither a giveaway nor a hint to the wrong word).
  * opts.cx: with it, the chip's word carries its romanization when the setting shows it (rule 6).
  */
 export function politenessChip(register, opts = {}) {
@@ -327,7 +317,10 @@ export function politenessChip(register, opts = {}) {
   const polite = register === 'polite';
   const w = CHIP_WORD[register];
   const label = polite ? 'Polite' : 'Familiar';
-  const hide = opts.answer != null && inAnswer(w.te, opts.answer);
+  // design 3 (round-2 #12): on a question step (it has an answer) the chip is "Polite" / "Familiar" alone: the
+  // Telugu was a giveaway when it is in the answer and a hint to the wrong word when it is not. The intro card,
+  // which teaches the word, keeps "Polite (మీరు mīru)".
+  const hide = opts.answer != null;
   if (hide) {
     return h('span', { class: `chip chip-${register}`, 'data-register': register, 'data-chip-te': 'hidden' },
       icon(polite ? 'polite' : 'familiar'), h('span', { class: 'chip-text', text: label }));
@@ -356,19 +349,33 @@ const CONF_HELP = {
   reviewed: 'A native writer looked at this stroke order and said it looks right.',
 };
 
-/** Confidence label (DESIGN 7); `source` picks "From Tatoeba" for an attested Tatoeba line. */
+/** Confidence label (DESIGN 7); `source` picks "From a sentence collection" for an attested Tatoeba line
+ *  (design 3 #23: the site's name meant nothing to a learner; the help line names it). */
+let confSeq = 0;
 export function confidenceLabel(conf, source = null, opts = {}) {
   if (!CONF[conf]) return null;
   let [ic, words] = CONF[conf];
-  if (conf === 'attested' && source && source.kind === 'tatoeba') { ic = 'bubbles'; words = 'From Tatoeba'; }
+  let helpText = opts.help || CONF_HELP[conf];
+  if (conf === 'attested' && source && source.kind === 'tatoeba') {
+    ic = 'bubbles'; words = 'From a sentence collection';
+    if (!opts.help) helpText = 'This Telugu is a whole line from Tatoeba, a public collection of sentences; its English is AI-checked.';
+  }
   const short = opts.short && conf === 'native';
   const btn = h('button', { type: 'button', class: `conf conf-${conf}`, 'data-confidence': conf,
     'aria-label': words, 'aria-expanded': 'false' }, icon(ic), short ? null : h('span', { text: words }));
-  const help = h('span', { class: 'conf-help', hidden: true, text: opts.help || CONF_HELP[conf] });
+  const help = h('span', { class: 'conf-help', hidden: true, text: helpText, id: `conf-help-${++confSeq}` });
+  // design 3: the button names what it opens, and Escape closes it (focus stays on the button)
+  btn.setAttribute('aria-controls', help.id);
   btn.addEventListener('click', e => {
     e.stopPropagation();
     help.hidden = !help.hidden;
     btn.setAttribute('aria-expanded', String(!help.hidden));
+  });
+  btn.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || help.hidden) return;
+    e.preventDefault(); e.stopPropagation();
+    help.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
   });
   return h('span', { class: 'conf-wrap' }, btn, help);
 }

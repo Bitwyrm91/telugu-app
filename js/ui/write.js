@@ -311,7 +311,9 @@ export async function render(el, route) {
       const t = P.unitTitle && P.unitTitle(u.unit);
       return `${Number.isFinite(n) ? `Unit ${n}` : u.unit}${t ? ` · ${t}` : ''}`;
     };
-    const countTxt = u => `${u.open} of ${u.n} open`;
+    // design 3 (round-2 #18): what can be written now, not a wall of locked words ("3 of 31 open"); the locked
+    // ones sit behind the "Show locked" fold with their reasons
+    const countTxt = u => (u.open === u.n ? `${u.n} ${u.n === 1 ? 'word' : 'words'}` : `${u.open} ready to write`);
     let shut = 0;
     const units = groups.map((u, i) => {
       if (i <= curI) {
@@ -355,9 +357,9 @@ export async function render(el, route) {
       n3.forEach((n, i) => { if (n) used.add(i); });
       const segs = n3.map((n, i) => (n ? h('span', { class: `wp-k ${KINDS[i][1]}`, 'data-seg': KINDS[i][0], 'data-count': String(n), style: `flex: ${n} 1 0` }) : null)).filter(Boolean);
       const words = n3.map((n, i) => (n ? `${n} ${KINDS[i][2]}` : null)).filter(Boolean).join(' · ');
-      const count = all && all !== ids.length ? `${ids.length} of ${all} open` : `${ids.length}`;
+      const count = all && all !== ids.length ? `${ids.length} ready` : `${ids.length}`;   // design 3 (round-2 #18)
       const idle = !n3[0] && !n3[1];
-      const label = `${name}: ${idle ? `not started yet${ids.length ? `, ${ids.length} new` : ''}${all && all !== ids.length ? `, ${ids.length} of ${all} open` : ''}` : words}`;
+      const label = `${name}: ${idle ? `not started yet${ids.length ? `, ${ids.length} new` : ''}${all && all !== ids.length ? `, ${ids.length} ready to write` : ''}` : words}`;
       return h('li', { class: 'wp-group', 'data-group': name, 'data-n': String(ids.length), ...(idle ? { 'data-idle': '' } : {}) },
         h('span', { class: 'wp-name' }, name, ' ', h('span', { class: 'wp-count', text: count })),
         h('span', { class: 'wp-seg', role: 'img', 'aria-label': label }, ...segs,

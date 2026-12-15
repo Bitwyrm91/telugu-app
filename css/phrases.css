@@ -52,14 +52,14 @@
 
 /* ---- empty states ---- */
 .pb-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-block: 8px; }
-.pb-empty p { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.pb-empty p { margin: 0; color: var(--ink); overflow-wrap: break-word; }
 
 /* ---- the list ---- */
 .pb-list { display: flex; flex-direction: column; gap: 24px; }
 .pb-unit { display: flex; flex-direction: column; gap: 12px; }
-.pb-unit-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.pb-unit-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
 .pb-lesson { display: flex; flex-direction: column; gap: 6px; }
-.pb-lesson-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.pb-lesson-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); overflow-wrap: break-word; }
 .pb-rows {
   list-style: none; margin: 0; padding: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -81,7 +81,7 @@
 .pb-stack .tew { justify-content: flex-start; gap: 0 10px; }
 .pb-stack .tew-word { align-items: flex-start; }
 .pb-stack .rom { line-height: 1.3; }
-.pb .pb-en { margin-top: 2px; font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); overflow-wrap: anywhere; }
+.pb .pb-en { margin-top: 2px; font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); overflow-wrap: break-word; }
 .pb-not {
   display: inline-block; margin-top: 4px; padding: 0 8px; border-radius: 999px;
   background: var(--surface-2); color: var(--ink-2);
@@ -111,7 +111,7 @@
 .pb-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: 100%; }
 .pb-tags .conf-wrap { margin-left: -8px; }
 .pb-reg { align-self: center; }
-.pb-note { margin: 0; color: var(--ink); line-height: 1.6; overflow-wrap: anywhere; }
+.pb-note { margin: 0; color: var(--ink); line-height: 1.6; overflow-wrap: break-word; }
 
 /* ---- "Show large" ---- */
 .pb-large {
@@ -129,8 +129,8 @@
   display: block; width: 100%; margin: 0; text-align: center;
   font-size: var(--te-xl); line-height: 1.6; font-weight: 400; padding-block: 0.15em;
 }
-.pb-large-rom { margin: 0; text-align: center; font-size: var(--rom-xl); line-height: var(--rom-lh); overflow-wrap: anywhere; }
-.pb-large .pb-large-en { margin: 0; text-align: center; font-size: var(--en-h2); line-height: var(--en-h2-lh); overflow-wrap: anywhere; }
+.pb-large-rom { margin: 0; text-align: center; font-size: var(--rom-xl); line-height: var(--rom-lh); overflow-wrap: break-word; }
+.pb-large .pb-large-en { margin: 0; text-align: center; font-size: var(--en-h2); line-height: var(--en-h2-lh); overflow-wrap: break-word; }
 .pb-large-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; padding-top: 8px; }
 .pb-large-play { width: 56px; height: 56px; }
 .pb-large-play .icon { width: 28px; height: 28px; }
@@ -162,3 +162,7 @@
   :root:not([data-theme="light"]) .pb-rows { box-shadow: none; }
 }
 :root[data-theme="dark"] .pb-rows { box-shadow: none; }
+/* design 3 #11: with the left-aligned desktop column (1100 px and wider) the Phrasebook keeps its 720 px list */
+@media (min-width: 1100px) {
+  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"] .main { max-width: calc(720px + 40px + 24px); }
+}

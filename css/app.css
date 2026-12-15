@@ -230,8 +230,9 @@ body { min-height: 100vh; min-height: 100dvh; }
   font-size: var(--en-small);
   line-height: var(--en-small-lh);
   font-weight: 500;
-  overflow-wrap: anywhere;   /* English labels only */
 }
+/* design 3 F4 / round-2 #25: a label never breaks inside a word; where five labels cannot fit they are hidden */
+.nav-label { white-space: nowrap; }
 .nav-item:hover { color: var(--ink); }
 /* S27 A: the Practice dot (something ready); the item's accessible name says how many */
 .nav-dot {
@@ -243,8 +244,8 @@ body { min-height: 100vh; min-height: 100dvh; }
   border: 2px solid var(--surface);
 }
 .nav-dot[hidden] { display: none; }
-/* S27 A (critic issue 14): under 240 px (a phone at 200 %) icons only, labels kept as names */
-@media (max-width: 239.98px) {
+/* S27 A (critic issue 14) / design 3 F4: under 300 px (a phone at 150 % or 200 %) icons only, labels kept as names */
+@media (max-width: 299.98px) {
   .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
   .nav-item { min-height: 48px; padding: 4px 2px; }
   .nav-item .nav-label {
@@ -336,6 +337,9 @@ body { min-height: 100vh; min-height: 100dvh; }
   }
   .nav-dot { position: static; margin-inline-start: auto; flex: none; }
   .main { grid-column: 2; padding: 32px 24px; max-width: calc(640px + 2 * 24px); }
+  /* design 3 #11: every tab page is one 640 px column with the same left edge (40 px from the rail), with or
+     without Home's side panel; the lesson (focus layout) and Sky Shield keep their own centred column */
+  .shell:not([data-layout="focus"]):not([data-route="game"]) .main { max-width: calc(640px + 40px + 24px); margin-inline: 0 auto; padding-inline: 40px 24px; }
   .side { grid-column: 3; width: 280px; padding: 32px 24px 32px 0; position: sticky; top: 0; }
   .shell[data-layout="focus"] { display: block; }
   /* design 4 #10: the rail's background and edge run the full length of a long page (the rail itself stays sticky) */

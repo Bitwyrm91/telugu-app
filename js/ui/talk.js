@@ -8,6 +8,7 @@ import * as router from '../router.js';
 import { loadIndex, loadUnit } from '../content.js';
 import { h, icon, ensureStyles, makeCtx, teWords, revealRom, audioMsg, hasAudio, confidenceLabel } from '../ex/common.js';
 import { rowState, choiceOrder, picksPerRun, record } from '../talk.js';
+import { brandMark } from './te.js';
 
 const CSS = ['../../css/lesson.css', '../../css/talk.css'];
 function styles() {
@@ -370,6 +371,7 @@ async function runScreen(el, id) {
     const done = h('a', { class: 'btn btn-main talk-done', href: '#/talk', text: 'Done' });
     again.addEventListener('click', () => listen());
     body.replaceChildren(h('div', { class: 'talk-summary' },
+      brandMark('talk'),   // design 3 #10
       h('p', { class: 'talk-title', text: d.title }), h2,
       h('p', { class: 'talk-sub', text: right === of ? 'Every line right the first time.' : 'Play it again any time to practise.' }),
       h('div', { class: 'talk-actions talk-end' }, done, again)));

@@ -1,8 +1,8 @@
 // ui/home-notices.js: what F5/F7 add to Home (SPECS S12).
 //
 //   homeExtras(el, index)
-// Under the header strip, above everything else: "Update ready: reload" (when a new version
-// waits) and the save-progress reminder. On each unit header: "Download audio (n MB)".
+// Under the header strip: "Update ready: reload" (when a new version waits). Below the path (design 3 #9),
+// slim: the save-progress reminder. On each unit header: "Download audio (n MB)".
 
 import * as store from '../store.js';
 import { h, icon } from '../ex/common.js';
@@ -31,7 +31,7 @@ export function reminderDue() {
 }
 
 function reminder(onGone) {
-  const save = h('button', { type: 'button', class: 'btn btn-main save-remind-save', text: 'Save a copy' });
+  const save = h('button', { type: 'button', class: 'btn btn-secondary save-remind-save', text: 'Save a copy' });
   const later = h('button', { type: 'button', class: 'btn btn-quiet save-remind-later', text: 'Not now' });
   const card = h('section', { class: 'save-remind', 'aria-labelledby': 'save-remind-title', 'data-save-remind': '' },
     h('h2', { class: 'save-remind-title', id: 'save-remind-title', text: 'Save a copy of your progress' }),
@@ -49,8 +49,13 @@ export function homeExtras(el, index) {
     const box = h('div', { class: 'home-notices' });
     const focusTitle = () => { const t = el.querySelector('.screen-title'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } };
     if (updateReady()) box.append(updateLine());
-    if (reminderDue()) box.append(reminder(focusTitle));
     anchor.after(box);
+    // design 3 #9: the reminder never pushes the path down: a slim card after it
+    const path = el.querySelector('.home-path');
+    if (reminderDue()) {
+      if (path) path.after(h('div', { class: 'home-notices home-notices-end' }, reminder(focusTitle)));
+      else box.append(reminder(focusTitle));
+    }
     const onUpdate = () => {
       if (!box.isConnected) { document.removeEventListener('sw-update', onUpdate); return; }
       if (!box.querySelector('[data-update]')) box.prepend(updateLine());

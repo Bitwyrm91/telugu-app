@@ -618,6 +618,41 @@ export function diffSentence(a, b, has, where, small) {
   return `${a} and ${b} differ in the ${part}: copy the ${part} of ${a}.`;
 }
 
+// ---- design 3 #1: fit costs for the fail message (read only: never used to pass or fail) ----------------
+/** The align cost (0 = the ink lies on the glyph's centre-line, each term capped at 120) of the ink against the
+ *  target and each candidate, on the same ink field the grade uses. Used only to decide whether the message may
+ *  name a look-alike (LOOK_NAME); the verdict is gradeShape's alone. */
+export function fitCosts(t, cands, strokes, stage = 'copy', over = {}) {
+  const S = { ...SHAPE, ...over };
+  const st = { ...SHAPE.stages[stage], ...(over.stage || {}) };
+  const { runs, len } = sampleStrokes(strokes, S.sample);
+  const pts = runs.flat();
+  if (!t || !t.skel.length || !pts.length || (len < S.minInk && pts.length < 2)) return null;
+  const dtI = inkField(runs, t.w, t.h, t.cell);
+  const own = align(t, pts, dtI, st.norm && !t.hasCarrier, S).cost;
+  const list = [];
+  for (const r of cands || []) {
+    if (!r || !r.skel || !r.skel.length || r === t || r.text === t.text || list.some(x => x.text === r.text)) continue;
+    list.push({ text: r.text, cost: align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost });
+  }
+  list.sort((a, b) => a.cost - b.cost);
+  return { own, list };
+}
+/** design 3 #1: a look-alike is named only when its fit is clearly good (cost at most `abs`) and clearly better
+ *  than the next candidate, the target included (cost at most `margin` x the next one's). A region verdict
+ *  (the grader found the look-alike by the part where the two differ) counts as the margin when the
+ *  look-alike's fit is not worse than the target's. Values from the align cost scale; see SPECS S29 B. */
+export const LOOK_NAME = { abs: 25, margin: 0.6 };
+export function nameLookAlike(costs, rival, regionVerdict = false, L = LOOK_NAME) {
+  if (!costs || !rival) return false;
+  const me = costs.list.find(x => x.text === rival);
+  if (!me || !(me.cost <= L.abs)) return false;
+  const others = [costs.own, ...costs.list.filter(x => x !== me).map(x => x.cost)];
+  const next = Math.min(...others);
+  if (me.cost <= next * L.margin) return true;
+  return !!regionVerdict && me.cost <= costs.own;
+}
+
 // ---- the grade ------------------------------------------------------------------------------------
 
 export function gradeShape(t, strokes, stage = 'copy', over = {}) {
@@ -814,26 +849,36 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
   if (part) why.push('part');
   const ok = !why.length;
 
-  let hint = null, region = null;
+  let hint = null, region = null, plainHint = null, plainRegion = null;
   if (!ok) {
     // S25 D3 / D4: marks named by their line style, places as phrases; a scribble is not "a part is missing"
-    const scribble = !rival && !part && why.includes('precision') && (why.includes('long') || extraLen > 2 * S.extraMax);
-    if (part) { region = part.region; hint = `The lower part is missing: the joined letter goes ${placePhrase(region)}.`; }
-    else if (why.length === 1 && rival) hint = `That looks like ${rival.t.text}. Look at the model again.`;
-    else if (scribble) hint = `That does not look like ${t.text} yet. Clear and try again, or tap Show me.`;
-    else if (why.includes('long') && !why.includes('recall')) hint = 'Too much ink: write each line once.';
-    else if ((why.includes('recall') || why.includes('missing') || why.includes('short')) && missing.length) {
-      region = regionName(centroid(missing[0]), t.bbox);
-      hint = `A part is missing ${placePhrase(region)}. The dashed line shows the missing part.`;
-    } else if (extra.length) {
-      region = regionName(centroid(extra[0].map(F)), t.bbox);
-      hint = `There is extra ink ${placePhrase(region)}: the ring of short dashes shows it.`;
-    } else hint = 'Not quite. Look at the model and try again.';
-    if (scribble) why.push('scribble');
+    // design 3 #1: the same message without the look-alike (plainHint) for when the screen may not name it
+    const hintFor = rv => {
+      const scribble = !rv && !part && why.includes('precision') && (why.includes('long') || extraLen > 2 * S.extraMax);
+      const w = rv ? why : why.filter(x => x !== 'rival');
+      let hn, rg = null;
+      if (part) { rg = part.region; hn = `The lower part is missing: the joined letter goes ${placePhrase(rg)}.`; }
+      else if (w.length === 1 && rv) hn = `That looks like ${rv.t.text}. Look at the model again.`;
+      else if (scribble) hn = `That does not look like ${t.text} yet. Clear and try again, or tap Show me.`;
+      else if (w.includes('long') && !w.includes('recall')) hn = 'Too much ink: write each line once.';
+      else if ((w.includes('recall') || w.includes('missing') || w.includes('short')) && missing.length) {
+        rg = regionName(centroid(missing[0]), t.bbox);
+        hn = `A part is missing ${placePhrase(rg)}. The dashed line shows the missing part.`;
+      } else if (extra.length) {
+        rg = regionName(centroid(extra[0].map(F)), t.bbox);
+        hn = `There is extra ink ${placePhrase(rg)}: the ring of short dashes shows it.`;
+      } else hn = 'Not quite. Look at the model and try again.';
+      return { hn, rg, scribble };
+    };
+    const a = hintFor(rival);
+    hint = a.hn; region = a.rg;
+    const b = rival ? hintFor(null) : a;
+    plainHint = b.hn; plainRegion = b.rg;
+    if (a.scribble) why.push('scribble');
   }
   const stars = ok ? (q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
-    ok, q, stars, R, P, L, C, s: c.s, why, hint, region, rival: rival ? rival.t.text : null, part: !!part,
+    ok, q, stars, R, P, L, C, s: c.s, why, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
     diff: rival && !ok ? diffInfo(t, rival.t, S, (over.parts || [])[0] || null) : null,
     missing: missing.filter(m => m.length * t.cell >= 30),
     extra: extra.filter(e => (e.length - 1) * S.sample >= 30),

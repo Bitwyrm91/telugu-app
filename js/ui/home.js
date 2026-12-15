@@ -400,7 +400,10 @@ function glyphsOf(ll, letters) {
 function completeCard(u, st, model, letters) {
   const rows = [];
   const row = (key, ic, text, href, te) => {
-    const kids = [h('span', { class: 'uc-icon' }, icon(ic)), h('span', { class: 'uc-text', text }), te ? teNode(te, { class: 'uc-te' }) : null];
+    // design 3 #9: the letters sit on their own line under the label (no lone separator dot when it wraps)
+    const label = te ? h('span', { class: 'uc-text uc-stack' }, h('span', { text }), teNode(te, { class: 'uc-te' }))
+      : h('span', { class: 'uc-text', text });
+    const kids = [h('span', { class: 'uc-icon' }, icon(ic)), label];
     return h('li', { class: 'uc-row', 'data-row': key },
       href ? h('a', { class: 'uc-link', href }, ...kids, icon('chev', 'uc-chev')) : h('span', { class: 'uc-plain' }, ...kids));
   };
@@ -415,7 +418,7 @@ function completeCard(u, st, model, letters) {
   const nextL = model.letterLessons.find(x => x.state !== 'done');
   if (nextL) {
     const g = glyphsOf(nextL, letters);
-    rows.push(row('letters', 'letters', `Next: ${lettersName(nextL.num)}${g ? ' · ' : ''}`, nextL.href, g || null));
+    rows.push(row('letters', 'letters', `Next: ${lettersName(nextL.num)}`, nextL.href, g || null));
   }
   return h('section', { class: 'card unit-end home-complete home-up', 'data-unit': u.id, 'aria-labelledby': 'home-complete-h' },
     h('h2', { class: 'unit-end-title', id: 'home-complete-h', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') }),

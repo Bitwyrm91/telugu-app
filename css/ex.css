@@ -3,7 +3,7 @@
 .ex { display: flex; flex-direction: column; gap: 20px; max-width: 640px; margin-inline: auto; padding-block: 8px 24px; }
 .ex-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; margin: 0; }
 .ex-title-small { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.ex .en { font-family: var(--font-ui); color: var(--ink); margin: 0; overflow-wrap: anywhere; }
+.ex .en { font-family: var(--font-ui); color: var(--ink); margin: 0; overflow-wrap: break-word; }
 .ex .en-lg, .ex .en-prompt { font-size: var(--en-h2); line-height: var(--en-h2-lh); }
 .ex .caption { font-size: var(--en-small); color: var(--ink-2); margin: 0; }
 .ex [hidden] { display: none !important; }
@@ -27,10 +27,20 @@
 .stack-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
 .stack-row > .audio-pair { display: flex; flex: none; flex-wrap: nowrap; gap: 8px; }
 .stack-row > .stack { flex: 1 1 0; min-width: 0; }
+/* design 3 (sweep at 275 px): from 261 to 339 px a word goes under the buttons only when it cannot fit beside
+   them (it was cut at the sheet's edge) */
+@media (min-width: 260.02px) and (max-width: 339.98px) {
+  .stack-row { flex-wrap: wrap; }
+  .stack-row > .stack { flex: 1 1 min-content; }
+}
 /* at 200 % zoom on a small phone a long word cannot fit beside the buttons: it goes under them */
 @media (max-width: 260px) {
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex-basis: 100%; }
+  /* design 3: the same for a Telugu prompt; its two play buttons sit side by side above the word */
+  .ex-prompt-te { flex-wrap: wrap; }
+  .ex-prompt-te > .stack { flex-basis: 100%; }
+  .ex-prompt-te > .audio-pair { flex-direction: row; }
 }
 
 /* prompts */
@@ -56,7 +66,7 @@
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
-.audio-msg-text { display: block; padding: 4px 12px; border-radius: 12px; background: var(--surface-2); max-width: min(22rem, 100%); overflow-wrap: anywhere; }
+.audio-msg-text { display: block; padding: 4px 12px; border-radius: 12px; background: var(--surface-2); max-width: min(22rem, 100%); overflow-wrap: break-word; }
 .audio-pair > .audio-msg { flex-basis: 100%; }
 .audio-pair[data-error] .audio-btn { box-shadow: inset 0 0 0 2px var(--border); }
 .audio-skip { min-height: 48px; }
@@ -257,3 +267,22 @@
 /* design 2 #6: "Awaiting native review" is a quiet chip (muted text, amber icon); its sentence opens from it */
 .conf-low { color: var(--ink-2); font-weight: 500; }
 .conf-low .icon { color: var(--close); }
+/* design 3 (sweep at 206 px): a long prompt word steps down to the large size on a very narrow screen and may
+   wrap inside the word rather than scroll sideways */
+@media (max-width: 259.98px) {
+  .lesson .ex .ex-prompt .tew .te.te-xl { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
+  .lesson .ex .ex-prompt .tew-word { max-width: 100%; }
+  .lesson .ex .ex-prompt .tew .te { overflow-wrap: anywhere; }
+}
+@media (max-width: 199.98px) {
+  .lesson .ex .ex-prompt .tew .te.te-xl { font-size: var(--te-md); line-height: var(--te-md-lh); }
+  .lesson .ex .ex-prompt .tew .rom { overflow-wrap: break-word; }
+}
+/* design 3 (sweep at 180 px): on a very narrow screen the answer text gets the room: the
+   number key (a keyboard hint; the chosen tile keeps its border and fill) is hidden and the empty right/wrong slot
+   only takes space once it shows a mark */
+@media (max-width: 239.98px) {
+  .lesson .choice { gap: 8px; padding-inline: 12px; }
+  .lesson .choice-key { display: none; }
+  .lesson .choice-mark:empty { display: none; }
+}

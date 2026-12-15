@@ -25,7 +25,8 @@
   display: block; margin: 2px 0 0; color: var(--ink-2);
   font-size: var(--en-small); line-height: var(--en-small-lh);
 }
-.set-card, .set-card * { overflow-wrap: anywhere; }   /* English only on this screen */
+/* design 3 (round-4 brief): words wrap at spaces; only a word longer than its whole line may break */
+.set-card, .set-card * { overflow-wrap: break-word; }   /* English only on this screen */
 
 /* -- choice groups (radio tiles) -- */
 
@@ -196,4 +197,14 @@ fieldset.set-choice + .set-row, .set-row + fieldset.set-choice { border-top: 1px
 @media (max-width: 239.98px) {
   .set-switch-label { flex-wrap: wrap; }
   .set-switch-text { flex: 1 1 100%; }
+}
+
+/* design 3: at 150-200 % zoom (under 260 px) the card and the option tiles give their padding to the words, so a
+   label like "Alternate" or "Appearance" wraps at spaces and never breaks inside a word */
+@media (max-width: 259.98px) {
+  .set-card { padding: 12px 10px; }
+  .set-option { gap: 8px; padding: 8px; }
+  .set-dot { width: 16px; height: 16px; }
+  .set-option:has(input:checked) .set-dot { box-shadow: inset 0 0 0 3px var(--surface); }
+  .set-take-row, .set-link { gap: 8px; }
 }

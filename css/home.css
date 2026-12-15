@@ -29,9 +29,10 @@
 .unit-card .unit-notes { align-self: flex-end; }
 .unit-text { position: relative; min-width: 0; flex: 1 1 auto; }
 .unit-card .unit-notes { flex: none; }
-@media (max-width: 339.98px) { .unit-card { flex-wrap: wrap; } }   /* 200% zoom: no sideways scroll */
+/* design 3 F1: at 200% zoom the text keeps at least 8 characters of width; Notes wraps under it instead */
+@media (max-width: 339.98px) { .unit-card { flex-wrap: wrap; } .unit-card .unit-text { flex: 1 1 8ch; min-width: min(100%, 8ch); } }
 .unit-kicker { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
-.unit-title { margin: 2px 0 6px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: anywhere; }
+.unit-title { margin: 2px 0 6px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .unit-progress {
   display: flex; align-items: center; gap: 6px; margin: 0;
   font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2);
@@ -96,7 +97,7 @@
   text-align: start;
   font-size: var(--en-small);
   line-height: var(--en-small-lh);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;   /* design 3: wrap at spaces; a word breaks only if it is longer than the line */
 }
 .node-title {
   font-weight: 500;
@@ -181,7 +182,7 @@
   border-radius: 16px;
 }
 .home-next-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
-.home-next-name { margin: 4px 0 12px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: anywhere; }
+.home-next-name { margin: 4px 0 12px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .home-next-go { width: 100%; }
 .home-done .home-next-name { margin: 0 0 12px; }
 .home-streak { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
@@ -275,6 +276,9 @@ button.path-node { width: 100%; }
 .uc-icon { display: inline-flex; flex: none; color: var(--primary); }
 .uc-text { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; text-align: start; }
 .uc-te { font-size: var(--te-body, 1.25rem); }
+/* design 3 #9: label over its letters; the letters keep their spaces as the only break points */
+.uc-stack { display: flex; flex-direction: column; align-items: flex-start; }
+.uc-stack .uc-te { line-height: 1.6; overflow-wrap: normal; word-break: keep-all; }
 .uc-chev { width: 16px; height: 16px; margin-inline-start: auto; flex: none; color: var(--ink-2); }
 .home-complete .unit-end-note { text-align: center; }
 
@@ -302,11 +306,17 @@ a.more-node { border: 2px solid var(--primary); }
 @media (max-width: 239.98px) {
   .home-play { flex-wrap: wrap; gap: 8px; padding: 12px; }
   .home-play-text { flex: 1 1 100%; }
-  .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; hyphens: auto; }
+  .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; }
   .uc-icon { display: none; }
   .unit-end { padding: 16px 8px; }
   .uc-link, .uc-plain { padding: 4px; }
-  .uc-text { overflow-wrap: break-word; hyphens: auto; }
+  .uc-text { overflow-wrap: break-word; }
   .home-play-icon { width: 40px; height: 40px; }
   .home-goal { flex-wrap: wrap; margin-inline-start: 0; }
+}
+
+/* design 3 (round-4 brief): at 150-200 % zoom (under 300 px) a lesson title on the path is shown in full, wrapped
+   at spaces, instead of being cut to two lines */
+@media (max-width: 299.98px) {
+  .node-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
 }

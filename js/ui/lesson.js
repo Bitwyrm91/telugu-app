@@ -805,7 +805,8 @@ export async function render(el, route) {
       // design 4 #1: a listening step's sheet always shows and plays what was heard
       const syl = exercise.syllable;
       parts.push(letterAnswer(syllableSrc(syl), syl.te, syl.rom, cx, true));
-    } else if (st === 'right' && exercise.type === 'letter_sound') {
+    } else if (st === 'right' && (exercise.type === 'letter_sound' || exercise.type === 'letter_name')) {
+      // design 3 #8: the name question's right sheet plays the letter too
       const l = letterById.get(String((exercise.itemIds || [])[0] || '').slice(2)) || null;
       if (l) parts.push(letterAnswer(l, (l.type === 'sign' || l.type === 'mark' || l.type === 'final') ? l.say : (l.glyph || l.say), l.rom, cx, true));
     }
@@ -819,7 +820,7 @@ export async function render(el, route) {
       const exp = res.expected || (exercise.accept || [])[0] || {};
       parts.push(infoRow(`Accepted. In this app's spelling: ${exp.rom || ''}`));
     }
-    if (it && exercise.type !== 'match') parts.push(...extras(it, cx));
+    if (it && exercise.type !== 'match') parts.push(...extras(it, cx, { noConf: exercise.type === 'speak' }));
     else if (String((exercise.itemIds || [])[0] || '').startsWith('L:')) parts.push(...letterExtras(exercise, st, cx));
     const rep = h('button', { type: 'button', class: 'btn btn-quiet fb-report' }, icon2('flag'), h('span', { text: 'Report' }));
     rep.addEventListener('click', () => openReport());
@@ -1074,6 +1075,20 @@ export async function render(el, route) {
       }
       if (hit && !mine.has(hit.id)) return p('You typed ', ...teSay(hit, cx), `, which means ${quote(hit.en)}.`);
     }
+    if (t === 'letter_build' && answer && typeof answer === 'object' && exercise.syllable) {
+      // design 3 #8: the wrong build sheet says which tap was off: the letter, or its form
+      const nfc = x => String(x || '').normalize('NFC');
+      const want = exercise.syllable;
+      const builtTe = nfc(answer.syllable);
+      const form = Object.values(exercise.forms || {}).flat().find(f => f && nfc(f.te) === builtTe);
+      const built = { te: builtTe, rom: (form && form.rom) || '' };
+      const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
+      const wantCons = (exercise.consonants || []).find(g => nfc(want.te).startsWith(nfc(g)));
+      const sameLetter = wantCons != null && nfc(answer.consonant) === nfc(wantCons);
+      return sameLetter
+        ? p('You built ', ...teSay(built, lcx), '. The letter is right; the vowel sound is different.')
+        : p('You built ', ...teSay(built, lcx), '. The first sound is a different letter.');
+    }
     return null;
   }
 
@@ -1192,9 +1207,10 @@ export async function render(el, route) {
   }
 
   // Confidence label, note, literary and hyd forms (te-sm stacks).
-  function extras(it, cx) {
+  function extras(it, cx, opts = {}) {
     const out = [];
-    const conf = confidenceLabel(it.confidence, it.source);
+    // design 3 (round-2 #14): after a self-rated speak step no "AI-checked" label (it read as a verdict on the voice)
+    const conf = opts.noConf ? null : confidenceLabel(it.confidence, it.source);
     if (conf) out.push(h('div', { class: 'fb-conf' }, conf));
     const note = noteText(it.note);
     if (note) out.push(noteEl(it.id, note));
@@ -1393,13 +1409,13 @@ export async function render(el, route) {
         h('div', { class: 'stack-row' }, audioButtons(it, cx),
           h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: it.en }))));
     }).filter(Boolean);
-    // design 1 #6: five words, then "Show n more" (every word stays playable)
+    // design 1 #6: five words, then "Show all n" (design 3 #7; every word stays playable)
     const CAP = 5;
     let more = null;
     if (revisit.length > CAP) {
       const rest = revisit.slice(CAP);
       rest.forEach(li => { li.hidden = true; });
-      more = h('button', { type: 'button', class: 'btn btn-quiet sum-more', text: `Show ${rest.length} more` });
+      more = h('button', { type: 'button', class: 'btn btn-quiet sum-more', text: `Show all ${revisit.length}` });   // design 3 #7
       more.addEventListener('click', () => {
         rest.forEach(li => { li.hidden = false; });
         more.remove();
@@ -1408,7 +1424,6 @@ export async function render(el, route) {
         try { b && b.focus({ preventScroll: true }); } catch { /* ignore */ }
       });
     }
-    const low = s.graded > 0 && s.right / s.graded < 0.6;
 
     // Q3c minor 5: an Almost counts as right, so the summary does not claim "first try" then and
     // heads the list as near misses (when nothing was plainly wrong).
@@ -1421,8 +1436,8 @@ export async function render(el, route) {
     }
     const cont = h('button', { type: 'button', class: 'btn btn-main sum-continue', text: 'Continue' });
     cont.addEventListener('click', () => router.go('#/'));
-    const title = review ? (low ? 'Review complete' : 'Review complete!')
-      : s.replay ? 'Lesson practised' : low ? 'Lesson complete' : 'Lesson complete!';
+    // design 3 #7: one wording in every lesson type and at every score (the ring shows how it went)
+    const title = review ? 'Review complete' : s.replay ? 'Lesson practised' : 'Lesson complete';
     const box = h('section', { class: 'lesson-summary', 'data-score': String(s.score), 'data-right': String(s.right),
       'data-graded': String(s.graded), 'data-xp': String(s.xp), 'data-secs': String(s.secs), 'data-replay': String(s.replay),
       'data-kind': s.kind },
@@ -1494,7 +1509,7 @@ function newToWriting(lesson, L, strokes) {
     if (!c || !g || c.id === carrierId || !(L.built && L.built[c.id] && L.built[c.id][g.id])) continue;
     const id = `S:${c.id}+${g.id}`;
     if (stage(id) >= 4 || out.some(x => x.id === id)) continue;
-    out.push({ id, te: L.built[c.id][g.id].te || s.te });
+    out.push({ id, te: L.built[c.id][g.id].te || s.te, syl: s });
   }
   return out.slice(0, MEET_RUN);
 }
@@ -1513,22 +1528,26 @@ function meetCard(meet, lesson, L) {
   const taught = ((lesson && lesson.letters) || []).map(id => byId.get(id)).filter(Boolean);
   const inRun = new Set(shown.map(x => x.id));
   const chip = (l, runId) => {
-    const te = l.say || l.glyph;
-    const play = h('button', { type: 'button', class: 'sum-meet-play', 'aria-label': `Play ${l.rom || te}` }, icon('play'));
-    if (!l.audio) play.disabled = true;
+    const te = l.say || l.glyph || l.te;
+    const attrs = { class: 'sum-meet-item', 'data-meet-letter': l.id, ...(runId ? { 'data-meet-item': runId } : {}) };
+    // design 3 #7: a chip has both its play button and its romanization, or neither (never a dead play button)
+    if (!(l.audio && l.rom)) return h('li', attrs, teNode(te, { class: 'te-md' }));
+    const play = h('button', { type: 'button', class: 'sum-meet-play', 'aria-label': `Play ${l.rom}` }, icon('play'));
     play.addEventListener('click', () => {
       const s = store.get('settings');
       audio.play(l, { voice: s.voice, slow: !!s.slow })
         .then(() => { play.removeAttribute('data-failed'); play.removeAttribute('title'); })
         .catch(() => { play.dataset.failed = 'true'; play.title = 'Audio could not play. Tap to try again.'; });
     });
-    return h('li', { class: 'sum-meet-item', 'data-meet-letter': l.id, ...(runId ? { 'data-meet-item': runId } : {}) },
-      play, teNode(te, { class: 'te-md' }), l.rom ? h('span', { class: 'rom rom-sm', text: l.rom }) : null);
+    return h('li', attrs, play, teNode(te, { class: 'te-md' }), h('span', { class: 'rom rom-sm', text: l.rom }));
   };
   const items = taught.map(l => chip(l, inRun.has(l.id) ? l.id : null));
   // the writing run's syllables (S:c+sign) that are not a taught letter's own chip
   for (const x of shown) {
     if (byId.has(x.id) && taught.some(l => l.id === x.id)) continue;
+    // design 3 #7: a syllable chip has its play button and romanization like a letter's (from the lesson's syllable)
+    const syl = x.syl && x.syl.rom && x.syl.audio ? { te: x.te, rom: x.syl.rom, audio: x.syl.audio } : null;
+    if (syl) { const li = chip(syl, x.id); li.classList.add('sum-meet-syl'); li.removeAttribute('data-meet-letter'); items.push(li); continue; }
     items.push(h('li', { class: 'sum-meet-item sum-meet-syl', 'data-meet-item': x.id }, teNode(x.te, { class: 'te-md' })));
   }
   return h('section', { class: 'sum-meet', 'data-write-meet': '', 'data-n': String(meet.length), 'aria-labelledby': 'sum-meet-h' },
@@ -1541,7 +1560,8 @@ function meetCard(meet, lesson, L) {
 
 // design 1 #4: steps whose right sheet shows the answer block (no caption)
 // design 4 #1/#3: listening and speaking steps too (the card above may be out of sight)
-const RIGHT_BLOCK = new Set(['typein', 'listen_type', 'bank_en_te', 'listen_bank', 'listen_choice', 'speak']);
+// design 3 (round-2 #14): not 'speak': its prompt card with the word and its audio stays right above the sheet
+const RIGHT_BLOCK = new Set(['typein', 'listen_type', 'bank_en_te', 'listen_bank', 'listen_choice']);
 
 // The home screen's lock rule (home.pathModel); a lesson the path does not list is not locked.
 function lockedOnPath(index, letters, lessonId, isLetters, settings) {

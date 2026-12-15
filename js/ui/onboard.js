@@ -18,7 +18,7 @@ import * as store from '../store.js';
 import * as content from '../content.js';
 import * as audio from '../audio.js';
 import * as router from '../router.js';
-import { teNode } from './te.js';
+import { teNode, brandMark } from './te.js';
 import { h, ensureStyles, icon, audioButtons, confidenceLabel } from '../ex/common.js';
 
 // The screen is drawn only once its stylesheets (ex.css for the shared pieces, onboard.css) have
@@ -158,6 +158,7 @@ export async function render(el) {
         h('span', { class: 'ob-label-pill' }, lab), h('p', { class: 'ob-label-help', text })));
     }
     const body = h('div', { class: 'ob-body' },
+      brandMark('ob'),   // design 3 #10
       h('div', { class: 'ob-card', 'data-card': '' },
         h('p', { class: 'ob-p', text: 'Short daily lessons in spoken Telugu.' }),
         h('p', { class: 'ob-p', text: 'Each word has a label saying how sure we are of it.' }),

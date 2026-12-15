@@ -150,7 +150,9 @@ function renderIntro(ex, el, onAnswer, cx) {
     onAnswer({ seen: true });
     if (typeof cx.onContinue === 'function') cx.onContinue({ seen: true });
   });
-  root.append(title('New letter'), letterCard(l, cx));
+  // design 3 (round-2 #23): a vowel sign or a mark is not called a letter
+  const head = l.type === 'sign' ? 'New vowel sign' : l.type === 'mark' ? 'New mark' : 'New letter';
+  root.append(title(head), letterCard(l, cx));
   if (other) root.append(lookalikeCard(l, other, cx)); // S1: never append null (DOM writes "null")
   root.append(h('div', { class: 'ex-actions' }, cont));
   el.replaceChildren(root);

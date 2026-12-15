@@ -42,7 +42,8 @@ import { placePhrase, pairSentence, regionName } from './shape.js';
 import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
-import { gradeShape } from './shape.js';
+import * as content from '../content.js';
+import { gradeShape, fitCosts, nameLookAlike, SHAPE as SHAPE_CFG } from './shape.js';
 import { syllableRivals } from './rivals.js';
 import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
@@ -82,6 +83,9 @@ const mayAutoplay = () => { const u = typeof navigator !== 'undefined' ? navigat
 const AUTO_MS = 1200;
 const FADE_AT = 0.6;   // S25 D5: the Fade model goes once this share of the letter's length is written
 const FAILS_FOR_HELP = 3;
+// design 3 #1: an align cost (shape.js scale: 0 on the centre-line, each term capped at 120) above which the ink
+// fits the target so poorly that the message says "That does not look like X yet" (message only)
+export const LOOK_POOR = 60;
 
 /** design 2 #4 (SPECS S25 B3): the pad's side for a window height and a column width; 200-480 px (never wider
  *  than the column). PAD_CHROME is what the tallest writing screen (a letter lesson step: lesson bar, heading,
@@ -117,6 +121,23 @@ export function describe(id, L, S, W = null) {
   const cluster = letter.type === 'cluster' ? clusterParts(letter.glyph, letters) : null;
   return { id, text: t.text, carrier: t.carrier, display: t.display, rom: letter.rom || id, letter, entry: cluster ? null : entry,
     syllable: false, sign: SIGN_TYPES.has(letter.type), cluster, letters };
+}
+
+/** design 3 #1: the romanization of a letter, joined letter or syllable made from the letters list (a consonant's
+ *  rom ends in "a"; a virama drops it; a sign's rom is its carrier syllable, "nā", so its vowel replaces the "a";
+ *  the anusvara adds "m"). Null when a part is unknown. */
+export function composeRom(text, L) {
+  let out = '';
+  for (const ch of [...String(text || '')]) {
+    if (ch === '్') { out = out.replace(/a$/, ''); continue; }
+    const l = (L || []).find(x => x && (x.glyph === ch || String(x.glyph || '').replace(/^◌/, '') === ch));
+    if (!l || !l.rom) return null;
+    if (l.type === 'consonant' || l.type === 'vowel') out += l.rom;
+    else if (l.id === 'anusvara') out += 'm';
+    else if (l.type === 'sign') out = out.replace(/a$/, '') + l.rom.replace(/^n/, '');
+    else return null;
+  }
+  return out || null;
 }
 
 /** The first stage an item can be at: words and syllables start at Copy, joined letters at Trace. */
@@ -231,6 +252,7 @@ export function mountLadder(root, item, opts = {}) {
   function say(text, hint = false, speak = false) {
     sayEl.replaceChildren(...(Array.isArray(text) ? text : [text]).filter(x => x !== null && x !== undefined));
     sayEl.toggleAttribute('data-hint', hint);
+    delete sayEl.dataset.look;
     const spoken = sayEl.textContent;
     live.textContent = '';
     if (!spoken || (sub && !speak)) return;   // the stroke panel speaks for itself (its own line and live region)
@@ -335,14 +357,25 @@ export function mountLadder(root, item, opts = {}) {
     if (rom) rom.hidden = false;
   }
   // a word's syllables wrap between syllables only; a long word steps its size down so the longest
-  // syllable fits the column (S25 A2: no sideways scroll at 180 px)
+  // syllable fits the column (S25 A2: no sideways scroll at 180 px). Design 3 (round-2 #21): a word that
+  // fits on one line at 26 px or more is set on one line (no last syllable alone on a second line).
   function fitWord(te) {
     te.style.removeProperty('--wl-word-px');
     later(() => {
       const w = te.clientWidth;
-      if (!w) return;
-      const widest = Math.max(...[...te.children].map(c => c.scrollWidth || 0));
-      if (widest > w) te.style.setProperty('--wl-word-px', `${Math.max(18, Math.floor(36 * w / widest))}px`);
+      const kids = [...te.children];
+      if (!w || !kids.length) return;
+      const fs = parseFloat(getComputedStyle(kids[0]).fontSize) || 36;
+      const gap = parseFloat(getComputedStyle(te).columnGap) || 0;
+      const total = kids.reduce((s, c) => s + c.getBoundingClientRect().width, 0) + gap * (kids.length - 1);
+      // padding, border and gaps keep their size; only the glyphs scale
+      const fixed = kids.reduce((s, c) => { const k = getComputedStyle(c);
+        return s + ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((a, p) => a + (parseFloat(k[p]) || 0), 0); }, 0)
+        + gap * (kids.length - 1);
+      const one = Math.floor(fs * (w - 2 - fixed) / Math.max(1, total - fixed));
+      const widest = Math.max(...kids.map(c => c.scrollWidth || 0));
+      if (total > w && one >= 26) te.style.setProperty('--wl-word-px', `${one}px`);
+      else if (widest > w) te.style.setProperty('--wl-word-px', `${Math.max(18, Math.floor(fs * w / widest))}px`);
     }, 0);
   }
 
@@ -649,7 +682,7 @@ export function mountLadder(root, item, opts = {}) {
     }[key] : {
       trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : `Trace over the grey ${kind}.`,
       fade: `Write it again. The dotted ${kind} goes once you have written most of it.`,
-      copy: `Copy the ${kind} in the box.`,
+      copy: `Copy the ${kind} shown above.`,   // design 3 (round-2 #20): the model is in the header, not in a box
       recall: `Write the ${kind} you hear: ${item.rom}.`,
     }[key];
     // S25 A6: a sign is written with its consonant: the whole syllable, never a grey consonant to add to
@@ -692,6 +725,7 @@ export function mountLadder(root, item, opts = {}) {
         disabled: () => busy || el.hasAttribute('data-result') && el.dataset.result === 'pass',
         onPenDown: () => {
           clearTimeout(timer);
+          endShowing();
           if (pad && (pad.marked() || pad.comparing())) {
             const wasMarked = pad.marked();
             pad.unmark(); pad.compare(null); el.removeAttribute('data-result'); setLegend(null);
@@ -886,11 +920,15 @@ export function mountLadder(root, item, opts = {}) {
   const onResize = () => { if (alive) later(sizePad, 0); };
   window.addEventListener('resize', onResize);
 
-  // S25 B5: after a check the verdict is scrolled into view (zoomed phones; the sticky bar of a lesson)
-  function showVerdict() {
+  // S25 B5: after a check the verdict is scrolled into view (zoomed phones; the sticky bar of a lesson).
+  // design 3: after a pass only the Next button has to be in view (the pad already says "That's it."), so a
+  // pass whose Next is on screen does not move the page.
+  function showVerdict(pass = false) {
     later(() => {
       const vb = verdict.getBoundingClientRect(), ab = actions.getBoundingClientRect();
-      const bottom = Math.max(vb.bottom, ab.bottom), vh = window.innerHeight - bottomBars();
+      const vh = window.innerHeight - bottomBars();
+      if (pass && ab.height && ab.top >= 0 && ab.bottom <= vh) return;
+      const bottom = Math.max(vb.bottom, ab.bottom);
       if (bottom > vh || vb.top < 0) {
         try { window.scrollBy({ top: vb.top < 0 ? vb.top - 8 : bottom - vh + 8, behavior: 'auto' }); } catch { /* old browsers */ }
       }
@@ -958,7 +996,50 @@ export function mountLadder(root, item, opts = {}) {
     r.fits = f ? [f] : [];
     r.__strokes = pad.count();
     r.__map = r.map;
+    r.__t = t; r.__cands = rivals;   // design 3 #1: for the message's look-alike rule (never the verdict)
     return r;
+  }
+
+  // design 3 #1 (SPECS S29 B): the fit costs of the ink against the target and its look-alikes, for the
+  // message only. A word cell is measured on its own ink in its letter frame.
+  async function lookCosts(res, cell, key) {
+    try {
+      if (!cell) return res.__t ? fitCosts(res.__t, res.__cands || [], pad.strokes(), gradeKey(key)) : null;
+      if (!cell.ink || !cell.ink.length) return null;
+      const t = await getTarget(cell.text);
+      const cands = [];
+      for (const x of [cell.rival, ...syllableRivals(cell.text, item.word.letters || [])]) {
+        if (!x || x === cell.text) continue;
+        try { cands.push(await getTarget(x)); } catch { /* skip */ }
+      }
+      await frameRivals(t, cands);
+      return fitCosts(t, cands, cell.ink, gradeKey(key));
+    } catch { return null; }
+  }
+  // the named look-alike's sound and romanization (a letter, or a syllable a lesson lists); null when unknown
+  async function lookInfo(text) {
+    const want = String(text || '').normalize('NFC');
+    const L = item.letters || opts.letters || [];
+    const l = L.find(x => x && (x.glyph === text || x.say === text));
+    if (l && l.rom && l.audio) return l;
+    try {
+      const all = await content.loadLetters();
+      for (const ls of (all && all.lessons) || []) {
+        for (const x of ls.syllables || []) if (String(x.te).normalize('NFC') === want && x.rom && x.audio) return x;
+      }
+    } catch { /* no letters file */ }
+    if (l && l.rom) return l;
+    const rom = composeRom(text, L);
+    return rom ? { te: text, rom, audio: null } : null;
+  }
+  function lookLine(text, info) {
+    let play = null;
+    if (info.audio) {
+      play = h('button', { type: 'button', class: 'wl-look-play', 'aria-label': `Play ${info.rom}` }, icon('play'));
+      play.addEventListener('click', () => { try { audio.play(info, soundSettings()); } catch { /* no sound */ } });
+    }
+    return ['That looks like ', teNode(text, { class: 'wl-inline-te' }), ' ', h('span', { class: 'wl-look-rom', text: info.rom }), play,
+      '. Look at the model again.'];
   }
 
   function diagInk(res) {
@@ -1004,11 +1085,27 @@ export function mountLadder(root, item, opts = {}) {
     const ff = cell ? cell.fit : (res.fits || [])[0];
     const rb = dif && (dif.ring || dif.box);
     const spot = rb && dif.pl && ff ? [ff.ox + ff.s * rb[0], ff.oy + ff.s * rb[1], ff.ox + ff.s * rb[2], ff.oy + ff.s * rb[3]] : null;
-    // S25 D6: a look-alike is named only when the learner has met it
+    // design 3 #1 (SPECS S29 B): a look-alike is named only when the learner has met it, it is not the target,
+    // its fit is clearly good and clearly better than the next candidate, and its sound and romanization are
+    // known. Otherwise the plain message (a part missing, extra ink, or "does not look like" for a scribble).
+    // Message only: the verdict above is the grader's and does not change.
     const cellText = cell ? cell.text : seq ? item.word.units[seq.j] : item.text;
     const rivalText = (dif && dif.rival) || res.rival || (cell && cell.rival) || null;
-    const metRival = rivalText ? met(rivalText) : false;
-    const useDif = dif && dif.pl && metRival ? dif : null;
+    let costs = null, info = null, named = null;
+    busy = true;   // a second Check waits for the message
+    try {
+      costs = await lookCosts(res, cell, key);
+      info = rivalText && rivalText !== cellText && met(rivalText) ? await lookInfo(rivalText) : null;
+    } finally { busy = false; }
+    if (!alive || !pad) return;
+    if (info) {
+      const me = costs ? costs.list.find(x => x.text === rivalText) : null;
+      const byCost = !!(me && me.cost < costs.own * SHAPE_CFG.rivalK - SHAPE_CFG.rivalD);
+      if (nameLookAlike(costs, rivalText, !byCost)) named = rivalText;
+    }
+    const useDif = dif && dif.pl && named ? dif : null;
+    const src = cell || res;
+    const poorFit = !named && costs && costs.own > LOOK_POOR;
     const marks = { ...(res.padMarks || res), spot: useDif ? spot : null, spotTight: !!(useDif && spot && dif.tight) };
     pad.mark(marks);
     pad.compare(res.fits);
@@ -1021,10 +1118,9 @@ export function mountLadder(root, item, opts = {}) {
     else if ((marks.extra || []).some(m => m && m.length)) lg.add('extra');
     if (res.fits && res.fits.length && pad.comparing()) lg.add('model');
     setLegend(lg);
-    let hint = res.hint;
-    // design 2 #5: the recogniser's look-alike is named even when not yet met (no comparison sheet then)
-    if (rivalText && !metRival && (useDif === null) && (res.rival || dif)) hint = [`That looks like `, teNode(rivalText, { class: 'wl-inline-te' }), `, a letter you have not met yet.`];
-    else if (useDif) hint = `That looks like ${useDif.rival}.`;
+    let hint = named ? (cell ? cell.hint : res.hint) : (src.plainHint || res.hint);
+    if (named) hint = lookLine(named, info);
+    else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), ' yet. Clear and try again, or tap Show me.'];
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
     showDiff(useDif);
@@ -1042,6 +1138,7 @@ export function mountLadder(root, item, opts = {}) {
       const empty = (res.why || []).includes('empty');
       say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'wl-inline-te' }), `, needs work. `, ...hintParts(hint), empty ? '' : tailNow], true);
     } else say([...hintParts(hint), tailNow], true);
+    sayEl.dataset.look = named ? 'named' : poorFit ? 'poor' : 'plain';   // design 3 #1: which message rule spoke
     revealAfterCheck();
     if (tools) tools();
     showVerdict();
@@ -1090,6 +1187,8 @@ export function mountLadder(root, item, opts = {}) {
     clearTimeout(timer);
     const key = KEYS[stageI];
     pad.unmark(); pad.compare(null); setLegend(null);
+    // design 3 #5: help clears the fail state (border, verdict), so My turn is the one primary
+    el.removeAttribute('data-result'); diffOpen.hidden = true; showDiff(null);
     const strokesOf = fit && item.entry && !seq ? item.entry.strokes.map(s => s.map(fit.map)) : null;
     pad.clear();
     if (strokesOf && pad.replay) {
@@ -1121,6 +1220,21 @@ export function mountLadder(root, item, opts = {}) {
     });
     const ha = help.querySelector('.wl-help-actions');
     if (ha && !ha.querySelector('.wl-myturn')) ha.prepend(mine);
+    if (tools) tools();
+  }
+  // drawing during Show me is the learner's turn: the model goes back to the stage's own, the ink stays
+  function endShowing() {
+    if (!el.hasAttribute('data-showing')) return;
+    delete el.dataset.showing;
+    const key = KEYS[stageI];
+    if (pad) {
+      if (key === 'trace') pad.setModel(1, 'fill');
+      else if (key === 'fade') pad.setModel(1, 'outline');
+      else pad.setModel(0);
+    }
+    const m = help.querySelector('.wl-myturn');
+    if (m) m.remove();
+    say('');
   }
 
   function unitPassed(res) {
@@ -1178,7 +1292,7 @@ export function mountLadder(root, item, opts = {}) {
     const nb = nextBtn();
     actions.replaceChildren(...(nb ? [nb] : []));
     if (tools) tools();
-    showVerdict();
+    showVerdict(true);
     if (nb) later(() => focus(nb), 0);
     if (stageI >= to && opts.inLesson) later(finish, 0);
     else if (stageI >= to && opts.autoFinish) later(finish, 0);

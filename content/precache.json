@@ -1,11 +1,12 @@
 {
- "version": "e2ad75aad84b",
+ "version": "fcb50162caf7",
  "shell": [
   "content/index.json",
   "content/letters.json",
   "content/onboard.json",
   "content/strokes.json",
   "content/units/u01.json",
+  "content/units/u02.json",
   "content/write-samples.json",
   "content/write-words.json",
   "css/app.css",

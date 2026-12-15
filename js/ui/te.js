@@ -163,3 +163,32 @@ if (typeof window !== 'undefined') {
     resizeTimer = setTimeout(() => fitTe(), 100);
   });
 }
+
+// design 3 #10: the app's own Telugu mark for welcome and end screens: a muggu (rice-flour line drawing) of loops
+// round a 3 x 3 dot grid, beside a word in large Telugu letterforms. Drawn here (inline SVG + the app's font),
+// no image file. Decorative: aria-hidden (the screen's heading says the words). `prefix` scopes the classes.
+export function brandMark(prefix, word = 'తెలుగు') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 160 160');
+  s.setAttribute('class', `${prefix}-mark-svg`);
+  s.setAttribute('focusable', 'false');
+  let dots = '', rings = '';
+  for (const y of [40, 80, 120]) for (const x of [40, 80, 120]) {
+    dots += `<circle cx="${x}" cy="${y}" r="4" class="${prefix}-mark-dot"/>`;
+    if ((x + y) % 80 === 0 && !(x === 80 && y === 80)) rings += `<circle cx="${x}" cy="${y}" r="14"/>`;
+  }
+  s.innerHTML = `<g class="${prefix}-mark-line">`
+    + '<path d="M80 10 C98 42 118 62 150 80 C118 98 98 118 80 150 C62 118 42 98 10 80 C42 62 62 42 80 10 Z"/>'
+    + '<path d="M80 52 C92 64 96 68 108 80 C96 92 92 96 80 108 C68 96 64 92 52 80 C64 68 68 64 80 52 Z"/>'
+    + rings + '</g>' + dots;
+  const te = document.createElement('span');
+  te.className = `te ${prefix}-mark-te`;
+  te.lang = 'te';
+  te.textContent = word;
+  const box = document.createElement('div');
+  box.className = `${prefix}-mark`;
+  box.setAttribute('aria-hidden', 'true');
+  box.append(s, te);
+  return box;
+}
