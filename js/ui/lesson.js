@@ -229,7 +229,10 @@ export async function render(el, route) {
   const notesShown = new Set();   // S26 rule 9: item ids whose note this session has shown
   const ids = content.contentIds(units, letters);
   const roms = romIndex(units, letters);
-  const pool = unit ? units.filter(u => u !== unit).flatMap(u => u.items || []) : [];
+  // S5 / design 4: distractors come from at most the two units before this one (content-index order),
+  // never from a later unit, so a first lesson never shows words the learner has not met.
+  const unitAt = unit ? units.indexOf(unit) : -1;
+  const pool = unitAt >= 0 ? units.slice(Math.max(0, unitAt - 2), unitAt).flatMap(u => u.items || []) : [];
   // S5: in a lesson and in review every unit's bank_avoid is in force (the pool holds every unit's items)
   const lessonAvoid = [...new Set(units.flatMap(u => u.bank_avoid || []))];
 
@@ -304,7 +307,9 @@ export async function render(el, route) {
         { seed, built: letters.built, letters: letters.letters, lessons: letters.lessons,
           strokes: strokes ? strokes.letters : null });
     }
-    return exgen.forLesson(unit, lessonId, session.priorIds(cards, ids),
+    // prior goes in as item objects (looked up in every unit), so a card from a unit outside the
+    // distractor pool still counts as prior exactly as before (design 4: the pool is smaller now)
+    return exgen.forLesson(unit, lessonId, session.priorIds(cards, ids).map(id => items.get(id) || id),
       { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: isReplay, bank_avoid: lessonAvoid });
   }
 

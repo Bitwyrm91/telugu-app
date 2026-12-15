@@ -161,13 +161,15 @@ export function teWords(src, cx, size = 'md', opts = {}) {
     // design 2 #9: the romanization keeps the word's closing mark ("bāgunnārā?" under "బాగున్నారా?")
     const end = String(w.show || '').match(TRAIL);
     const romText = end && w.rom && !TRAIL.test(String(w.rom)) ? `${w.rom}${end[0]}` : w.rom;
-    box.append(h('span', { class: 'tew-word' }, teNode(w.show, { class: `te-${size}` }), romEl(w, mode, size, romText)));
+    // design 4 #4: a word whose romanization waits for a tap carries a small dotted cue in its place
+    box.append(h('span', { class: mode === 'tap' ? 'tew-word tew-hid' : 'tew-word' }, teNode(w.show, { class: `te-${size}` }), romEl(w, mode, size, romText)));
   }
   if (tap) {
     box.setAttribute('data-rom', 'tap');
     if (opts.tapReveal !== false) {
       box.addEventListener('click', () => revealRom(box));
       box.title = 'Tap to show how it is said';
+      box.setAttribute('data-rom-cue', '');
     }
   }
   return box;

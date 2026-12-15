@@ -2,9 +2,7 @@
 
 .home-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .home-head .screen-title { position: relative; z-index: 1; }
-.muggu { color: var(--line); flex: none; }
-.muggu .muggu-line { fill: none; stroke: currentColor; stroke-width: 1.5; }
-.muggu .muggu-dot { fill: var(--accent); }
+/* .muggu base rules: app.css (design 4 #8, loaded on every page) */
 .home-muggu { width: 72px; height: 72px; }
 
 .home-path { display: grid; gap: 32px; padding-bottom: 24px; }
@@ -254,6 +252,11 @@ button.path-node { width: 100%; }
 .home-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
 .home-next .home-goal { display: flex; margin: 4px 0 0; }
 .home-next .home-streak { flex-wrap: wrap; }
+/* design 4 (top issue 12): at 200% the chevron never sits alone on a line: the words wrap inside their own span
+   and the flame, the XP and the chevron stay on the row */
+.home-strip-streak, .home-next .home-streak { flex-wrap: nowrap; }
+.home-streak-text { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
+.home-xp, .home-chev { flex: none; white-space: nowrap; }
 
 /* A: the one "next up" card carries the weight; then a quiet "All practice" link */
 .home-up-slot:empty { display: none; }
@@ -265,6 +268,20 @@ button.path-node { width: 100%; }
 }
 .home-all-practice > span { text-decoration: underline; text-underline-offset: 3px; }
 .home-all-practice:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* design 4 #3: compact "Next up" lesson card under 1100 px (only when the node is off the first screen); kept
+   short (8 px padding, 8 px under it) so with a Review card the path still starts in the first screen at 360x740 */
+.home-lesson-next {
+  display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 6px 8px 6px 14px;
+  background: var(--surface); border: 2px solid var(--primary); border-radius: 16px;
+}
+.hln-text { flex: 1 1 auto; min-width: 0; }
+.hln-kicker { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
+.hln-name { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
+.hln-step { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--primary); font-weight: 600; }
+.hln-go { flex: none; min-height: 48px; }
+@media (min-width: 1100px) { .home-lesson-next { display: none; } }
+@media (max-width: 299.98px) { .home-lesson-next { flex-wrap: wrap; } .hln-go { flex: 1 1 100%; } }
 
 /* B: the unit-complete card (top of Home) */
 .home-complete { margin-top: 0; align-items: stretch; text-align: start; padding: 16px; gap: 8px; }

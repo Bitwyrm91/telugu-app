@@ -91,7 +91,7 @@
   padding: 4px; border: 2px solid var(--border); border-bottom: 3px solid var(--primary); border-radius: 12px;
   background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
 }
-.lg-cell .te.te-xl { font-size: var(--te-xl); line-height: 1.4; font-weight: 400; padding-block: 0; }
+.lg-cell .te.te-xl { font-size: var(--te-xl); line-height: 1.5; font-weight: 400; padding-block: 0; }
 .lg-cell .lg-rom { font-size: var(--en-small); line-height: var(--en-small-lh); }
 .lg-cell[data-taught="false"] { background: var(--surface-2); border-color: var(--surface-2); color: var(--ink-2); }
 .lg-cell[aria-expanded="true"] { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -129,7 +129,7 @@
 .la-side { flex: 1 1 0; min-width: 0; }
 .la-side .lc-well { min-width: 0; width: 100%; padding-inline: 4px; }
 .lc-example .stack { align-items: flex-start; }
-.ex-letter .lc-example .stack .te, .letters .lc-example .stack .te { line-height: 1.35; padding-block: 0; }   /* the sound sits right under the word */
+.ex-letter .lc-example .stack .te, .letters .lc-example .stack .te { line-height: 1.5; padding-block: 0; }   /* the sound sits right under the word */
 @media (max-width: 320px) { .la-side { width: 100%; } }
 .lc-row, .lb-result .stack { flex-wrap: wrap; min-width: 0; }
 .letter-card, .lookalike { min-width: 0; max-width: 100%; }

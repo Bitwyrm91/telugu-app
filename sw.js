@@ -1,7 +1,7 @@
 // sw.js: the offline copy (SPECS S12 F7). No imports; keep it small.
 // tools/precache.py rewrites the VERSION line on every build, so each new build is a byte change
 // the browser sees. Install fails (the old worker stays in control) if any shell file is missing.
-const VERSION = 'fcb50162caf7';
+const VERSION = '889197bd68d7';
 const SHELL = 'telugu-shell-' + VERSION;
 const AUDIO = 'telugu-audio';
 const BASE = new URL('./', self.location).href;

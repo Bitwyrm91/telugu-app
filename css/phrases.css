@@ -31,6 +31,9 @@
   font-family: var(--font-ui), var(--font-te), sans-serif; font-size: 1.125rem; line-height: 1.5;
 }
 .pb-input::placeholder { color: var(--ink-2); opacity: 1; }
+/* design 4 (top issue 11): a placeholder that does not fit ends in an ellipsis, not a cut glyph; under 300 px it is smaller */
+.pb-input { text-overflow: ellipsis; }
+@media (max-width: 299.98px) { .pb-input { padding-left: 40px; } .pb-input::placeholder { font-size: 0.875rem; } }
 .pb-input:focus-visible { border-color: var(--primary); }
 .pb-input::-webkit-search-cancel-button { width: 20px; height: 20px; }
 

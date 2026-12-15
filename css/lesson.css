@@ -100,11 +100,19 @@
 .fb::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .fb-missed { display: flex; flex-direction: column; gap: 6px; }
 .fb-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.fb-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+.fb-pair { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px 12px; }
 /* design 3 F3: a long English meaning wraps inside its cell, never clipped */
 .fb-pair > * { min-width: 0; overflow-wrap: break-word; }
-@media (max-width: 239.98px) { .fb-pair { grid-template-columns: minmax(0, 1fr); } .fb-pair > .en { grid-column: 1; } .fb-pair > :not(.stack):not(.en):not(.tew) { display: none; } }
 .fb-pair > .en { grid-column: 3; }
+/* design 4 F3: the Telugu cell never shrinks below its longest word (it would draw over the "=" and the English) */
+.fb-pair > :first-child { min-width: min-content; }
+/* design 4 F3: under 300 px (150 % and 200 % zoom on a phone) the pair stacks: Telugu, then English.
+   This block comes after the 3-column rule above so its .en placement wins. */
+@media (max-width: 299.98px) {
+  .fb-pair { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .fb-pair > .en { grid-column: 1; }
+  .fb-pair > :not(.stack):not(.en):not(.tew) { display: none; }
+}
 .fb-right { background: var(--right-bg); border-top-color: var(--right); }
 .fb-close { background: var(--close-bg); border-top-color: var(--close); }
 .fb-wrong { background: var(--wrong-bg); border-top-color: var(--wrong); }

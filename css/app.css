@@ -370,6 +370,19 @@ body { min-height: 100vh; min-height: 100dvh; }
 .skeleton-card { min-height: 120px; }
 @keyframes shimmer { from { opacity: 1; } to { opacity: .55; } }
 
+/* design 4 #8: the muggu (kolam) base rules live here so every screen draws it as lines, not a filled
+   shape (the missing-lesson page loads no home.css). Screen styles may override colour and stroke. */
+.muggu { color: var(--line); flex: none; }
+.muggu .muggu-line { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.muggu .muggu-dot { fill: var(--accent); }
+
+/* design 4 #4 (S10 auto romanization): a word the learner can read keeps its romanization until the line is
+   tapped; a short dotted dash sits where it will appear, so the line reads as "tap to show", not as missing */
+.tew[data-rom="tap"][data-rom-cue] .tew-hid::after {
+  content: ''; display: block; align-self: center; width: 1.25em; min-width: 16px; height: 0; margin-top: 6px;
+  border-bottom: 2px dotted var(--ink-2);
+}
+
 .noscript { padding: 16px; }
 .banner { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--surface-2); color: var(--ink); }
 

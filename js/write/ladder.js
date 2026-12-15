@@ -1262,11 +1262,14 @@ export function mountLadder(root, item, opts = {}) {
   function offerHelp(showMe) {
     shownHelp = true;
     help.hidden = false;
+    // design 4 #5: one compact row ("Stuck?" + Show me + Skip) that fits under the verdict line at 360x740,
+    // so the page does not scroll and the pad stays put; Skip names what it does in its accessible name
+    // (and in the note after it: "It comes back in your next practice").
     help.replaceChildren(
-      h('p', { class: 'wl-help-text', text: 'Stuck? See it again, or skip it for now. It comes back in your next practice.' }),
+      h('p', { class: 'wl-help-text', text: 'Stuck?' }),
       h('div', { class: 'wl-help-actions' },
         btn('Show me', 'btn-secondary wl-showme', () => showMe()),
-        btn('Skip', 'btn-quiet wl-skip', () => skipItem())));
+        btn('Skip', 'btn-quiet wl-skip', () => skipItem(), { 'aria-label': 'Skip for now: it comes back in your next practice' })));
     showVerdict();
   }
 

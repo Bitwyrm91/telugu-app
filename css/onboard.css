@@ -118,3 +118,10 @@
 .ob-mark-line { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; }
 .ob-mark-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1; }
 .ob-mark-te { font-size: clamp(32px, 11vw, 48px); line-height: 1.6; color: var(--ink); font-weight: 500; white-space: nowrap; }
+/* design 4 (top issue 9): on a short screen (200% zoom, landscape) the mark is smaller and stays on one row,
+   so the తెలుగు wordmark sits above the sticky Continue bar instead of under it */
+@media (max-height: 480px) {
+  .ob-mark { gap: 8px; flex-wrap: nowrap; padding-block: 4px; }
+  .ob-mark-svg { width: 56px; height: 56px; }
+  .ob-mark-te { font-size: 28px; line-height: 1.5; }
+}

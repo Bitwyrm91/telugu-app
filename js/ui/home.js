@@ -354,6 +354,28 @@ function sidePanel(side, next, units, f, cont) {
   side.hidden = false;
 }
 
+// design 4 #3: under 1100 px (no side panel) the next lesson gets a compact "Next up" card above the
+// practice card when its node on the path is not on the first screen (Unit 2 started on a phone put
+// Start ~2100 px down). Units keep their order; the card only links to the node's own address.
+function nextLessonCard(el, next, cont, before) {
+  if (!next || next.state !== 'open' || innerWidth >= 1100) return;
+  const node = el.querySelector(`.home-path [data-id="${CSS.escape(next.id)}"]`);
+  if (!node) return;
+  const nav = document.getElementById('nav');
+  const navTop = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
+  const bottom = Math.min(innerHeight, navTop > 0 ? navTop : innerHeight);
+  if (node.getBoundingClientRect().bottom <= bottom) return;
+  const name = nextName(next);
+  const go = cont ? 'Continue' : 'Start';
+  const card = h('section', { class: 'home-lesson-next', 'aria-labelledby': 'home-lesson-next-h', 'data-next': next.id },
+    h('div', { class: 'hln-text' },
+      h('h2', { class: 'hln-kicker', id: 'home-lesson-next-h', text: 'Next up' }),
+      h('p', { class: 'hln-name', text: name }),
+      cont ? h('p', { class: 'hln-step', text: `Step ${cont.step} of ${cont.total}` }) : null),
+    h('a', { class: 'btn btn-main hln-go', href: next.href, 'aria-label': `${go}: ${name}` }, go));
+  before.before(card);
+}
+
 // design 1 #8: under 1100 px, the day strip under the title: streak and XP at left, today's goal at right.
 function homeStrip(f) {
   return h('div', { class: 'home-strip' }, streakLink('home-strip-streak', f), goalLine(f));
@@ -557,6 +579,7 @@ export async function render(el) {
   el.append(header, homeStrip(f), slot, all, path, live);
   homeExtras(el, index); // F5/F7 (S12): right under the strip, and on each unit header
   sidePanel(document.getElementById('side'), model.next, model.units, f, nextCont);
+  nextLessonCard(el, model.next, nextCont, slot);
 
   if (tried) {
     const node = el.querySelector(`[data-kind][data-id="${CSS.escape(tried)}"][data-state="locked"]`);

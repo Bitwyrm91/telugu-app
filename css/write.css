@@ -131,11 +131,13 @@
    1.36, the same 1.7 of the line's own size, so a line with Telugu is no taller; a named look-alike carries its
    romanization and a 44 px play button that does not stretch its line */
 .wl-say { line-height: 1.7; }
-.wl-say .te, .wl-say .wl-inline-te { line-height: 1.36; }
+.wl-say .te, .wl-say .wl-inline-te { line-height: 1.5; }   /* design 4 #6: S29 #24 1.5 (a line with Telugu is ~3 px taller) */
 .wl-look-rom { color: var(--ink-2); font-weight: 500; padding-inline: 2px; }
 .wl-look-play { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -9px; vertical-align: middle;
   padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; }
 .wl-look-play .icon { width: 22px; height: 22px; }
+/* design 4 (top issue 10): the 44 px target's empty right half no longer reads as a space before the full stop */
+.wl-look-play { margin-inline-end: -11px; }
 .wl-say[data-hint] { font-weight: 600; }
 .wl-say:focus { outline: none; }
 .wl-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; list-style: none; margin: 0; padding: 0;
@@ -156,8 +158,13 @@
 .wl-diff-open { min-height: 44px; }
 .wl-diff-open[hidden] { display: none; }
 .wl-help { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--close-bg); }
+/* design 4 #5: the "Stuck?" help is one row (label + buttons, 44 px), no box, so it fits the room under the verdict
+   line at 360x740 and the page does not scroll (the pad stays put); it wraps only on a narrow column */
+.wl-help { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 0 4px; background: none; }
 .wl-help[hidden] { display: none; }
-.wl-help-text { margin: 0; text-align: center; color: var(--ink); }
+.wl-help-text { margin: 0; text-align: center; color: var(--ink); font-weight: 600; }
+/* design 4 #5: on a phone 680 px tall or less the verdict's rows sit closer, so the Stuck row fits at 360x640 too */
+@media (max-height: 680px) { .wl-verdict { gap: 2px; } }
 .wl-help-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .wl-help-actions .btn { min-height: 44px; }
 
