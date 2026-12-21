@@ -158,7 +158,7 @@ export async function render(el) {
         h('span', { class: 'ob-label-pill' }, lab), h('p', { class: 'ob-label-help', text })));
     }
     const body = h('div', { class: 'ob-body' },
-      brandMark('ob'),   // design 3 #10
+      brandMark('ob-brand'),   // design 3 #10; design 5: own prefix, so the screen-3 row marks (.ob-mark) get none of its rules
       h('div', { class: 'ob-card', 'data-card': '' },
         h('p', { class: 'ob-p', text: 'Short daily lessons in spoken Telugu.' }),
         h('p', { class: 'ob-p', text: 'Each word has a label saying how sure we are of it.' }),

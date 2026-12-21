@@ -96,6 +96,35 @@ export function padSide(vh, colW, twoCol = false) {
   const room = Math.floor(vh - (twoCol ? 330 : PAD_CHROME));
   return Math.max(Math.min(200, w), Math.min(480, w, room));
 }
+/** design 5: a word's pad. A word needs more around the pad than a letter: WORD_ROWS for its longer target (Listen:
+ *  Replay and the revealed spelling) and message, and STRIP_ROW for the syllable strip above the pad (44 px
+ *  cells, the strip's margin, the 8 px gap). Beside the pad the cells are 4 px apart (STRIP_GAP).
+ *  The letter's side stays when all of that fits; otherwise the side left once those rows are reserved, or (on a
+ *  short phone, when that would be below 200 px) the strip goes beside the pad in columns of 44 px cells and the pad
+ *  takes the height left without the strip row; whichever gives the larger pad, 200 px at least. When neither
+ *  reaches 200 px (a very narrow or zoomed window) the letter's side stays and what is below is scrolled into view.
+ *  Returns {pad, side, rows, stripW}. */
+export const WORD_ROWS = 32, STRIP_ROW = 58, STRIP_CELL = 44, STRIP_GAP = 4, STRIP_PAD_GAP = 8;
+export function wordPad(vh, colW, n) {
+  const w = Math.max(0, Math.floor(colW));
+  const p0 = padSide(vh, w);
+  const stackedRoom = Math.floor(vh - PAD_CHROME - WORD_ROWS - STRIP_ROW);
+  if (p0 <= stackedRoom) return { pad: p0, side: false, rows: 0, stripW: 0 };
+  const stacked = Math.min(480, w, stackedRoom);
+  let side = 0, rows = 0, stripW = 0;
+  let p = Math.min(480, w, Math.max(200, Math.floor(vh - PAD_CHROME - WORD_ROWS)));
+  for (let k = 0; k < 4 && p >= 200; k++) {
+    const r = Math.max(1, Math.floor((p + STRIP_GAP) / (STRIP_CELL + STRIP_GAP)));
+    const cols = Math.ceil(Math.max(1, n) / r);
+    const sw = cols * STRIP_CELL + (cols - 1) * STRIP_GAP;
+    const maxP = w - STRIP_PAD_GAP - sw;
+    if (p <= maxP) { side = p; rows = Math.min(r, Math.max(1, n)); stripW = sw; break; }
+    p = maxP;
+  }
+  if (side >= 200 && side > stacked) return { pad: side, side: true, rows, stripW };
+  if (stacked >= 200) return { pad: stacked, side: false, rows: 0, stripW: 0 };
+  return { pad: p0, side: false, rows: 0, stripW: 0 };
+}
 export const TIGHT_PAD = 24;   // S21 item 3: target units around a subscript's own bounds in the panel
 
 export function describe(id, L, S, W = null) {
@@ -915,7 +944,14 @@ export function mountLadder(root, item, opts = {}) {
     const twoCol = getComputedStyle(el).getPropertyValue('--wl-cols').trim() === '2';
     // two columns: the pad column takes what the 260 px text column and the 24 px gap leave
     const colW = Math.floor(twoCol ? (el.clientWidth || 640) - 260 - 24 : (padCol.clientWidth || el.clientWidth || 320));
-    el.style.setProperty('--wl-pad', `${padSide(window.innerHeight, colW, twoCol)}px`);
+    // design 5: a word reserves its strip and longer rows (wordPad); on a short phone the strip goes beside the pad
+    const wp = item.word && !twoCol ? wordPad(window.innerHeight, colW, item.word.units.length) : null;
+    el.style.setProperty('--wl-pad', `${wp ? wp.pad : padSide(window.innerHeight, colW, twoCol)}px`);
+    if (wp && wp.side && body.querySelector('.wl-strip')) {
+      el.dataset.strip = 'side';
+      el.style.setProperty('--wl-strip-rows', String(wp.rows));
+      el.style.setProperty('--wl-strip-w', `${wp.stripW}px`);
+    } else el.removeAttribute('data-strip');
   }
   const onResize = () => { if (alive) later(sizePad, 0); };
   window.addEventListener('resize', onResize);

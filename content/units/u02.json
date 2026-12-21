@@ -9991,5 +9991,323 @@
    "audio_hyd": {},
    "confidence": "checked"
   }
+ ],
+ "dialogues": [
+  {
+   "id": "u02.d1",
+   "title": "What's your name?",
+   "after": "u02.l1",
+   "setting": "Your partner's aunt meets you for the first time.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Aunt",
+     "voice": "f"
+    },
+    "b": {
+     "name": "You",
+     "voice": "m"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u01.namaskaram",
+     "slow": false,
+     "wrong": [
+      "u01.s13",
+      "u01.s7"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s1",
+     "slow": false,
+     "wrong": [
+      "u01.s12",
+      "u01.thanks"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.s4",
+     "slow": false,
+     "wrong": [
+      "u01.kadu",
+      "u02.s2"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u02.s2",
+     "slow": true,
+     "wrong": [
+      "u01.s12",
+      "u01.sorry"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s1",
+     "slow": false,
+     "wrong": [
+      "u02.s4",
+      "u01.kadu"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u02.d2",
+   "title": "Who's who at the wedding",
+   "after": "u02.l4",
+   "setting": "At a wedding, you ask your partner about a man coming over, then a lady nearby.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Partner",
+     "voice": "f"
+    },
+    "b": {
+     "name": "You",
+     "voice": "m"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u02.s10",
+     "slow": false,
+     "wrong": [
+      "u02.s9",
+      "u02.s17"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u02.s15",
+     "slow": false,
+     "wrong": [
+      "u02.s6",
+      "u02.s24"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s13",
+     "slow": false,
+     "wrong": [
+      "u02.s18",
+      "u01.s12"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u02.s14",
+     "slow": false,
+     "wrong": [
+      "u02.s9",
+      "u02.s17"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u02.d3",
+   "title": "Your name in Telugu",
+   "after": "u02.l5",
+   "setting": "Your partner's cousin, about your age, sees you writing your name in Telugu on paper.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Cousin",
+     "voice": "m"
+    },
+    "b": {
+     "name": "You",
+     "voice": "f"
+    }
+   },
+   "lines": [
+    {
+     "who": "a",
+     "item": "u02.s5",
+     "slow": false,
+     "wrong": [
+      "u01.s12",
+      "u01.s14"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s9",
+     "slow": false,
+     "wrong": [
+      "u02.s6",
+      "u02.s8"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u02.avuna",
+     "slow": false,
+     "wrong": [
+      "u01.kshaminchandi",
+      "u02.s5"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.avunu",
+     "slow": false,
+     "wrong": [
+      "u01.randi",
+      "u02.s7"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u02.d4",
+   "title": "Whose phone?",
+   "after": "u02.l5",
+   "setting": "Your partner's cousin, about your age, hands you a phone he found on the sofa.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Cousin",
+     "voice": "m"
+    },
+    "b": {
+     "name": "You",
+     "voice": "f"
+    }
+   },
+   "lines": [
+    {
+     "who": "a",
+     "item": "u02.s19",
+     "slow": false,
+     "wrong": [
+      "u02.s9",
+      "u02.s8"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s18",
+     "slow": false,
+     "wrong": [
+      "u02.s21",
+      "u02.s2"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u02.kaadaa",
+     "slow": false,
+     "wrong": [
+      "u01.namaskaram",
+      "u02.s9"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u01.kadu",
+     "slow": false,
+     "wrong": [
+      "u01.namaskaram",
+      "u02.s5"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.sare",
+     "slow": false,
+     "wrong": [
+      "u02.s3",
+      "u01.s3"
+     ]
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "u02.d5",
+   "title": "Is she a doctor?",
+   "after": "u02.l6",
+   "setting": "At a family dinner you greet an aunt, then ask about the guest beside her.",
+   "you": "b",
+   "speakers": {
+    "a": {
+     "name": "Aunt",
+     "voice": "f"
+    },
+    "b": {
+     "name": "You",
+     "voice": "m"
+    }
+   },
+   "lines": [
+    {
+     "who": "b",
+     "item": "u01.s2",
+     "slow": false,
+     "wrong": [
+      "u01.s7",
+      "u02.s28"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s3",
+     "slow": false,
+     "wrong": [
+      "u02.s27",
+      "u01.s12"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s16",
+     "slow": false,
+     "wrong": [
+      "u02.s4",
+      "u02.s28"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.s25",
+     "slow": false,
+     "wrong": [
+      "u02.s21",
+      "u02.s18"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.avunu",
+     "slow": false,
+     "wrong": [
+      "u02.s4",
+      "u01.dhanyavadalu"
+     ]
+    },
+    {
+     "who": "b",
+     "item": "u02.avuna",
+     "slow": false,
+     "wrong": [
+      "u02.s28",
+      "u02.s6"
+     ]
+    }
+   ],
+   "confidence": "low"
+  }
  ]
 }

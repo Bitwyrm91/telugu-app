@@ -185,6 +185,33 @@
    ],
    "items": 52,
    "audio_bytes": 1193200,
+   "dialogues": [
+    {
+     "id": "u02.d1",
+     "title": "What's your name?",
+     "after": "u02.l1"
+    },
+    {
+     "id": "u02.d2",
+     "title": "Who's who at the wedding",
+     "after": "u02.l4"
+    },
+    {
+     "id": "u02.d3",
+     "title": "Your name in Telugu",
+     "after": "u02.l5"
+    },
+    {
+     "id": "u02.d4",
+     "title": "Whose phone?",
+     "after": "u02.l5"
+    },
+    {
+     "id": "u02.d5",
+     "title": "Is she a doctor?",
+     "after": "u02.l6"
+    }
+   ],
    "audio": {
     "files": [
      "audio/u02/024caa5812cbdacc.m.mp3",

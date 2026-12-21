@@ -114,7 +114,18 @@ async function runScreen(el, id) {
   const st = rowState(d, store.get('progress') || {}, lessonTitle);
   if (st.locked) { fail(st.reason + '.'); return () => {}; }
 
-  const items = new Map((unit.items || []).map(it => [it.id, it]));
+  // S23 rule 3: lines may be items of an earlier unit, so resolve ids from every unit up to this one (index order)
+  const items = new Map();
+  for (const u of index.units.slice(0, index.units.indexOf(urow))) {
+    let earlier = null;
+    try { earlier = await loadUnit(u.id); } catch { earlier = null; }
+    for (const it of (earlier && earlier.items) || []) items.set(it.id, it);
+  }
+  for (const it of unit.items || []) items.set(it.id, it);
+  if (!d.lines.every(ln => items.has(ln.item) && (ln.wrong || []).every(w => items.has(w)))) {
+    fail('This conversation could not load. Check your connection and try again.');
+    return () => {};
+  }
   const cx = makeCtx({ item: x => items.get(x) || null });
   const item = x => items.get(x);
   const name = who => d.speakers[who].name;

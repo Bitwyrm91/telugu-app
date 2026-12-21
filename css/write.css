@@ -165,6 +165,43 @@
 .wl-help-text { margin: 0; text-align: center; color: var(--ink); font-weight: 600; }
 /* design 4 #5: on a phone 680 px tall or less the verdict's rows sit closer, so the Stuck row fits at 360x640 too */
 @media (max-height: 680px) { .wl-verdict { gap: 2px; } }
+/* design 5 (round-4 leftover 1): the longest third-fail message (missing part, three lines) still left the Stuck row
+   below the window at 360x740 and 360x640. The message keeps its 1.7 lines (S29 B). On a phone up to 800 px tall
+   the verdict's rows sit 4 px apart; up to 680 px tall the ladder's rows sit 4 px apart and the target letter is
+   1.5 (S29 #24). No tap target changes (Show me / Skip stay 44 px, the tools row 48 px). */
+@media (max-height: 800px) and (max-width: 699px) { .wl-verdict { gap: 4px; } }
+@media (max-height: 680px) and (max-width: 699px) {
+  .wl-verdict { gap: 2px; }
+  .wl { gap: 4px; }
+  .wl-target-te .te { line-height: 1.5; }
+}
+/* design 5 (round-4 leftover 1, words): on a short phone a word's syllable strip sits beside the pad, in columns
+   of 44 px cells (ladder.js wordPad sets data-strip, the rows and the strip's width); 8 px from the pad (S25 C1).
+   The Undo / Clear / Check row stays under the pad. Left-handed: the strip goes to the pad's other side. */
+.wl[data-strip="side"] .wl-body { flex-direction: row; justify-content: center; align-items: flex-start; }
+.wl[data-strip="side"] .wl-strip { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--wl-strip-rows, 4), 44px);
+  grid-auto-columns: 44px; gap: 4px; margin: 0; flex: none; }
+.wl[data-strip="side"] .wl-strip-cell { width: 44px; height: 44px; padding: 0; }
+.wl[data-strip="side"] .wl-actions { margin-inline-start: calc(var(--wl-strip-w, 0px) + 8px); }
+[data-left] .wl[data-strip="side"] .wl-body { flex-direction: row-reverse; }
+[data-left] .wl[data-strip="side"] .wl-actions { margin-inline-start: 0; margin-inline-end: calc(var(--wl-strip-w, 0px) + 8px); }
+/* up to 680 px tall the 200 px pad is the floor, so a word also takes: the instruction's reserve at two lines
+   exactly (3em, was 3.4em), the pad and its button row 4 px apart, and that row's buttons at 44 px (was 48) */
+@media (max-height: 680px) and (max-width: 699px) {
+  .wl[data-strip="side"] > .wl-line { min-height: 3em; }
+  .wl[data-strip="side"] .wl-padcol { gap: 4px; }
+  .wl[data-strip="side"] .wl-actions .btn { min-height: 44px; }
+}
+/* Listen on a phone: the revealed spelling and "Show meaning" share one line when they fit (412 px wide);
+   with the strip beside the pad, Replay shows its icon only (48 px; its words stay its name), so they fit at 360 */
+@media (max-width: 699px) {
+  .wl-listen .wl-target-row { column-gap: 8px; }
+  .wl-listen .wl-play { padding-inline: 12px; }
+  .wl-listen .wl-target-words { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+}
+.wl[data-strip="side"] .wl-listen .wl-play { min-width: 48px; min-height: 48px; justify-content: center; padding-inline: 0; }
+.wl[data-strip="side"] .wl-listen .wl-play > span { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
 .wl-help-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .wl-help-actions .btn { min-height: 44px; }
 
