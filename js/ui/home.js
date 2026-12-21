@@ -31,16 +31,25 @@ import { practiceState, writingState, writeReady, streakLine } from './practice.
 
 // ---- styles ---------------------------------------------------------------------------------
 
-let styled = false;
+// S30: resolves once home.css has loaded. render() waits for it, because nextLessonCard measures the path:
+// measured unstyled (a slow first load, seen in WebKit) the first node sat ~1200 px down and a needless
+// "Next up" card was added.
+let styled = null;
 function homeStyles() {
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (styled) return styled;
   const href = new URL('../../css/home.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
+  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return (styled = Promise.resolve());
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = href;
+  styled = new Promise(res => {
+    link.addEventListener('load', res, { once: true });
+    link.addEventListener('error', res, { once: true });
+    setTimeout(res, 5000); // a stylesheet that never answers must not block the screen
+  });
   document.head.append(link);
+  return styled;
 }
 
 // ---- icons ----------------------------------------------------------------------------------
@@ -482,10 +491,10 @@ function triedLocked() {
 }
 
 export async function render(el) {
-  homeStyles();
   const [index, letters] = await Promise.all([
     content.loadIndex(),
     content.loadLetters().catch(() => null), // no letters file: the path simply has no letter nodes
+    homeStyles(),
   ]);
   const settings = store.get('settings') || {};
   const model = pathModel(index, letters, store.get('progress'), settings);

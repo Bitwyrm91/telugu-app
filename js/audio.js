@@ -34,7 +34,10 @@ async function objectUrl(path) {
   if (blobs.has(url)) return blobs.get(url);
   const r = await fetch(url);
   if (!r.ok) throw new Error(`audio ${r.status}`);
-  const obj = URL.createObjectURL(await r.blob());
+  let b = await r.blob();
+  // Safari refuses a blob with no type; the clips are all mp3.
+  if (!b.type) b = new Blob([b], { type: 'audio/mpeg' });
+  const obj = URL.createObjectURL(b);
   if (blobs.size >= MAX_BLOBS) {
     const [oldUrl, oldObj] = blobs.entries().next().value;
     blobs.delete(oldUrl);
@@ -75,9 +78,9 @@ export async function play(itemOrLetter, opts = {}) {
   stop();
   if (!order.length) return false;
 
-  let src = null, lastErr = null;
+  let src = null, lastErr = null, plain = null;
   for (const v of order) {
-    try { src = await objectUrl(files[v]); break; } catch (e) { lastErr = e; }
+    try { src = await objectUrl(files[v]); plain = audioUrl(files[v]); break; } catch (e) { lastErr = e; }
   }
   if (!src) throw lastErr || new Error('audio missing');
 
@@ -90,19 +93,34 @@ export async function play(itemOrLetter, opts = {}) {
     };
     const me = { done: (v) => { cleanup(); resolve(v); } };
     const onEnded = () => { if (current === me) current = null; me.done(true); };
+    let triedPlain = false;
+    let attempt = 0;
+    const start = (url) => {
+      const mine = ++attempt;
+      a.src = url;
+      setSlow(a, !!opts.slow);
+      const p = a.play();
+      // load() resets playbackRate to defaultPlaybackRate; set again once playing.
+      setSlow(a, !!opts.slow);
+      if (p && typeof p.catch === 'function') p.catch((e) => {
+        if (mine !== attempt) return; // a retry has replaced this try
+        // A failed load also fires `error`, which handles the retry; only a refusal
+        // (autoplay rules) lands here alone.
+        if (e && e.name === 'NotSupportedError' && !triedPlain && plain) return;
+        if (current === me) { current = null; cleanup(); reject(e); }
+      });
+    };
     const onError = () => {
-      if (current === me) current = null;
+      if (current !== me) return;
+      // A browser that cannot play the in-memory copy gets the file by its address once.
+      if (!triedPlain && plain) { triedPlain = true; start(plain); return; }
+      current = null;
       cleanup();
       reject(new Error('audio could not play'));
     };
     current = me;
     a.addEventListener('ended', onEnded);
     a.addEventListener('error', onError);
-    a.src = src;
-    setSlow(a, !!opts.slow);
-    const p = a.play();
-    // load() resets playbackRate to defaultPlaybackRate; set again once playing.
-    setSlow(a, !!opts.slow);
-    if (p && typeof p.catch === 'function') p.catch((e) => { if (current === me) { current = null; cleanup(); reject(e); } });
+    start(src);
   });
 }
