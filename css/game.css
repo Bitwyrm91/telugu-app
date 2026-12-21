@@ -190,6 +190,13 @@
 .game-type-text { display: grid; min-width: 0; }
 .game-type-title { font-weight: 600; }
 .game-type-how { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+/* a11y phase 4: Arcade's keys. Read with the row by a screen reader; while keyboard focus is on the mode screen's
+   controls they take the tap line's place (one line for one line, so nothing moves) */
+.game-type-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+[data-game-screen="modes"]:has(.game-radio:focus-visible, .game-mode:focus-visible, input:focus-visible) .game-type-keys {
+  position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+[data-game-screen="modes"]:has(.game-radio:focus-visible, .game-mode:focus-visible, input:focus-visible) [data-how="arcade"] { display: none; }
 @media (max-width: 380px) { .game-type-list { grid-template-columns: 1fr; } .game-type { min-height: 48px; } }
 
 /* ---- Arcade run: sky (about 58 % of the height), ammo row, reload card ---- */

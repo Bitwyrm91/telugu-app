@@ -121,7 +121,9 @@ export async function render(el) {
       return h('label', { class: 'game-type', for: `game-type-${t.id}` }, input,
         h('span', { class: 'game-type-text' },
           h('span', { class: 'game-type-title', text: t.title }),
-          h('span', { class: 'game-type-how', 'data-how': t.id, text: t.how })));
+          h('span', { class: 'game-type-how', 'data-how': t.id, text: t.how }),
+          // a11y phase 4: the keys, read with the row and shown in place of the tap line while keyboard focus is here
+          t.id === 'arcade' ? h('span', { class: 'game-type-keys', 'data-keys': '', text: 'Space fires. Keys 1 to 3 answer.' }) : null));
     });
 
     const cards = [];

@@ -1544,6 +1544,8 @@ function meetCard(meet, lesson, L) {
   const byId = new Map(((L && L.letters) || []).map(l => [l.id, l]));
   const taught = ((lesson && lesson.letters) || []).map(id => byId.get(id)).filter(Boolean);
   const inRun = new Set(shown.map(x => x.id));
+  // a11y phase 4: a chip whose audio fails says so in visible text, in a polite live region (not only a title)
+  const msg = h('div', { class: 'audio-msg sum-meet-msg', role: 'status', 'aria-live': 'polite', 'data-meet-msg': '' });
   const chip = (l, runId) => {
     const te = l.say || l.glyph || l.te;
     const attrs = { class: 'sum-meet-item', 'data-meet-letter': l.id, ...(runId ? { 'data-meet-item': runId } : {}) };
@@ -1553,8 +1555,9 @@ function meetCard(meet, lesson, L) {
     play.addEventListener('click', () => {
       const s = store.get('settings');
       audio.play(l, { voice: s.voice, slow: !!s.slow })
-        .then(() => { play.removeAttribute('data-failed'); play.removeAttribute('title'); })
-        .catch(() => { play.dataset.failed = 'true'; play.title = 'Audio could not play. Tap to try again.'; });
+        .then(() => { play.removeAttribute('data-failed'); play.removeAttribute('title'); msg.replaceChildren(); })
+        .catch(() => { play.dataset.failed = 'true'; play.title = 'Audio could not play. Tap to try again.';
+          msg.replaceChildren(h('span', { class: 'audio-msg-text', text: `Audio for ${l.rom} could not play. Tap play to try again.` })); });
     });
     return h('li', attrs, play, teNode(te, { class: 'te-md' }), h('span', { class: 'rom rom-sm', text: l.rom }));
   };
@@ -1572,7 +1575,7 @@ function meetCard(meet, lesson, L) {
     h('p', { class: 'sum-meet-note', text: 'Optional. Writing does not change your lesson score.' }),
     h('ul', { class: 'sum-meet-list', 'aria-label': 'Letters this lesson taught' }, items,
       rest > 0 ? h('li', { class: 'sum-meet-more', text: `+${rest} more` }) : null),
-    go);
+    msg, go);
 }
 
 // design 1 #4: steps whose right sheet shows the answer block (no caption)

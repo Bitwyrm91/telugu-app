@@ -48,7 +48,7 @@
 .wl-dots li[data-on] .wl-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
 .wl-dot-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wl-stage-now { margin: 0; font-weight: 600; color: var(--ink); white-space: nowrap; }
-@media (max-width: 259px) { .wl-stage-now { white-space: normal; } }   /* S25 A2: 360 px at 200 % */
+@media (max-width: 16.1875em) { .wl-stage-now { white-space: normal; } }   /* S25 A2: 360 px at 200 % */
 
 /* the target head (S25 B1): Telugu first and largest, then romanization, then meaning, with the speaker */
 .wl-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 16px; row-gap: 0; }
@@ -579,7 +579,7 @@ details.ww-unit > summary:focus-visible { outline: 3px solid var(--ink); outline
 [data-ladder][data-showing] .wl-check { visibility: hidden; }
 /* design 3 (zoom sweep): under 240 px a long romanised word goes under its play button instead of pushing the page
    sideways; it wraps at spaces and breaks only if one word is wider than the screen */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
   .wl-target-words { align-items: stretch; text-align: center; max-width: 100%; }
 }

@@ -250,7 +250,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 }
 .nav-dot[hidden] { display: none; }
 /* S27 A (critic issue 14) / design 3 F4: under 300 px (a phone at 150 % or 200 %) icons only, labels kept as names */
-@media (max-width: 299.98px) {
+@media (max-width: 18.74875em) {
   .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
   .nav-item { min-height: 48px; padding: 4px 2px; }
   .nav-item .nav-label {

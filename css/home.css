@@ -28,7 +28,7 @@
 .unit-text { position: relative; min-width: 0; flex: 1 1 auto; }
 .unit-card .unit-notes { flex: none; }
 /* design 3 F1: at 200% zoom the text keeps at least 8 characters of width; Notes wraps under it instead */
-@media (max-width: 339.98px) { .unit-card { flex-wrap: wrap; } .unit-card .unit-text { flex: 1 1 8ch; min-width: min(100%, 8ch); } }
+@media (max-width: 21.24875em) { .unit-card { flex-wrap: wrap; } .unit-card .unit-text { flex: 1 1 8ch; min-width: min(100%, 8ch); } }
 .unit-kicker { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
 .unit-title { margin: 2px 0 6px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .unit-progress {
@@ -139,7 +139,7 @@
 }
 .path-row[data-seg="none"] .side-link { display: none; }
 /* narrow (200% zoom): no left column; side nodes hang off the line on the right */
-@media (max-width: 339.98px) {
+@media (max-width: 21.24875em) {
   .path-row { grid-template-columns: 0 72px minmax(0, 1fr); column-gap: 0; }
   .path-node { column-gap: 8px; }
   .side-node { grid-column: 3; justify-self: start; margin-left: 8px; }
@@ -281,7 +281,7 @@ button.path-node { width: 100%; }
 .hln-step { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--primary); font-weight: 600; }
 .hln-go { flex: none; min-height: 48px; }
 @media (min-width: 1100px) { .home-lesson-next { display: none; } }
-@media (max-width: 299.98px) { .home-lesson-next { flex-wrap: wrap; } .hln-go { flex: 1 1 100%; } }
+@media (max-width: 18.74875em) { .home-lesson-next { flex-wrap: wrap; } .hln-go { flex: 1 1 100%; } }
 
 /* B: the unit-complete card (top of Home) */
 .home-complete { margin-top: 0; align-items: stretch; text-align: start; padding: 16px; gap: 8px; }
@@ -320,7 +320,7 @@ a.more-node { border: 2px solid var(--primary); }
 }
 
 /* S27 A: under 240 px (360 px at 200 % zoom) the next-up card stacks, so no word is cut */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .home-play { flex-wrap: wrap; gap: 8px; padding: 12px; }
   .home-play-text { flex: 1 1 100%; }
   .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; }
@@ -334,6 +334,6 @@ a.more-node { border: 2px solid var(--primary); }
 
 /* design 3 (round-4 brief): at 150-200 % zoom (under 300 px) a lesson title on the path is shown in full, wrapped
    at spaces, instead of being cut to two lines */
-@media (max-width: 299.98px) {
+@media (max-width: 18.74875em) {
   .node-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
 }

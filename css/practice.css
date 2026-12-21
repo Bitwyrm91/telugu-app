@@ -36,7 +36,7 @@
 .pr-chev { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
 
 /* 200 % zoom on a phone: icon off, the text gets the width */
-@media (max-width: 339.98px) {
+@media (max-width: 21.24875em) {
   .pr-row { gap: 8px; padding: 10px; }
   .pr-row[data-ready] { padding: 9px; }
   .pr-icon { display: none; }
@@ -44,10 +44,10 @@
 }
 /* narrow (180 to 275 px, 150 to 200 % zoom): the tag goes under the title, the row never pushes past the
    screen (design 3 F4: 240 px was left out and overflowed by 6 px) */
-@media (max-width: 299.98px) {
+@media (max-width: 18.74875em) {
   .pr-row { flex-wrap: wrap; min-width: 0; }
   .pr-text { flex: 1 1 0; min-width: 0; }
   .pr-title, .pr-state { overflow-wrap: break-word; }
   .pr-tag { order: 3; flex: none; }
 }
-@media (max-width: 239.98px) { .pr-text { flex-basis: 100%; } .pr-chev { display: none; } }
+@media (max-width: 14.99875em) { .pr-text { flex-basis: 100%; } .pr-chev { display: none; } }

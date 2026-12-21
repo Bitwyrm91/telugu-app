@@ -17,7 +17,7 @@ export function updateLine(cls = '') {
   const b = h('button', { type: 'button', class: 'btn btn-quiet update-reload', text: 'Reload' });
   b.addEventListener('click', () => applyUpdate());
   return h('div', { class: `update-line ${cls}`.trim(), role: 'status', 'data-update': '' },
-    icon('info'), h('span', { class: 'update-text', text: 'Update ready:' }), b);
+    icon('info'), h('span', { class: 'update-text', text: 'Update ready:' }), ' ', b);   // a11y phase 4: a space, so it reads "Update ready: Reload"
 }
 
 export function reminderDue() {

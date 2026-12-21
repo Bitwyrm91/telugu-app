@@ -194,14 +194,14 @@ fieldset.set-choice + .set-row, .set-row + fieldset.set-choice { border-top: 1px
 .set-advanced:not([open]) { gap: 0; }
 
 /* S27: under 240 px a switch row puts the switch under its words (no letter-by-letter wrap) */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .set-switch-label { flex-wrap: wrap; }
   .set-switch-text { flex: 1 1 100%; }
 }
 
 /* design 3: at 150-200 % zoom (under 260 px) the card and the option tiles give their padding to the words, so a
    label like "Alternate" or "Appearance" wraps at spaces and never breaks inside a word */
-@media (max-width: 259.98px) {
+@media (max-width: 16.24875em) {
   .set-card { padding: 12px 10px; }
   .set-option { gap: 8px; padding: 8px; }
   .set-dot { width: 16px; height: 16px; }

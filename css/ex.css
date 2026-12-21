@@ -29,12 +29,12 @@
 .stack-row > .stack { flex: 1 1 0; min-width: 0; }
 /* design 3 (sweep at 275 px): from 261 to 339 px a word goes under the buttons only when it cannot fit beside
    them (it was cut at the sheet's edge) */
-@media (min-width: 260.02px) and (max-width: 339.98px) {
+@media (min-width: 16.25125em) and (max-width: 21.24875em) {
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex: 1 1 min-content; }
 }
 /* at 200 % zoom on a small phone a long word cannot fit beside the buttons: it goes under them */
-@media (max-width: 260px) {
+@media (max-width: 16.25em) {
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex-basis: 100%; }
   /* design 3: the same for a Telugu prompt; its two play buttons sit side by side above the word */
@@ -104,7 +104,7 @@
 .intro-main { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: nowrap; text-align: center; }
 .intro-main > .audio-pair { flex: none; flex-wrap: nowrap; }
 .intro-main > .stack { flex: 0 1 auto; min-width: 0; }
-@media (max-width: 260px) { .intro-main { flex-wrap: wrap; } }
+@media (max-width: 16.25em) { .intro-main { flex-wrap: wrap; } }
 .intro-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
 .intro-hint { display: inline-flex; flex-direction: column; align-items: center; }
 .intro-note { margin: 0; color: var(--ink); }
@@ -124,7 +124,7 @@
   font: inherit; text-align: start; cursor: pointer;
 }
 .choice-key {
-  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border);
+  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border);   /* rem (a11y phase 4): grows with text size so the digit stays inside */
   display: grid; place-items: center; font-size: .75rem; color: var(--ink-2);
 }
 .choice-body { flex: 1; min-width: 0; }
@@ -258,7 +258,7 @@
 
 /* design 2 A3: under 240 px (200 % zoom on a small phone) match cards stack in one column and words
    wrap only between words (a single word wider than the card may still break, rather than overflow) */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .match-grid { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
   .match-card { padding-inline: 12px 22px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
   .match-card .en, .match-card .te, .match-card .rom { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
@@ -269,19 +269,19 @@
 .conf-low .icon { color: var(--close); }
 /* design 3 (sweep at 206 px): a long prompt word steps down to the large size on a very narrow screen and may
    wrap inside the word rather than scroll sideways */
-@media (max-width: 259.98px) {
+@media (max-width: 16.24875em) {
   .lesson .ex .ex-prompt .tew .te.te-xl { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
   .lesson .ex .ex-prompt .tew-word { max-width: 100%; }
   .lesson .ex .ex-prompt .tew .te { overflow-wrap: anywhere; }
 }
-@media (max-width: 199.98px) {
+@media (max-width: 12.49875em) {
   .lesson .ex .ex-prompt .tew .te.te-xl { font-size: var(--te-md); line-height: var(--te-md-lh); }
   .lesson .ex .ex-prompt .tew .rom { overflow-wrap: break-word; }
 }
 /* design 3 (sweep at 180 px): on a very narrow screen the answer text gets the room: the
    number key (a keyboard hint; the chosen tile keeps its border and fill) is hidden and the empty right/wrong slot
    only takes space once it shows a mark */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .lesson .choice { gap: 8px; padding-inline: 12px; }
   .lesson .choice-key { display: none; }
   .lesson .choice-mark:empty { display: none; }

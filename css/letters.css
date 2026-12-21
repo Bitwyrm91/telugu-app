@@ -35,7 +35,7 @@
 .la-tag { position: absolute; top: 4px; right: 8px; z-index: 1; padding: 0 8px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: var(--en-small); }
 .la-ne { color: var(--ink-2); font-size: var(--en-h1); }
 .la-note { margin: 0; }
-@media (max-width: 320px) { .la-wells { flex-direction: column; } }
+@media (max-width: 20em) { .la-wells { flex-direction: column; } }
 
 /* drills */
 .lx-say { display: grid; place-items: center; }
@@ -82,7 +82,7 @@
 .lg-heading { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
 /* design 2 #10: on phones and tablets the cells fill the row (4 to a row, as a lesson has) */
 .lg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 299.98px) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } }
+@media (max-width: 18.74875em) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } }
 /* design 4 #2: from tablet up the cells grow to fit the widest glyph (conjuncts included) and fill the column */
 @media (min-width: 820px) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }
 @media (min-width: 820px) and (max-width: 1099.98px) { .letters { width: 100%; max-width: 40rem; margin-inline: auto; } }
@@ -130,14 +130,14 @@
 .la-side .lc-well { min-width: 0; width: 100%; padding-inline: 4px; }
 .lc-example .stack { align-items: flex-start; }
 .ex-letter .lc-example .stack .te, .letters .lc-example .stack .te { line-height: 1.5; padding-block: 0; }   /* the sound sits right under the word */
-@media (max-width: 320px) { .la-side { width: 100%; } }
+@media (max-width: 20em) { .la-side { width: 100%; } }
 .lc-row, .lb-result .stack { flex-wrap: wrap; min-width: 0; }
 .letter-card, .lookalike { min-width: 0; max-width: 100%; }
-@media (max-width: 240px) { .lc-well { min-width: 0; width: 100%; } .letter-card, .lookalike { padding: 8px; } }
+@media (max-width: 15em) { .lc-well { min-width: 0; width: 100%; } .letter-card, .lookalike { padding: 8px; } }
 /* design 3 (smaller note): on a phone the letter intro puts the glyph beside its sound and buttons, so the
    card (with its example) ends above the sticky Continue at 360x740. A vowel sign (carrier → syllable) is too wide
    for that and keeps the stacked card */
-@media (min-width: 300px) and (max-width: 899px) {
+@media (min-width: 18.75em) and (max-width: 899px) {
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 8px; align-items: center; }
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-well { grid-column: 1; grid-row: 1 / span 2; min-width: 128px; min-height: 128px; }
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-rom { grid-column: 2; grid-row: 1; justify-self: start; align-self: end; }
@@ -146,14 +146,14 @@
 }
 /* design 3 (sweep at 180 px): a vowel sign's carrier → syllable well is three hero glyphs wide; under 300 px it
    uses the extra-large size so the page never scrolls sideways */
-@media (max-width: 299.98px) {
+@media (max-width: 18.74875em) {
   .ex-letter .lw-on-carrier .te.te-hero, .letters .lw-on-carrier .te.te-hero { font-size: var(--te-xl); line-height: var(--te-xl-lh); }
   .lw-on-carrier { gap: 6px; }
   .lw-on-carrier .lw-arrow { font-size: var(--en-h2); }
   .lc-well:has(.lw-on-carrier) { min-width: 0; max-width: 100%; padding-inline: 8px; }
 }
 /* design 3 (sweep at 180 px): three letter tiles in a row overlapped under 240 px; they go two to a row */
-@media (max-width: 239.98px) {
+@media (max-width: 14.99875em) {
   .lx-grid, .lx-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .lx-grid .choice { min-width: 0; }
 }

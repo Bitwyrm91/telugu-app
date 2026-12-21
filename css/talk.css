@@ -67,7 +67,7 @@ a.talk-row:hover { border-color: var(--primary); }
 /* very narrow screens (200 % zoom on a phone): full-width lines, replay under the words, long words may wrap */
 .talk-te .tew-word, .talk-choice .tew-word { max-width: 100%; }
 .talk-te :is(.te, .rom), .talk-choice :is(.te, .rom) { overflow-wrap: anywhere; }
-@media (max-width: 320px) {
+@media (max-width: 20em) {
   .talk-line { max-width: 100%; }
   .talk-bubble { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .talk-bubble > .talk-replay { grid-column: 1; grid-row: auto; }
@@ -106,7 +106,7 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-te .tew-word, .talk-choice .tew-word { gap: 0; }
 /* design 3 (sweep at 180 px): at 150-200 % zoom the row icon goes and the padding shrinks, so the title and the
    setting wrap at spaces and never run under the chevron */
-@media (max-width: 299.98px) {
+@media (max-width: 18.74875em) {
   .talk-row { gap: 8px; padding: 12px 10px; }
   .talk-row-icon { display: none; }
 }

@@ -55,7 +55,7 @@
 .ob-choice[aria-pressed="true"] .ob-choice-tick { visibility: visible; }
 /* S28: at 180 px (360 px at 200 %) the radio, gaps and padding left the label 44 px ("Yes, I / can / read");
    the pressed tile keeps its border, fill and tick, so the radio dot is dropped there. */
-@media (max-width: 259.98px) {
+@media (max-width: 16.24875em) {
   .ob-choice { gap: 8px; padding: 10px; }
   .ob-radio { display: none; }
 }

@@ -58,7 +58,9 @@ async function listScreen(el) {
   try { index = await loadIndex(); } catch { index = null; }
   const title = h('h1', { class: 'screen-title', text: 'Talk' });
   if (!index) {
-    page.append(title, h('div', { class: 'state-error' }, h('p', { text: 'The conversations could not load. Check your connection and try again.' })));
+    // a11y phase 4: announced, with a way out (as Review and Stats)
+    page.append(title, h('div', { class: 'state-error', role: 'alert' }, h('p', { text: 'The conversations could not load. Check your connection and try again.' }),
+      h('a', { class: 'btn btn-quiet', href: '#/', text: 'Go to Learn' })));
     return () => {};
   }
   const units = (index.units || []).filter(u => Array.isArray(u.dialogues) && u.dialogues.length);

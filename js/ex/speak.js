@@ -129,7 +129,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       skipBtn.textContent = 'Skip';
       status.textContent = '';
     }
-    recBtn.setAttribute('aria-pressed', String(state === 'recording'));
+    // a11y phase 4: the name changes (Record yourself / Stop recording), so no aria-pressed as well
     recBtn.setAttribute('aria-label', state === 'recording' ? 'Stop recording' : 'Record yourself');
     recLabel.textContent = state === 'recording' ? 'Stop' : state === 'recorded' ? 'Record again' : 'Record';
     const done = state === 'recorded';

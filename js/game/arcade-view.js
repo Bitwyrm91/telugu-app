@@ -99,6 +99,16 @@ export class ArcadeRun extends RunBase {
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= this.R.choices) {
       e.preventDefault();
       this.pick(Number(e.key) - 1);
+      return;
+    }
+    // a11y phase 4: Space (anywhere but another control) and Enter (when no control has focus, so Enter on an
+    // answer still answers) fire at the lowest meteor: the same fireAt a tap on that meteor makes
+    const t = e.target, on = t && t.closest ? t.closest('button, a, [role="button"]') : null;
+    const space = e.key === ' ' && (!on || on.classList.contains('game-answer'));
+    if ((space || (e.key === 'Enter' && !on)) && this.state.phase === 'play') {
+      e.preventDefault();
+      const m = this.state.meteors.reduce((a, b) => (!a || b.y > a.y ? b : a), null);
+      if (m) this.fireAt(m.x, m.y);
     }
   }
 

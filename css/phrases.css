@@ -33,7 +33,7 @@
 .pb-input::placeholder { color: var(--ink-2); opacity: 1; }
 /* design 4 (top issue 11): a placeholder that does not fit ends in an ellipsis, not a cut glyph; under 300 px it is smaller */
 .pb-input { text-overflow: ellipsis; }
-@media (max-width: 299.98px) { .pb-input { padding-left: 40px; } .pb-input::placeholder { font-size: 0.875rem; } }
+@media (max-width: 18.74875em) { .pb-input { padding-left: 40px; } .pb-input::placeholder { font-size: 0.875rem; } }
 .pb-input:focus-visible { border-color: var(--primary); }
 .pb-input::-webkit-search-cancel-button { width: 20px; height: 20px; }
 
@@ -148,7 +148,7 @@
 }
 
 /* ---- narrow (200 % zoom on a phone) ---- */
-@media (max-width: 300px) {
+@media (max-width: 18.75em) {
   .pb-chev { display: none; }
   /* the play button goes under the row's words so the Telugu keeps the whole width */
   .pb-head { flex-wrap: wrap; justify-content: flex-end; padding: 2px 4px 6px 2px; gap: 0; }
