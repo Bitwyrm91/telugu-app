@@ -285,13 +285,29 @@ export function mountLadder(root, item, opts = {}) {
     const spoken = sayEl.textContent;
     live.textContent = '';
     if (!spoken || (sub && !speak)) return;   // the stroke panel speaks for itself (its own line and live region)
-    later(() => { live.textContent = spoken; }, 30);
+    const nodes = liveCopy(sayEl);
+    later(() => { live.replaceChildren(...nodes); }, 30);
   }
   function speakLine() {
     const t = head.textContent;
     if (!t || sub) return;
     live.textContent = '';
-    later(() => { live.textContent = t; }, 30);
+    const nodes = liveCopy(head);
+    later(() => { live.replaceChildren(...nodes); }, 30);
+  }
+  // S31 #6 (WCAG 3.1.2): the spoken copy keeps lang="te" on Telugu runs (same text as before; no buttons)
+  function liveCopy(el) {
+    const out = [];
+    const walk = n => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) out.push(c.textContent);
+        else if (c.nodeType !== 1 || c.tagName === 'BUTTON') continue;
+        else if (c.getAttribute('lang')) out.push(h('span', { lang: c.getAttribute('lang'), text: c.textContent }));
+        else walk(c);
+      }
+    };
+    walk(el);
+    return out;
   }
   function btn(text, cls, onclick, extra = {}) {
     const b = h('button', { type: 'button', class: `btn ${cls}`, text, ...extra });

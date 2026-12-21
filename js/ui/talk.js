@@ -247,6 +247,9 @@ async function runScreen(el, id) {
       play.disabled = false;
       play.querySelector('span').textContent = 'Play again';
       page.dataset.listened = 'true';
+      // S31 #3: the play button lost focus when it was disabled; give it to "Your turn" (or back to play)
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost && play.isConnected) (next.disabled ? play : next).focus();
     });
     next.addEventListener('click', () => turn(d.you, false));
     skip.addEventListener('click', () => turn(d.you, false));
@@ -317,12 +320,13 @@ async function runScreen(el, id) {
     }
     const prompt = h('p', { class: 'talk-ask', id: `talk-ask-${i}`, text: 'What do you say?' });
     const list = h('div', { class: 'choices talk-choices', role: 'group', 'aria-labelledby': `talk-ask-${i}` });
+    const status = h('p', { class: 'visually-hidden talk-status', role: 'status' });
     let first = true;
     const order = choiceOrder(line, `${d.id}:${swap ? 's' : 't'}:${i}:${runs}`);
     for (const cid of order) {
       const c = item(cid);
       const mark = h('span', { class: 'choice-mark', 'aria-hidden': 'true' });
-      const note = h('span', { class: 'talk-why', 'aria-live': 'polite' });
+      const note = h('span', { class: 'talk-why' });
       const b = h('button', { type: 'button', class: 'choice talk-choice', 'data-choice': cid },
         h('span', { class: 'choice-body' }, teWords(c, cx, 'md', { tapReveal: false }), note), mark);
       b.addEventListener('click', () => {
@@ -348,13 +352,14 @@ async function runScreen(el, id) {
         b.classList.add('is-wrong');
         mark.append(icon('cross'));
         note.textContent = `Not this one. That means: ${c.en}`;
+        status.textContent = note.textContent; // S31 #7: announced from outside the disabled button
         b.disabled = true;
         const nextOpen = [...list.querySelectorAll('button:not(:disabled)')][0];
         if (nextOpen) nextOpen.focus();
       });
       list.append(b);
     }
-    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, prompt, hint, cue, list));
+    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, prompt, hint, cue, list, status));
     scrollTo(stage);
     focusSoon(swap ? hint : cue);
   }

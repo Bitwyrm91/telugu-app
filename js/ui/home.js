@@ -246,6 +246,14 @@ function showReason(node, reason) {
   announce(reason);
 }
 
+// S31 #4 (WCAG 2.5.3 label in name): the name starts with the words shown on the node, in their order (bubble,
+// title, state), so a voice-control user can say what they see; a done node adds what it does.
+function nodeName(bubble, title, stateText, done) {
+  const state = stateText.replace(' · ', ', ').replace(/^Step /, 'step ').replace(/^(Open|Locked)$/, w => w.toLowerCase());
+  const name = `${bubble ? `${bubble}: ` : ''}${title}, ${state}`;
+  return done ? `${name}. Done: go through this lesson again` : name;
+}
+
 // design 2 #2: a straight path; the Start bubble sits in the label column
 function lessonNode(n, isNext, cont) {
   const done = n.state === 'done';
@@ -253,13 +261,11 @@ function lessonNode(n, isNext, cont) {
   const stateText = cont ? `Step ${cont.step} of ${cont.total}`
     : done ? (n.best >= 1 ? 'Practise again · perfect' : 'Practise again') : STATE_WORD[n.state];
   const label = h('span', { class: 'node-label' },
-    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: bubble }) : null,
-    h('span', { class: 'node-title', text: n.title }),
+    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: bubble }) : null, ' ',
+    h('span', { class: 'node-title', text: n.title }), ' ',
     h('span', { class: 'node-state', text: stateText }));
   const circle = h('span', { class: 'node-circle' }, icon(done ? 'tick' : n.state === 'open' ? 'play' : 'lock'));
-  const aria = cont ? `${n.title}, continue at step ${cont.step} of ${cont.total}`
-    : done ? `${n.title}, done. Practise again: go through this lesson again`
-      : `${n.title}, ${STATE_WORD[n.state].toLowerCase()}`;
+  const aria = nodeName(isNext || cont ? bubble : '', n.title, stateText, done);
   const attrs = {
     class: 'path-node', 'data-id': n.id, 'data-kind': 'lesson', 'data-state': n.state,
     'data-perfect': done && n.best >= 1 ? 'true' : null,
@@ -280,14 +286,13 @@ function sideNode(n, isNext, cont) {
   if (n.state !== 'open') square.append(h('span', { class: 'side-badge' }, icon(n.state === 'done' ? 'tick' : 'lock')));
   const stateText = cont ? `Step ${cont.step} of ${cont.total}` : n.state === 'done' ? 'Practise again' : STATE_WORD[n.state];
   const label = h('span', { class: 'node-label side-label' },
-    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: cont ? 'Continue' : 'Start' }) : null,
-    h('span', { class: 'node-title', text: name }),
+    isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: cont ? 'Continue' : 'Start' }) : null, ' ',
+    h('span', { class: 'node-title', text: name }), ' ',
     h('span', { class: 'node-state', text: stateText }));
   const attrs = {
     class: 'side-node', 'data-id': n.id, 'data-kind': 'letters', 'data-state': n.state,
     'data-continue': cont ? `${cont.step}/${cont.total}` : null,
-    'aria-label': cont ? `${name}, continue at step ${cont.step} of ${cont.total}`
-      : n.state === 'done' ? `${name}, done. Practise again: go through this lesson again` : `${name}, ${STATE_WORD[n.state].toLowerCase()}`,
+    'aria-label': nodeName(isNext || cont ? (cont ? 'Continue' : 'Start') : '', name, stateText, n.state === 'done'),
   };
   const node = n.state === 'locked' ? lockedNode(attrs, [square, label], n) : h('a', { ...attrs, href: n.href }, square, label);
   const row = h('li', { class: 'path-row path-side' }, h('span', { class: 'side-link', 'aria-hidden': 'true' }), node);

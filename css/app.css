@@ -206,6 +206,11 @@ body { min-height: 100vh; min-height: 100dvh; }
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* S31 #1 (WCAG 2.4.11): a control reached with Tab scrolls clear of the fixed bottom nav (64 px + ring) */
+@media (max-width: 1099.98px) {
+  html:has(.shell[data-layout="nav"]) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* design 3 #10: on a tablet the tabs sit in the content column, not across the whole width */
 @media (min-width: 720px) and (max-width: 1099.98px) {
   .nav { padding-inline: max(16px, calc((100% - 640px) / 2)); }

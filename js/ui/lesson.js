@@ -68,6 +68,7 @@ function icon2(name, cls = '') {
 const UNGRADED = new Set(['intro', 'letter_intro', 'letter_draw']);
 const DONE_KEY = 'telugu.summary-shown';
 let firstRender = true;
+let describeSeq = 0; // S31 #5: ids for the feedback description
 function pageWasReloaded() {
   try {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -768,6 +769,16 @@ export async function render(el, route) {
     const parts = [row];
 
     const teBank = exercise.type === 'bank_en_te' || exercise.type === 'listen_bank';
+    // S31 #5 (WCAG 4.1.3): the focused "Correct" / "Not quite" line is described by the why line and the
+    // answer (its caption and words, not its play buttons), so a screen reader says the answer too
+    function describeState(state, sheet) {
+      const ans = sheet.querySelector('.fb-body > .fb-answer');
+      const els = [sheet.querySelector('.fb-body > .fb-why'),
+        ans && ans.querySelector(':scope > .caption'), ans && ans.querySelector('.stack')].filter(Boolean);
+      if (!els.length) return;
+      const ids = els.map(el => { if (!el.id) el.id = `fb-d${++describeSeq}`; return el.id; });
+      state.setAttribute('aria-describedby', ids.join(' '));
+    }
     if (selfAgain) {
       if (it) {
         parts.push(h('div', { class: 'fb-answer fb-listen-again' },
@@ -844,6 +855,7 @@ export async function render(el, route) {
     const sheet = h('section', { class: `fb fb-${look}${selfAgain ? ' fb-self-again' : ''}${slips ? ' fb-slips' : ''}`, 'data-state': st, 'data-card': '', 'aria-label': 'Feedback' },
       h('div', { class: 'fb-body' }, parts), h('div', { class: 'fb-actions' }, cont));
     sheetSlot.replaceChildren(sheet);
+    describeState(row, sheet);
     try { row.focus({ preventScroll: true }); } catch { /* ignore */ }
     keepInView(sheet);
     // S26 rule 4 (S5): after a wrong answer the correct answer plays once by itself (never with the

@@ -13,8 +13,8 @@ export function tileBoard(tiles, opts) {
   const placed = []; // {i, node}
   let locked = false;
 
-  const line = h('div', { class: 'answer-line', 'aria-label': opts.label || 'Your answer', role: 'list' });
-  const bank = h('div', { class: 'bank', role: 'list', 'aria-label': 'Tiles' });
+  const line = h('div', { class: 'answer-line', 'aria-label': opts.label || 'Your answer', role: 'group' });
+  const bank = h('div', { class: 'bank', role: 'group', 'aria-label': 'Tiles' });
 
   // design 2 #10: romanization on every tile or on none. When one tile has to show it (a letter not yet
   // taught), every tile shows it, so a bare tile never looks like a mistake.
@@ -40,7 +40,7 @@ export function tileBoard(tiles, opts) {
   if (probeTile) line.append(h('span', { class: 'tile-probe', 'aria-hidden': 'true' }, face(probeTile, true)));
 
   const bankBtns = tiles.map((t, i) => {
-    const b = h('button', { type: 'button', class: `tile tile-${t.kind}`, role: 'listitem', 'data-index': String(i),
+    const b = h('button', { type: 'button', class: `tile tile-${t.kind}`, 'data-index': String(i),
       'data-value': t.kind === 'space' ? ' ' : String(t.value), ...(t.kind === 'te' ? { 'data-card': '' } : {}) },
       face(t, false));
     b.addEventListener('click', e => place(i, e.detail === 0)); // detail 0: Enter / Space, not a pointer
@@ -72,7 +72,7 @@ export function tileBoard(tiles, opts) {
     const t = tiles[i];
     const b = bankBtns[i];
     if (!t.reuse && b.classList.contains('is-ghost')) return;
-    const node = h('button', { type: 'button', class: `tile tile-${t.kind} tile-placed`, role: 'listitem',
+    const node = h('button', { type: 'button', class: `tile tile-${t.kind} tile-placed`,
       'data-value': t.kind === 'space' ? ' ' : String(t.value), ...(t.kind === 'te' ? { 'data-card': '' } : {}) },
       face(t, true));
     const rec = { i, node };
