@@ -9,9 +9,9 @@ import { bankWhy } from '../grade.js';
 import { tileBoard } from './board.js';
 
 const TITLES = {
-  bank_te_en: 'Write this in English',
-  bank_en_te: 'Write this in Telugu',
-  listen_bank: 'Tap what you hear',
+  bank_te_en: 'Build this in English',
+  bank_en_te: 'Build this in Telugu',
+  listen_bank: 'Build what you hear',
 };
 
 export function render(exercise, el, onAnswer, ctx = {}) {
@@ -40,7 +40,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   let done = false;
   if (ex.type === 'listen_bank') prompt = listenPrompt(ex.audio, cx, { onSkip: () => { if (done) return; done = true; onAnswer({ skip: true }); } });
   const { bar, btn } = actionBar();
-  const board = tileBoard(tiles, { cx, onChange: vals => { btn.disabled = done || vals.length === 0; } });
+  const board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, onChange: vals => { btn.disabled = done || vals.length === 0; } });
 
   function submit() {
     if (done) return;

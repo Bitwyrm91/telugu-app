@@ -1,11 +1,12 @@
 // ex/match.js: match (S4; DESIGN 7 "Match"). Two columns, Telugu and English. Tap one of each:
 // a pair locks in (surface-2 with a tick); a mismatch shows the wrong state (red, a cross, a short shake) for 900 ms and counts a
-// miss against both items involved. When every pair is matched the answer {misses} is sent.
+// miss against both items involved. When every pair is matched each row shows a true pair and the answer {misses} is sent.
 
 import { h, ensureStyles, makeCtx, teWords, revealRom, title, actionBar, showVerdict, icon, seededShuffle,
-  audioMsg, playWithMsg } from './common.js';
+  audioMsg, playWithMsg, romGroup } from './common.js';
 
 export const MISS_MS = 900;   // design 2 E2
+const SLIDE_MS = 260;
 
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
@@ -13,6 +14,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const ex = exercise;
   const pairs = (ex.pairs || []).map((p, i) => ({ ...p, k: i, id: (p.t && p.t.itemId) || `pair${i}` }));
   const misses = {};
+  const rom = romGroup(pairs.filter(p => p.t).map(p => [p.t]), cx);   // S35: under every card or under none
   let sel = { te: null, en: null };
   let matched = 0;
   let busy = false;
@@ -23,7 +25,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     const telugu = side === 'te';
     const c = h('button', { type: 'button', class: `match-card match-${side}`, 'data-pair': String(p.k),
       'data-item': p.id, 'aria-pressed': 'false', ...(telugu ? { 'data-card': '' } : {}) },
-      telugu ? teWords(p.t, cx, 'md', { tapReveal: false }) : h('span', { class: 'en', text: p.en }),
+      telugu ? teWords(p.t, cx, 'md', { tapReveal: false, mode: rom }) : h('span', { class: 'en', text: p.en }),
       h('span', { class: 'match-mark', 'aria-hidden': 'true' }));
     c.addEventListener('click', () => pick(side, p, c));
     return c;
@@ -31,7 +33,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   // design 1 #10: both columns share one grid (.match-col is display: contents), row n facing row n
   const at = (c, col, row) => { c.style.gridColumn = String(col); c.style.gridRow = String(row); return c; };
   const left = pairs.map((p, i) => at(card(p, 'te'), 1, i + 1));
-  const rightOrder = seededShuffle(pairs, ex.id || pairs.map(p => p.id).join('|'));
+  const rightOrder = seededShuffle(pairs, (ex.id || pairs.map(p => p.id).join('|')) + (cx.retry ? `:retry:${cx.retry}` : ''));
   const right = rightOrder.map((p, i) => at(card(p, 'en'), 2, i + 1));
   const cardOf = (side, p) => (side === 'te' ? left[p.k] : right[rightOrder.indexOf(p)]);
 
@@ -78,8 +80,28 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const { bar, btn } = actionBar();
   btn.hidden = true;
 
+  // S39 S3: the board is read across, so when the last pair is made the English side takes the order of the Telugu one.
+  // The cards slide to their new rows (none of it with reduced motion). The one with the focus stays in the page: it is
+  // the others that move round it.
+  function trueRows() {
+    const col = root.querySelector('.match-col-en');
+    if (!col || rightOrder.every((p, i) => p.k === i)) return;
+    const from = new Map(right.map(c => [c, c.getBoundingClientRect()]));
+    const goal = pairs.map(p => cardOf('en', p));
+    const held = goal.indexOf(document.activeElement);
+    if (held < 0) col.append(...goal);
+    else { col.prepend(...goal.slice(0, held)); col.append(...goal.slice(held + 1)); }
+    goal.forEach((c, i) => at(c, 2, i + 1));
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const [c, r] of from) {
+      const now = c.getBoundingClientRect(), dx = r.left - now.left, dy = r.top - now.top;
+      if ((dx || dy) && c.animate) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+  }
+
   function finish() {
     done = true;
+    trueRows();
     onAnswer({ misses: { ...misses } });
   }
 

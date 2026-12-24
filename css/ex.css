@@ -1,6 +1,6 @@
 /* ex.css: exercise screens (task E6; DESIGN 7). Tokens only; no raw colours. */
 
-.ex { display: flex; flex-direction: column; gap: 20px; max-width: 640px; margin-inline: auto; padding-block: 8px 24px; }
+.ex { display: flex; flex-direction: column; gap: 20px; max-width: 720px; margin-inline: auto; padding-block: 8px 24px; }
 .ex-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; margin: 0; }
 .ex-title-small { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .ex .en { font-family: var(--font-ui); color: var(--ink); margin: 0; overflow-wrap: break-word; }
@@ -18,9 +18,16 @@
 
 /* words with romanization under each (te -> rom -> en) */
 .tew { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: flex-start; }
-.tew-word { display: inline-flex; flex-direction: column; align-items: center; }
+/* S35 (UX-22): Telugu, romanization and English share one left edge; centred only inside a tile or a centred card */
+.tew-word { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.tew { max-width: 100%; }
+.tew-word > .rom { overflow-wrap: break-word; }
+/* large text: one long word stays inside the card, also in the moment before the Telugu font is in */
+.ex .intro-card .tew .te { overflow-wrap: anywhere; }
+.tile .tew-word, .match-card .tew-word, .ex-prompt-listen .tew-word, .lesson-stage .say-answer .tew-word, .card-main .tew-word, .lesson-stage .speak-rate-word .tew-word { align-items: center; text-align: center; }
 .tew[data-rom="tap"] { cursor: pointer; }
-.stack { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; text-align: start; }
+.ex-prompt-listen .stack, .lesson-stage .say-answer .stack, .card-main .stack, .lesson-stage .lb-result .stack { align-items: center; text-align: center; }
 /* design 4 #9: the stack's own gap spaces its lines; a paragraph adds no empty line of its own */
 .stack > p { margin: 0; }
 /* design 1 #5: audio buttons sit side by side at the top-left of the text, whatever its length */
@@ -37,15 +44,16 @@
 @media (max-width: 16.25em) {
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex-basis: 100%; }
-  /* design 3: the same for a Telugu prompt; its two play buttons sit side by side above the word */
-  .ex-prompt-te { flex-wrap: wrap; }
-  .ex-prompt-te > .stack { flex-basis: 100%; }
-  .ex-prompt-te > .audio-pair { flex-direction: row; }
 }
 
 /* prompts */
 .ex-prompt { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.ex-prompt-te { flex-direction: row; justify-content: center; }
+/* S38 V9: a question has one left edge: title, prompt and answers. The sound buttons end the prompt's row at the
+   right edge of the answers; a word that needs the row for itself has them under it. */
+.ex-prompt-en { align-items: flex-start; text-align: start; }
+.ex-prompt-en > .chip { align-self: flex-start; }
+.ex-prompt-te { flex-flow: row wrap; justify-content: space-between; gap: 4px 12px; text-align: start; }
+.ex-prompt-te > .audio-pair { flex: none; }
 .ex-prompt-listen { padding: 16px; border-radius: 12px; background: var(--surface-2); }
 .listen-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
@@ -55,7 +63,8 @@
   width: 48px; height: 48px; border-radius: 50%; border: 0; display: inline-grid; place-items: center;
   background: var(--primary-bg); color: var(--primary); cursor: pointer; padding: 0;
 }
-.audio-btn.audio-slow { width: 48px; height: 48px; }
+/* S35 (UX-23): the second button says what it does */
+.audio-btn.audio-slow { width: auto; min-width: 56px; height: 48px; padding: 0 12px; border-radius: 24px; font: inherit; font-size: var(--en-small); font-weight: 600; }
 /* B2: audio that could not play says so (and a listen exercise offers a skip) */
 .audio-msg {
   display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; max-width: 100%;
@@ -97,21 +106,36 @@
 .conf-low { color: var(--close); }
 .conf-reviewed { color: var(--right); }
 .conf-help { font-size: var(--en-small); color: var(--ink-2); }
+/* S35 (UX-15): the one small mark for Telugu no native speaker has confirmed; its words open on a line of their own */
+.conf-mark-wrap { display: contents; }
+.conf-mark { flex: none; width: 44px; height: 44px; margin: 0 -10px 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer; }
+.conf-mark svg { width: 18px; height: 18px; }
+.conf-mark[aria-expanded="true"] { background: var(--surface-2); color: var(--ink); }
+.conf-mark-help { flex: 1 1 100%; text-align: start; }
+.stack-row:has(> .conf-mark-wrap) { flex-wrap: wrap; }
+/* S38 V9: the mark stands in the title row, its words open under that row */
+.ex-head { display: flex; flex-wrap: wrap; align-items: center; min-height: 28px; }
+.ex-head > :first-child { flex: 1 1 0; min-width: 0; }
+.ex-head .conf-mark { margin-block: -8px; }
+.ex-head .conf-mark-help { padding-top: 8px; }
 
 /* intro card */
 .intro-card { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
-/* design 2 #13: buttons always at the left of the word, whatever its length */
-.intro-main { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: nowrap; text-align: center; }
-.intro-main > .audio-pair { flex: none; flex-wrap: nowrap; }
-.intro-main > .stack { flex: 0 1 auto; min-width: 0; }
-@media (max-width: 16.25em) { .intro-main { flex-wrap: wrap; } }
+/* S38 V9: one axis per card: chip, Telugu, romanization, English and the buttons stand under each other */
+.card-main { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; width: 100%; }
+.card-main > .stack { gap: 0; max-width: 100%; }
+.card-main .en-lg { margin-top: 8px; }
+.card-main .te, .card-main .rom, .card-main .en, .ex-prompt-listen .te, .ex-prompt-listen .rom, .ex-prompt-listen .en { text-wrap: balance; }
+.card-main .tew { justify-content: center; }
 .intro-hints { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
 .intro-hint { display: inline-flex; flex-direction: column; align-items: center; }
-.intro-note { margin: 0; color: var(--ink); }
-.intro-forms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.intro-note { margin: 0 auto; max-width: 34rem; color: var(--ink); text-align: center; text-wrap: balance; }
+.lesson-stage .intro-card > .intro-notes { margin: 0; text-align: center; }
+.intro-forms { list-style: none; margin: 0 auto; padding: 0; width: fit-content; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
 .intro-form { display: flex; align-items: center; gap: 12px; }
 .intro-form .stack { align-items: flex-start; }
-.intro-variant { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 4px; }
+.intro-form .audio-btn { flex: none; }
+.intro-variant { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .intro-variant .stack { align-items: flex-start; }
 .intro-variant-label { font-weight: 600; }
 .intro-variant-note { margin: 0; color: var(--ink-2); font-size: var(--en-small); }
@@ -146,23 +170,27 @@
   display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px;
   border: 2px dashed var(--border); border-radius: 12px;
 }
-.bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }   /* S38 V9: on the edge of the answer line */
 .tile, .tile-probe {
   min-height: 48px; min-width: 48px; padding: 12px; border: 2px solid var(--border); border-bottom-width: 4px;
   border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center; position: relative; max-width: 100%;
 }
 .tile .te, .tile-probe .te { padding-block: 0; }
 /* design 3 #15: an invisible, zero-width copy of a placed tile keeps the empty answer line exactly
    one tile row high, so placing the first tile moves nothing */
 .tile-probe { visibility: hidden; width: 0; min-width: 0; padding-inline: 0; border-inline-width: 0; margin-inline-end: -8px; overflow: hidden; pointer-events: none; }
-.tile-probe * { flex-wrap: nowrap !important; white-space: nowrap; }
+.tile-probe * { flex: none; flex-wrap: nowrap !important; white-space: nowrap; width: max-content; max-width: none; }   /* a <wbr> would break in the zero width */
 .tile.is-ghost { background: transparent; border: 2px dashed var(--line); cursor: default; }
 .tile.is-ghost > * { visibility: hidden; }
 .tile-space-face { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .tile-placed.is-right { border-color: var(--right); background: var(--right-bg); }
 .tile-placed.is-close { border-color: var(--close); background: var(--close-bg); }
 .tile-placed.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+/* S38 V11: the off tile carries a cross as well as its red; the others stay as they are */
+.tile-mark { position: absolute; top: -10px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--wrong); color: var(--wrong-bg); box-shadow: 0 0 0 2px var(--stage, var(--bg)); }
+.tile-mark .icon { width: 16px; height: 16px; stroke-width: 3; }
+.answer-line:has(.tile-mark) { row-gap: 14px; }
 .tile:disabled { cursor: default; color: var(--ink); }
 
 /* typed answer (DESIGN 7 "Typed answer field") */
@@ -226,9 +254,19 @@
 .ex-typed { margin: 0; }
 .ex-typed .typed { font-family: var(--font-ui); }
 
-.ex-actions { display: flex; justify-content: flex-end; gap: 12px; position: sticky; bottom: 0; padding-block: 12px; background: var(--bg); margin-top: auto; }
+/* S38 V7: nothing in a step is drawn over its action bar: the bar is the top layer of the step, and a card keeps the
+   layers of its own parts to itself */
+.ex { isolation: isolate; }
+.ex .lookalike, .ex .letter-card, .ex .intro-card { isolation: isolate; }
+/* "new" sits on the frame's top edge, clear of the glyph at any text size */
+.ex .la-wells { padding-top: .75rem; }
+.ex .la-tag { top: 0; right: 50%; transform: translate(50%, -50%); }
+.ex-actions { display: flex; justify-content: flex-end; gap: 12px; position: sticky; bottom: 0; z-index: 1; padding-block: 12px; background: var(--stage, var(--bg)); margin-top: auto; }
+.ex-actions:has(> .more-below:not([hidden])) { flex-wrap: wrap; row-gap: 4px; padding-top: 0; }
+.ex-actions > .btn.more-below { flex: 1 1 100%; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--en-small); }
+.more-below .icon { width: 18px; height: 18px; }
 /* round-1 #2: content passing under the actions fades out instead of a hard cut */
-.ex-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.ex-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; background: linear-gradient(transparent, var(--stage, var(--bg))); pointer-events: none; }
 .ex-actions .btn { min-width: 160px; }
 .ex-actions .btn:disabled { border: 2px solid var(--border); }   /* design 1 #17: a disabled Check keeps its outline */
 @media (max-width: 480px) { .ex-actions .btn { flex: 1; } }
@@ -286,3 +324,42 @@
   .lesson .choice-key { display: none; }
   .lesson .choice-mark:empty { display: none; }
 }
+
+/* S38: text at 200 % on a phone. The window is still 360 px wide then, so the rules above (they ask the window)
+   do not fire: these ask the step itself, in rem, which grows with the text. */
+.lesson-stage > .ex { container-type: inline-size; }
+@container (max-width: 16rem) {
+  .lesson .ex .te.te-xl { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
+  .match-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; }
+  .match-card { padding-inline: 16px 28px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
+  .stack-row { flex-wrap: wrap; }
+  .stack-row > .stack { flex: 1 1 min-content; max-width: 100%; }
+  .choice { gap: 8px; padding-inline: 12px; }
+  .choice-key { display: none; }
+  .choice-mark:empty { display: none; }
+  .tile, .tile-probe { padding: 8px; }
+  .ex .intro-card, .ex .speak-prompt, .ex .letter-card, .ex .lookalike { padding: 12px; }
+}
+
+/* S32: the situation step, the pattern card and its question */
+.sit-prompt { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; }
+.sit-who { margin: 0; display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); }
+.sit-who .icon { flex: none; width: 24px; height: 24px; }
+.sit-ask { margin: 0; }
+.pat-card { align-items: stretch; text-align: start; }
+.pat-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
+.pat-text { margin: 0; }
+.pat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pat-row { display: flex; align-items: flex-start; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }
+.pat-row:last-child { padding-bottom: 0; }
+.pat-row .stack { align-items: flex-start; min-width: 0; }
+.pat-row .en { margin: 0; }
+.pat-row .stack { flex: 1; }
+.pat-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: start; }
+.pat-ask .stack { align-items: flex-start; }
+.pat-ask p { margin: 0; }
+
+/* one play button per row: for 3 seconds after a tap it shows that the next tap is slow */
+.audio-btn .i-again { display: none; }
+[data-again]:not([data-playing]) .i-play { display: none; }
+[data-again]:not([data-playing]) .i-again { display: block; }

@@ -29,6 +29,23 @@ const QUESTION = {
   lw: 'Which word did you hear?',
 };
 
+// ---- text that fits (S38 V5, V13), for both runs: looks only, the rules never see it ----
+/** The reader's text size is 137 % or more: the card is stacked and the pause card lies over the whole run. */
+export const rootPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+export const bigText = () => rootPx() >= 22;
+/** Changes when the window or the text size does. */
+export const sizeKey = () => `${innerWidth} ${innerHeight} ${rootPx()}`;
+const tooWide = e => e.scrollWidth > e.clientWidth + 1;
+/** Steps `name` (a factor on the font size) down on `box` until no word of `els` is wider than its place, then
+ *  until roomy() is true; returns the factor. Words wrap at spaces only, so a Telugu word is never broken. */
+export function stepDown(box, name, els, roomy = () => true, from = 1, min = 0.4) {
+  let k = from;
+  const set = () => box.style.setProperty(name, k.toFixed(2));
+  set();
+  while (k > min && (els.some(tooWide) || !roomy())) { k -= 0.05; set(); }
+  return k;
+}
+
 export class ArcadeRun extends RunBase {
   constructor(root, state, hooks) {
     super(root, state, hooks);
@@ -116,8 +133,8 @@ export class ArcadeRun extends RunBase {
   entry(id) { return arcade.entryOf(this.state, id); }
 
   begin() {
-    this.resize();
     this.renderCard();
+    this.resize();
     this.sync();
     this.say(`Wave 1 of ${this.R.waves}. Tap the sky to fire. Answer to reload.`);
     if (this.W) this.fx.title('WAVE 1', this.W, this.H);
@@ -249,7 +266,7 @@ export class ArcadeRun extends RunBase {
         case 'right': {
           sfx.play('reload');
           if (on) fx.reload(bx, g.ground - 10);
-          const text = e.gained > 0 ? `Right. +${e.gained} rockets.` : 'Right. Rockets full.';
+          const text = e.gained > 0 ? `Right. +${e.gained} ${e.gained === 1 ? 'rocket' : 'rockets'}.` : 'Right. Rockets full.';
           this.setNote('right', text);
           this.say(text);
           break;
@@ -363,6 +380,8 @@ export class ArcadeRun extends RunBase {
       kid = [h('span', { class: 'game-prompt-en', text: e.show.text }),
         h('span', { class: 'visually-hidden', text: e.audio ? ': play the Telugu' : '' })];
     }
+    // with large text there is no room for "Tap to hear": the speaker beside the word says it
+    if (e.audio && e.show.kind !== 'audio') kid.push(h('span', { class: 'game-prompt-say', 'aria-hidden': 'true' }, gicon('speaker')));
     this.prompt.replaceChildren(...kid);
     this.prompt.dataset.kind = e.show.kind;
     this.prompt.disabled = !e.audio;
@@ -375,6 +394,32 @@ export class ArcadeRun extends RunBase {
     });
     if (this.note.dataset.kind === 'wrong' || this.note.dataset.kind === 'lock') this.clearNote();
     this.answers.classList.toggle('is-words', m.kind === 'words');
+    this.fit();
+  }
+
+  // The card's text as large as the reader asked for, but every word whole and, with large text, all of the card on
+  // screen under a sky that can still be played. The card only grows during a run, so the sky does not jump.
+  fit() {
+    if (!this.screen.isConnected || !this.field.clientHeight) return;
+    const big = bigText();
+    const key = sizeKey();
+    if (key !== this.fitKey) { this.fitKey = key; this.cardH = 0; }
+    this.screen.classList.toggle('is-large', big);
+    this.card.style.minHeight = '';
+    const sky = Math.max(150, this.screen.clientHeight * 0.22);
+    const roomy = () => !big || this.field.clientHeight >= sky;
+    const labs = [...this.answers.querySelectorAll('.game-lab')];
+    const q = [...this.prompt.querySelectorAll('.game-prompt-te, .game-prompt-en')];
+    this.card.style.setProperty('--fs-a', '1');
+    let kq = stepDown(this.card, '--fs-q', q), ka = stepDown(this.card, '--fs-a', labs);
+    while (!roomy() && Math.max(ka, kq) > 0.5) {   // the larger of the two gives way first
+      if (ka >= kq) ka -= 0.05; else kq -= 0.05;
+      this.card.style.setProperty('--fs-a', ka.toFixed(2));
+      this.card.style.setProperty('--fs-q', kq.toFixed(2));
+    }
+    this.cardH = Math.max(this.cardH, this.card.offsetHeight);
+    this.card.style.minHeight = `${this.cardH}px`;
+    if (!roomy()) this.card.style.minHeight = '';
   }
 
   // A wrong answer: the pick is marked wrong, the right one gets the dashed answer border; the card
@@ -391,6 +436,7 @@ export class ArcadeRun extends RunBase {
     if (bs[v.right]) mark(bs[v.right], 'is-answer', 'tick', 'Answer');
     this.setNote('wrong', 'Not quite. Back soon.');
     this.lockTotal = this.state.lock;
+    if ([...this.answers.querySelectorAll('.game-lab')].some(tooWide)) this.fit();
   }
 
   // -- DOM sync --
@@ -461,6 +507,7 @@ export class ArcadeRun extends RunBase {
   }
 
   resize() {
+    if (this.fitKey !== sizeKey()) this.fit();
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const W = this.field.clientWidth, H = this.field.clientHeight;
     if (!W || !H) return;

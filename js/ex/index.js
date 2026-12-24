@@ -1,6 +1,6 @@
 // ex/index.js: one entry point for the exercise screens (E6).
 //   render(exercise, el, onAnswer, ctx) -> Promise<controller {showResult(result), destroy()}>
-// `speak` (E9) and the letter types (E11) load their own modules when those exist.
+// `speak` (E9), `say_recall` (S32) and the letter types (E11) load their own modules when those exist.
 
 import * as intro from './intro.js';
 import * as match from './match.js';
@@ -24,6 +24,10 @@ const STATIC = {
 
 const LATER = {
   speak: './speak.js',
+  say_recall: './say.js',
+  situation: './situation.js',
+  pattern: './pattern.js',
+  pattern_ask: './pattern.js',
   letter_intro: './letter.js',
   letter_sound: './letter.js',
   letter_name: './letter.js',

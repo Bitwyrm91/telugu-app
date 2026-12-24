@@ -3,7 +3,8 @@
 //   render(el, route) -> nothing
 //   pathModel(index, letters, progress, settings) -> {units, letterLessons, next}   (pure; tests use it)
 //   lessonSteps(resume, totalSteps) -> {step, total} | null                       (pure; S27 D)
-//   nextUpKind(facts) -> 'review' | 'talk' | 'write' | null                        (pure; S27 A)
+//   talkPicks(index, progress, today) -> {fresh, last, worst, today, since}       (pure; S33 2-3, S39)
+//   pathWindow(model) -> [node ids kept in sight while the path is folded]         (pure; S35)
 //
 // Units in index order, each a header card then its word lessons as path nodes. Letter lessons are
 // side nodes: a1 after lesson 1 of its unit, a2 after lesson 3, a3 (and any later) after lesson 4,
@@ -15,8 +16,9 @@
 //   letter lesson: own sequence across the course (letters.json order); the first is open, each later
 //     one opens when the one before it is done; never blocked by word lessons, never blocks them.
 // Letter lessons are named "Letters <n>" in course order (letters.json order, from 1) everywhere (S27 D).
-// S27: top to bottom: header, strip (streak, XP, daily goal), notices (home-notices.js), ONE "next up"
-// card (review due > a new conversation > writing) or the "Unit N complete" card, "All practice", path.
+// S33/S35, top to bottom: header, the "Today" card (today.js decides its rows; goal and streak are inside
+// it; its button is the only filled one on the screen), notices (home-notices.js), "At their house", the
+// path with the current lesson and its neighbours, "Show all lessons".
 // Telugu (the side node glyph) goes in only through teNode.
 
 import * as store from '../store.js';
@@ -24,16 +26,21 @@ import * as content from '../content.js';
 import { teNode } from './te.js';
 import { shownLetter } from '../aksharas.js';   // design 2 A1: a sign is shown on its carrier
 import { h } from '../ex/common.js';
-import { localDate } from '../session.js';
-import { current as currentStreak, goalToday, xpTotal, dueText } from '../streak.js'; // S11 F3
-import { homeExtras } from './home-notices.js'; // F5/F7: update line, save reminder, audio downloads
-import { practiceState, writingState, writeReady, streakLine } from './practice.js'; // S27 A
+import { localDate, savedRuns, loadResume } from '../session.js';
+import * as streaks from '../streak.js';
+import * as pick from '../reviewpick.js';
+import { plan, learnFacts, daysAway, writeTurn, talkTurn, AWAY_DAYS } from '../today.js'; // S33 1-4
+import { isDone, lessonDone } from '../talk.js';
+import { partMissing, retryPart } from './load-failed.js'; // S37: "Unit 2 could not load."
+import { endArt } from './end-art.js';
+import { homeExtras } from './home-notices.js'; // F5/F7: update line, save reminder
+import { dataStyles } from './data-views.js';
+import '../live.js'; // S37: drawn again when another page saved something, or the date changed
+import { practiceState, writingState, writeReady } from './practice.js'; // S27 A
 
 // ---- styles ---------------------------------------------------------------------------------
 
-// S30: resolves once home.css has loaded. render() waits for it, because nextLessonCard measures the path:
-// measured unstyled (a slow first load, seen in WebKit) the first node sat ~1200 px down and a needless
-// "Next up" card was added.
+// S30: resolves once home.css has loaded; render() waits for it, so Home is never drawn unstyled first.
 let styled = null;
 function homeStyles() {
   if (typeof document === 'undefined') return Promise.resolve();
@@ -64,9 +71,11 @@ const ICONS = {
   book: `<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" ${S}/><path d="M12 6v13" ${S}/>`,
   review: `<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1" ${S}/><path d="M17.8 3.5v3.6h-3.6M6.2 20.5v-3.6h3.6" ${S}/>`, // S11 F2
   chev: `<path d="M9.5 6l6 6-6 6" ${S}/>`, // S11 F3: the streak line links to stats
-  again: `<path d="M5 12a7 7 0 1 0 2.1-5" ${S}/><path d="M6.5 3.5v4h4" ${S}/>`,
   talk: `<path d="M4 5h11v8H9l-3 3v-3H4z" ${S}/><path d="M17 9h3v8h-2v3l-3-3h-4v-2" ${S}/>`,
-  letters: `<path d="M5 19l5-14 5 14M7 14h6" ${S}/><path d="M17 11v8" ${S}/>`,
+  letters: `<rect x="4" y="4" width="16" height="16" rx="4" ${S}/><path d="M9 15.5l3-7.5 3 7.5M10 13h4" ${S}/>`,
+  shield: `<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z" ${S}/>`,
+  house: `<path d="M4 11.5L12 5l8 6.5" ${S}/><path d="M6.5 10v9h11v-9M10.5 19v-5h3v5" ${S}/>`,
+  stats: `<path d="M5 20V12M10 20V6M15 20v-9M20 20V9" ${S}/>`,
 };
 function icon(name, cls = '') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -75,19 +84,6 @@ function icon(name, cls = '') {
   s.setAttribute('aria-hidden', 'true');
   s.setAttribute('focusable', 'false');
   s.innerHTML = ICONS[name];
-  return s;
-}
-
-function muggu(cls) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 120 120');
-  s.setAttribute('class', `muggu ${cls}`);
-  s.setAttribute('aria-hidden', 'true');
-  s.setAttribute('focusable', 'false');
-  let dots = '';
-  for (let y = 30; y <= 90; y += 30) for (let x = 30; x <= 90; x += 30) dots += `<circle cx="${x}" cy="${y}" r="2.5" class="muggu-dot"/>`;
-  s.innerHTML = '<path class="muggu-line" d="M15 60 C15 25 35 15 60 15 C85 15 105 25 105 60 C105 95 85 105 60 105 C35 105 15 95 15 60 Z'
-    + ' M45 45 C55 33 65 33 75 45 C87 55 87 65 75 75 C65 87 55 87 45 75 C33 65 33 55 45 45 Z"/>' + dots;
   return s;
 }
 
@@ -211,14 +207,6 @@ export function lessonSteps(resume, totalSteps) {
   return { step, total };
 }
 
-/** S27 A: the one "next up" card, by the first rule that holds. */
-export function nextUpKind({ reviewDue = 0, talkReady = 0, writeIsReady = false } = {}) {
-  if (reviewDue > 0) return 'review';
-  if (talkReady > 0) return 'talk';
-  if (writeIsReady) return 'write';
-  return null;
-}
-
 // ---- drawing ----------------------------------------------------------------------------------
 
 const STATE_WORD = { done: 'Done', open: 'Open', locked: 'Locked' };
@@ -263,7 +251,7 @@ function lessonNode(n, isNext, cont) {
   const label = h('span', { class: 'node-label' },
     isNext || cont ? h('span', { class: 'node-bubble', 'aria-hidden': 'true', text: bubble }) : null, ' ',
     h('span', { class: 'node-title', text: n.title }), ' ',
-    h('span', { class: 'node-state', text: stateText }));
+    isNext && !cont ? null : h('span', { class: 'node-state', text: stateText }));
   const circle = h('span', { class: 'node-circle' }, icon(done ? 'tick' : n.state === 'open' ? 'play' : 'lock'));
   const aria = nodeName(isNext || cont ? bubble : '', n.title, stateText, done);
   const attrs = {
@@ -303,163 +291,187 @@ function sideNode(n, isNext, cont) {
 function unitHeader(u) {
   const title = `Unit ${u.n ?? ''}`.trim();
   return h('div', { class: 'unit-card', 'data-unit': u.id, 'data-open': String(u.open) },
-    muggu('unit-muggu'),
+    // S38: the unit's own kolam, one loop per finished lesson; the line beside it says the same in words
+    u.open && u.total ? h('span', { class: 'unit-art' }, endArt({ done: u.done, total: u.total, size: 'small' })) : null,
     h('div', { class: 'unit-text' },
       h('h2', { class: 'unit-kicker', text: title }),
       h('p', { class: 'unit-title', text: u.title || '' }),
       h('p', { class: 'unit-progress' },
         u.open ? null : icon('lock', 'unit-lock'),
-        h('span', { text: u.open ? `${u.done} of ${u.total} lessons done` : `Locked · ${u.done} of ${u.total} lessons done` }))),
-    h('a', { class: 'btn btn-quiet unit-notes', href: '#/notes/' + encodeURIComponent(u.id) }, icon('book'), 'Notes'));
+        h('span', { text: u.open ? `${u.done} of ${u.total} done` : `Locked · ${u.done} of ${u.total} done` }))),
+    h('a', { class: 'btn btn-quiet unit-notes', href: '#/notes/' + encodeURIComponent(u.id) }, icon('book'), 'Unit notes'));
 }
 
-// S27 C: the streak in words. No day yet: an invitation; a run that ended yesterday: keep it today.
-function streakFacts() {
-  const st = store.get('streak') || {};
-  const today = localDate(new Date());
-  const run = currentStreak(st, today);
-  const days = Array.isArray(st.days) ? st.days : [];
-  const settings = store.get('settings') || {};
-  return {
-    run, today: days.includes(today), xp: xpTotal(st),
-    goal: goalToday(st, store.get('progress'), settings.goal || 1, today),
-  };
-}
-function streakWords(f) {
-  if (f.run > 0 && !f.today) return `${streakLine(f.run)} · practise today to keep it`;
-  return streakLine(f.run);
-}
 const nextName = next => (next.kind === 'letters' ? lettersName(next.num) : next.title);
 
-// S27 C: the daily goal in sessions (settings.goal: "Sessions a day"), a bar, and praise when met.
-function goalLine(f) {
-  const { done, goal } = f.goal;
-  const met = done >= goal;
-  const text = met ? 'Daily goal met' : `${done} of ${goal} ${goal === 1 ? 'session' : 'sessions'} today`;
+// ---- today's facts (S33 1-4) --------------------------------------------------------------------
+
+// The half-done run (session store `resume`): a lesson at its step, or a review at its card.
+function halfDone(resume, model, letters, units) {
+  if (!resume || typeof resume.lessonId !== 'string' && !resume.kind) return null;
+  if (resume.kind) {
+    const total = Array.isArray(resume.ids) ? resume.ids.length : 0;
+    const n = Array.isArray(resume.results) ? resume.results.length : 0;
+    if (!n || !total || n >= total) return null;
+    return { key: 'review', id: null, title: 'Your review', step: n + 1, total, href: '#/review' };
+  }
+  const id = resume.lessonId;
+  const node = model.units.flatMap(u => u.nodes).concat(model.letterLessons).find(n => n.id === id);
+  if (!node || node.state !== 'open') return null;
+  const s = lessonSteps(resume, stepsOf(id, letters, units));
+  return s && { key: node.kind, id, title: nextName(node), href: node.href, ...s };
+}
+
+/** S38: can this run really go on with this version of the app? The same question the lesson asks (loadResume:
+ *  settings, step order) and Review asks (its cards are all still there); without it Home would promise
+ *  "Step 9 of 24" and the lesson would start at 1. */
+async function canGoOn(r, key, ids) {
+  const s = store.get('settings') || {};
+  const opts = { typing: s.typing, speak: s.speak };
+  if (r.kind) return !!loadResume(r.lessonId, opts) && (r.ids || []).every(id => ids.has(id));
+  if (key === 'lesson') opts.gen = (await import('../exgen.js')).LESSON_GEN;   // letter lessons have none
+  return !!loadResume(r.lessonId, opts);
+}
+
+/** Days since the last writing: 0 = today, null = never. */
+function wroteDays(today) {
+  const items = (store.get('writing') || {}).items || {};
+  const at = Object.values(items).map(r => r && r.last && r.last.at).filter(Boolean).map(x => localDate(new Date(x)));
+  return at.length ? daysAway(at, today) : null;
+}
+
+const letterLessonList = letters => {
+  const l = letters && letters.lessons;
+  return Array.isArray(l) ? l : Object.entries(l || {}).map(([id, v]) => ({ id, ...v }));
+};
+const lessonOf = (id, units) => units.flatMap(u => (u && u.lessons) || []).find(l => l.id === id) || null;
+function stepsOf(id, letters, units) {
+  const l = letterLessonList(letters).find(x => x.id === id) || lessonOf(id, units);
+  return l && l.steps;
+}
+
+// S39: a finished conversation comes back after 3 days, then after longer and longer; a weak one always after 3
+const TALK_GAPS = [3, 7, 14, 30];
+
+/** The conversations Home may offer: a new one, the last one finished, the one it is time to do again (`worst`);
+ *  `today` = those finished today, `since` = days since the last one (null = never). */
+export function talkPicks(index, progress, today = localDate(new Date())) {
+  const all = ((index && index.units) || []).flatMap(u => u.dialogues || []);
+  const rec = d => ((progress && progress.talk) || {})[d.id];
+  const row = d => d && { id: d.id, title: d.title, href: '#/talk/' + encodeURIComponent(d.id), best: (rec(d) || {}).best || 0, of: (rec(d) || {}).of || 0 };
+  const done = all.filter(d => isDone(progress, d.id));
+  const at = d => String(rec(d).at || '');
+  const share = d => (rec(d).of ? rec(d).best / rec(d).of : 0);
+  const away = d => { const t = Date.parse(at(d)); return Number.isFinite(t) ? daysAway([localDate(new Date(t))], today) : 99; };
+  // how late it is, as a share of its own wait
+  const late = d => away(d) / (share(d) < 0.8 ? TALK_GAPS[0] : TALK_GAPS[Math.min(TALK_GAPS.length, Number(rec(d).done) || 1) - 1]);
+  return {
+    fresh: row(all.find(d => lessonDone(progress, d.after) && !isDone(progress, d.id))) || null,
+    last: row([...done].sort((a, b) => (at(a) < at(b) ? 1 : -1))[0]) || null,
+    worst: row(done.filter(d => late(d) >= 1).sort((a, b) => late(b) - late(a) || share(a) - share(b))[0]) || null,
+    today: done.filter(d => away(d) === 0).map(d => ({ title: d.title })),
+    since: done.length ? Math.min(...done.map(away)) : null,
+  };
+}
+
+async function todayPlan({ index, letters, units, model, run, st, ids }) {
+  const settings = store.get('settings') || {};
+  const progress = store.get('progress') || {};
+  const s = store.get('streak') || {};
+  const today = localDate(new Date());
+  const words = model.units.flatMap(u => u.nodes).filter(n => n.kind === 'lesson');
+  const order = [...words.map(n => ({ id: n.id, key: 'lesson', title: n.title })),
+    ...model.letterLessons.map(n => ({ id: n.id, key: 'letters', title: lettersName(n.num) }))];
+  const nextWord = words.find(n => n.state === 'open') || null;
+  const nextLetters = model.letterLessons.find(n => n.state === 'open') || null;
+  const w = nextWord && lessonOf(nextWord.id, units);
+  const review = (st && st.review) || {};
+  const partial = units.some(u => !u) || !letters;   // a file did not load: what is counted is too low
+  const before = (s.days || []).filter(d => d < today);
+  const talk = talkPicks(index, progress, today);
+  talk.turn = talkTurn({ since: talk.since, practised: before.length });
+  const facts = {
+    run,
+    due: { total: review.due, words: review.words, letters: review.letters, now: pick.dueIds(store.get('cards') || {}, ids).length },
+    anyCards: !!review.any,
+    lesson: nextWord && { title: nextWord.title, href: nextWord.href, steps: w && w.steps, can: w && w.can },
+    letters: nextLetters && { title: lettersName(nextLetters.num), href: nextLetters.href,
+      te: glyphsOf(nextLetters, letters) || null, steps: stepsOf(nextLetters.id, letters, units) },
+    ...learnFacts(progress, order, today, iso => localDate(new Date(/T/.test(iso) ? iso : `${iso}T12:00`))),
+    reviewed: (s.cards && s.cards[today]) || 0,
+    reads: !!settings.reads,
+    allDone: !nextWord,
+    talk,
+    away: daysAway(s.days, today),
+    goal: streaks.goalToday(s, progress, settings.goal || 1, today),
+    days: streaks.current(s, today),
+    practised: streaks.practised(s, today),
+    firstDayBack: daysAway(before, today) >= AWAY_DAYS,
+    rest: streaks.restUsed(s, today),
+    phrases: partial ? null : (st && st.phrases.learnt) || 0,
+    partial,
+  };
+  const p = plan(facts);
+  // Writing: on its turn (S38) or when there is room for it. Its modules load only then (w4: a learner who has
+  // met no letter never downloads them).
+  const wrote = wroteDays(today);
+  const turn = left => writeTurn({ wrote, left, practised: before.length });   // plan() weighs it against a conversation (S39)
+  if (p.rows.length >= 3 && !turn(null)) return p;
+  const wr = await writingState();
+  if (!writeReady(wr)) return p;
+  const n = wr.left === null ? wr.run : Math.min(wr.run, wr.left);
+  return plan({ ...facts, write: { run: n, letters: wr.allLetters && !wr.wordsReady, turn: turn(wr.left), late: wrote === 0 || wrote >= 3 } });
+}
+
+// ---- the Today card (S35 Home) ------------------------------------------------------------------
+
+const ROW_ICON = { lesson: 'play', letters: 'letters', review: 'review', talk: 'talk', write: 'pen', game: 'shield' };
+
+// S39: from Home a review starts at once; its start screen is for the menu
+const hrefOf = r => (r.key === 'review' ? '#/review?go=1' : r.href);
+
+function rowText(r) {
+  return h('span', { class: 'today-text' },
+    h('span', { class: 'today-name', text: r.title }),
+    r.note ? [' ', h('span', { class: 'today-note', text: r.note })] : null,
+    r.te ? [' ', teNode(r.te, { class: 'today-te' })] : null);
+}
+
+function todayRow(r, isMain) {
+  const attrs = { class: 'today-row', 'data-row': r.key, 'data-done': r.done ? '' : null, 'data-main': isMain ? '' : null };
+  const mark = h('span', { class: 'today-icon' }, icon(r.done ? 'tick' : ROW_ICON[r.key]));
+  if (r.done) return h('li', attrs, mark, h('span', { class: 'visually-hidden', text: 'Done: ' }), rowText(r));
+  if (!isMain) return h('li', attrs, h('a', { class: 'today-link', href: hrefOf(r) }, mark, rowText(r), icon('chev', 'home-chev')));
+  return h('li', attrs, h('div', { class: 'today-main' }, mark, rowText(r)),
+    h('a', { class: 'btn btn-main today-go', href: hrefOf(r), 'aria-label': `${r.go}: ${r.title}` }, r.go));
+}
+
+function todayCard(p) {
+  const g = p.goal;
   const fill = h('span', { class: 'home-goal-fill' });
-  fill.style.setProperty('--goal', String(Math.min(1, done / goal)));
-  return h('div', { class: 'home-goal', 'data-met': met ? 'true' : 'false', 'data-done': String(done), 'data-goal': String(goal) },
-    met ? icon('tick', 'home-goal-tick') : null,
-    h('span', { class: 'home-goal-text', text }),
-    h('span', { class: 'home-goal-bar', 'aria-hidden': 'true' }, fill));
-}
-
-function streakLink(cls, f) {
-  const words = streakWords(f);
-  return h('a', { class: `${cls} home-stats-link`, href: '#/stats', 'aria-label': `${words}${f.xp ? `, ${f.xp} XP` : ''}. See your progress` },
-    icon('flame', 'home-flame'),
-    h('span', { class: 'home-streak-text', text: words }),
-    f.xp ? h('span', { class: 'home-xp', text: `${f.xp} XP` }) : null,
-    icon('chev', 'home-chev'));   // S11 F3
-}
-
-// design 1 #9: the panel is always there from 1100 px, so the path column never moves.
-function sidePanel(side, next, units, f, cont) {
-  if (!side) return;
-  const streak = streakLink('home-streak', f);
-  side.append(next
-    ? h('section', { class: 'home-next' },
-      h('h2', { class: 'home-next-title', text: 'Next up' }),
-      h('p', { class: 'home-next-name', text: nextName(next) }),
-      h('a', { class: 'btn btn-main home-next-go', href: next.href }, cont ? 'Continue' : 'Start'), streak, goalLine(f))
-    : h('section', { class: 'home-next home-done' },
-      // the unit-complete card sits in the main column (S27 B); this panel only carries the day
-      h('h2', { class: 'home-next-name', text: 'Today' }), streak, goalLine(f)));
-  side.hidden = false;
-}
-
-// design 4 #3: under 1100 px (no side panel) the next lesson gets a compact "Next up" card above the
-// practice card when its node on the path is not on the first screen (Unit 2 started on a phone put
-// Start ~2100 px down). Units keep their order; the card only links to the node's own address.
-function nextLessonCard(el, next, cont, before) {
-  if (!next || next.state !== 'open' || innerWidth >= 1100) return;
-  const node = el.querySelector(`.home-path [data-id="${CSS.escape(next.id)}"]`);
-  if (!node) return;
-  const nav = document.getElementById('nav');
-  const navTop = nav && nav.offsetParent ? nav.getBoundingClientRect().top : innerHeight;
-  const bottom = Math.min(innerHeight, navTop > 0 ? navTop : innerHeight);
-  if (node.getBoundingClientRect().bottom <= bottom) return;
-  const name = nextName(next);
-  const go = cont ? 'Continue' : 'Start';
-  const card = h('section', { class: 'home-lesson-next', 'aria-labelledby': 'home-lesson-next-h', 'data-next': next.id },
-    h('div', { class: 'hln-text' },
-      h('h2', { class: 'hln-kicker', id: 'home-lesson-next-h', text: 'Next up' }),
-      h('p', { class: 'hln-name', text: name }),
-      cont ? h('p', { class: 'hln-step', text: `Step ${cont.step} of ${cont.total}` }) : null),
-    h('a', { class: 'btn btn-main hln-go', href: next.href, 'aria-label': `${go}: ${name}` }, go));
-  before.before(card);
-}
-
-// design 1 #8: under 1100 px, the day strip under the title: streak and XP at left, today's goal at right.
-function homeStrip(f) {
-  return h('div', { class: 'home-strip' }, streakLink('home-strip-streak', f), goalLine(f));
-}
-
-// ---- the "next up" card (S27 A) and the unit-complete card (S27 B) ------------------------------
-
-function reviewCardEl(due) {
-  return h('a', { class: 'home-play home-review home-review-due home-up', href: '#/review', 'data-review-due': String(due) },
-    h('span', { class: 'home-play-icon' }, icon('review')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: `Review: ${due} ${due === 1 ? 'card' : 'cards'} due` }),
-      h('span', { class: 'home-play-note', text: 'A few minutes now keeps them in memory' })),
-    h('span', { class: 'home-review-badge', 'aria-hidden': 'true', text: String(due) }));
-}
-
-function talkCardEl(d) {
-  return h('a', { class: 'home-play home-talk home-up', href: '#/talk/' + encodeURIComponent(d.id), 'data-talk': d.id },
-    h('span', { class: 'home-play-icon' }, icon('talk')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: `New conversation: ${d.title}` }),
-      h('span', { class: 'home-play-note', text: 'Listen to a short exchange, then take a part' })));
-}
-
-function writeCardEl(n) {
-  // due: review date passed; new: not yet written from memory (never shown as a backlog of "due" work)
-  const ready = n.wordsReady ? ' · new words ready' : '';
-  const title = n.due ? `Writing: ${n.due} due${n.fresh ? ` · ${n.fresh} new` : ''}${ready}`
-    : n.fresh ? `Writing: ${n.fresh} new ${n.allLetters ? (n.fresh === 1 ? 'letter' : 'letters') : (n.fresh === 1 ? 'item' : 'items')}${ready}`
-      : 'Writing: new words ready';
-  const runLen = n.run;
-  return h('a', { class: 'home-play home-write-due home-up', href: '#/write/practice', 'data-write-due': String(n.due), 'data-write-new': String(n.fresh), 'data-write-words': String(n.words) },
-    h('span', { class: 'home-play-icon' }, icon('pen')),
-    h('span', { class: 'home-play-text' },
-      h('span', { class: 'home-play-title', text: title }),
-      h('span', { class: 'home-play-note', text: `A short run of ${runLen} ${runLen === 1 ? 'item' : 'items'}, most needed first` })));
+  fill.style.setProperty('--goal', String(Math.min(1, g.done / g.goal)));
+  const progress = p.streak.text || 'Progress';
+  return h('section', { class: 'today', 'aria-labelledby': 'today-h', 'data-today': '', 'data-comeback': p.comeback ? '' : null, 'data-all-done': p.allDone ? '' : null },
+    h('div', { class: 'today-head' },
+      h('h2', { class: 'today-title', id: 'today-h', text: p.title }), ' ',
+      p.allDone ? null : h('p', { class: 'today-mins', text: `about ${p.mins} min` })),
+    p.lead ? h('p', { class: 'today-lead', text: p.lead }) : null,
+    h('ol', { class: 'today-rows' }, ...p.rows.map((r, i) => todayRow(r, i === p.main))),
+    // the streak links to Progress; without a run it is just the word, so a missed day is never held up
+    h('div', { class: 'home-strip' },
+      h('a', { class: 'home-stats-link', href: '#/stats', 'aria-label': p.streak.text ? `${progress}. See your progress` : null },
+        icon(p.streak.text ? 'flame' : 'stats', 'home-flame'), h('span', { class: 'home-streak-text', text: progress }), icon('chev', 'home-chev')),
+      h('span', { class: 'home-goal', 'data-met': String(g.met), 'data-done': String(g.done), 'data-goal': String(g.goal) },
+        g.met ? icon('tick', 'home-goal-tick') : null,
+        h('span', { class: 'home-goal-text', text: g.text }),
+        g.met ? null : h('span', { class: 'home-goal-bar', 'aria-hidden': 'true' }, fill)),
+      g.more ? h('p', { class: 'home-goal-more', text: g.more }) : null,
+      p.streak.rest ? h('p', { class: 'home-rest', text: '1 rest day used this week' }) : null));
 }
 
 function glyphsOf(ll, letters) {
   const byId = new Map(((letters && letters.letters) || []).map(l => [l.id, l]));
   return (ll.letters || []).map(id => byId.get(id)).filter(Boolean).map(shownLetter).filter(Boolean).join(' ');
-}
-
-function completeCard(u, st, model, letters) {
-  const rows = [];
-  const row = (key, ic, text, href, te) => {
-    // design 3 #9: the letters sit on their own line under the label (no lone separator dot when it wraps)
-    const label = te ? h('span', { class: 'uc-text uc-stack' }, h('span', { text }), teNode(te, { class: 'uc-te' }))
-      : h('span', { class: 'uc-text', text });
-    const kids = [h('span', { class: 'uc-icon' }, icon(ic)), label];
-    return h('li', { class: 'uc-row', 'data-row': key },
-      href ? h('a', { class: 'uc-link', href }, ...kids, icon('chev', 'uc-chev')) : h('span', { class: 'uc-plain' }, ...kids));
-  };
-  const r = st.review;
-  if (r.due) rows.push(row('review', 'review', `Review: ${r.due} ${r.due === 1 ? 'card' : 'cards'} due`, '#/review'));
-  else if (r.any && r.next) rows.push(row('review', 'review', `Next review ${dueText(r.next)}`, null));
-  const notDone = st.talk.open - Math.min(st.talk.open, st.talk.done);
-  if (st.talk.ready > 0 || notDone > 0) {
-    const n = Math.max(st.talk.ready, notDone);
-    rows.push(row('talk', 'talk', `Conversations: ${n} not done yet`, '#/talk'));
-  }
-  const nextL = model.letterLessons.find(x => x.state !== 'done');
-  if (nextL) {
-    const g = glyphsOf(nextL, letters);
-    rows.push(row('letters', 'letters', `Next: ${lettersName(nextL.num)}`, nextL.href, g || null));
-  }
-  return h('section', { class: 'card unit-end home-complete home-up', 'data-unit': u.id, 'aria-labelledby': 'home-complete-h' },
-    h('h2', { class: 'unit-end-title', id: 'home-complete-h', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') }),
-    rows.length ? h('ul', { class: 'uc-rows' }, ...rows.slice(0, 3)) : null,
-    h('p', { class: 'unit-end-note', text: 'More units are being written.' }));
 }
 
 // S27 B: letter lessons past the built units, so the letter course never hides behind the Letters screen.
@@ -485,6 +497,73 @@ function moreLetters(model, builtIds, letters) {
     h('ol', { class: 'more-list' }, ...items));
 }
 
+// ---- the folded path (S35 Home) -----------------------------------------------------------------
+
+/** Which path nodes stay in sight: the current one, the word lesson done before it in its unit (with any
+ *  letters between them) and the next two. With no lesson left: the whole last unit. Everything else waits under "Show all lessons". */
+export function pathWindow(model) {
+  const flat = model.units.flatMap(u => u.nodes.map(n => ({ id: n.id, unit: u.id, kind: n.kind })));
+  const last = model.units[model.units.length - 1];
+  const at = model.next && model.next.kind === 'lesson' ? flat.findIndex(x => x.id === model.next.id) : -1;
+  if (at < 0) return flat.filter(x => last && x.unit === last.id).map(x => x.id);
+  let from = at;
+  for (let i = at - 1; i >= 0 && flat[i].unit === flat[at].unit; i--) if (flat[i].kind === 'lesson') { from = i; break; }
+  return flat.slice(from, at + 3).map(x => x.id);
+}
+
+let showAll = false;   // kept while the app is open, so coming back from a lesson keeps the list as it was
+
+function foldPath(path, model) {
+  const keep = new Set(pathWindow(model));
+  const rows = [...path.querySelectorAll('.path-row')];
+  const idOf = r => r.querySelector('[data-id]').dataset.id;
+  const more = path.querySelector('.path-more');
+  if (rows.every(r => keep.has(idOf(r))) && !more) { segments(path); return { open() {} }; }
+  const btn = h('button', { type: 'button', class: 'btn btn-quiet path-all', 'aria-controls': 'home-path' });
+  const apply = () => {
+    for (const r of rows) r.hidden = !showAll && !keep.has(idOf(r));
+    for (const u of path.querySelectorAll('.path-unit')) {
+      const mine = [...u.querySelectorAll('.path-row')];
+      u.hidden = mine.length > 0 && mine.every(r => r.hidden);
+      const end = u.querySelector('.unit-end');
+      if (end) end.hidden = !mine.length || mine[mine.length - 1].hidden;
+    }
+    if (more) more.hidden = !showAll;
+    btn.textContent = showAll ? 'Show fewer lessons' : 'Show all lessons';
+    btn.setAttribute('aria-expanded', String(showAll));
+    segments(path);
+  };
+  btn.addEventListener('click', () => {
+    // the current lesson stays where it is on the screen while rows appear above and below it
+    const anchor = rows.find(r => !r.hidden && keep.has(idOf(r)));
+    const top = anchor && anchor.getBoundingClientRect().top;
+    const lastSeen = rows.filter(r => !r.hidden).pop();
+    showAll = !showAll;
+    apply();
+    if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - top);
+    if (!showAll) { btn.scrollIntoView({ block: 'nearest' }); return; }
+    const next = rows.slice(rows.indexOf(lastSeen) + 1).find(r => !r.hidden) || (more && !more.hidden ? more : null);
+    const to = next && next.querySelector('a, button');
+    if (to) to.focus({ preventScroll: true });
+  });
+  apply();
+  path.append(btn);
+  return { open() { showAll = true; apply(); } };
+}
+
+// design 2 #2: which part of the line each shown row carries (first main node to last main node)
+function segments(path) {
+  for (const list of path.querySelectorAll('.path-list')) {
+    const rows = [...list.children].filter(r => !r.hidden);
+    const mains = rows.map((r, k) => (r.classList.contains('path-side') ? -1 : k)).filter(k => k >= 0);
+    const first = mains[0], last = mains[mains.length - 1];
+    rows.forEach((r, k) => {
+      r.dataset.seg = first === undefined || first === last || k < first || k > last ? 'none'
+        : k === first ? 'first' : k === last ? 'last' : 'mid';
+    });
+  }
+}
+
 // S27 D: a deep link to a locked lesson came back here: say why at that node.
 function triedLocked() {
   let t = null;
@@ -500,13 +579,14 @@ export async function render(el) {
     content.loadIndex(),
     content.loadLetters().catch(() => null), // no letters file: the path simply has no letter nodes
     homeStyles(),
+    dataStyles(),
   ]);
   const settings = store.get('settings') || {};
   const model = pathModel(index, letters, store.get('progress'), settings);
   const tried = triedLocked();
 
   const header = h('header', { class: 'home-head' },
-    h('h1', { class: 'screen-title', text: 'Learn' }), muggu('home-muggu'));
+    h('h1', { class: 'screen-title', text: 'Learn' }));
 
   if (!model.units.length) {
     el.append(header, h('section', { class: 'state-empty' },
@@ -518,86 +598,52 @@ export async function render(el) {
   const units = await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)));
   let st = null;
   try { st = await practiceState({ index, letters, units, writing: false }); } catch { st = null; }
-
-  // S27 D: the half-done lesson (session store `resume`): "Continue · step 6 of 14"
-  const resume = store.get('resume');
-  let cont = null;
-  if (resume && !resume.kind && typeof resume.lessonId === 'string') {
-    const isLetters = /\.a\d+$/.test(resume.lessonId);
-    let steps = null;
-    if (isLetters) {
-      const ls = (letters && (Array.isArray(letters.lessons) ? letters.lessons : Object.entries(letters.lessons || {}).map(([id, v]) => ({ id, ...v })))) || [];
-      const l = ls.find(x => x.id === resume.lessonId);
-      steps = l && l.steps;
-    } else {
-      for (const u of units) {
-        const l = u && (u.lessons || []).find(x => x.id === resume.lessonId);
-        if (l) { steps = l.steps; break; }
-      }
-    }
-    const s = lessonSteps(resume, steps);
-    if (s) cont = { id: resume.lessonId, ...s };
+  // S37: up to 5 half-done runs are kept; Today offers the newest one that can be continued
+  const ids = content.contentIds(units.filter(Boolean), letters);
+  let run = null;
+  for (const r of savedRuns()) {
+    const half = halfDone(r, model, letters, units);
+    if (half && await canGoOn(r, half.key, ids)) { run = half; break; }
   }
+  const today = await todayPlan({ index, letters, units, model, run, st, ids });
 
   const builtIds = new Set(model.units.map(u => u.id));
-  const path = h('div', { class: 'home-path', 'data-reads': String(!!settings.reads) });
+  const path = h('div', { class: 'home-path', id: 'home-path', 'data-reads': String(!!settings.reads) });
   for (const u of model.units) {
     const list = h('ol', { class: 'path-list', 'aria-label': `Unit ${u.n ?? ''} lessons`.replace('  ', ' ') });
-    // design 2 #2: which part of the line each row carries (first main node to last main node)
-    const mains = u.nodes.map((n, k) => (n.kind === 'lesson' ? k : -1)).filter(k => k >= 0);
-    const first = mains[0], last = mains[mains.length - 1];
-    u.nodes.forEach((n, k) => {
+    for (const n of u.nodes) {
       const isNext = model.next === n;
-      const c = cont && cont.id === n.id && n.state === 'open' ? cont : null;
-      const row = n.kind === 'lesson' ? lessonNode(n, isNext, c) : sideNode(n, isNext, c);
-      row.dataset.seg = first === undefined || first === last || k < first || k > last ? 'none'
-        : k === first ? 'first' : k === last ? 'last' : 'mid';
-      list.append(row);
-    });
+      const c = run && run.id === n.id ? run : null;   // S27 D: "Continue", step 6 of 14
+      list.append(n.kind === 'lesson' ? lessonNode(n, isNext, c) : sideNode(n, isNext, c));
+    }
     const section = h('section', { class: 'path-unit', 'data-unit': u.id }, unitHeader(u), list);
-    // design 2 #16: a finished unit (not the last one built: that one gets the top card) ends in a closing card
-    const isLast = model.units.indexOf(u) === model.units.length - 1;
-    if (u.total && u.done >= u.total && !isLast) {
+    // design 2 #16: a finished unit ends in a closing card
+    if (u.total && u.done >= u.total) {
+      const isLast = model.units.indexOf(u) === model.units.length - 1;
       section.append(h('div', { class: 'card unit-end', 'data-unit': u.id },
-        h('h2', { class: 'unit-end-title', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') })));
+        h('h2', { class: 'unit-end-title', text: `Unit ${u.n ?? ''} complete`.replace('  ', ' ') }),
+        isLast ? h('p', { class: 'unit-end-note', text: 'More units are being written.' }) : null));
     }
     path.append(section);
   }
   if (!settings.reads) { const more = moreLetters(model, builtIds, letters); if (more) path.append(more); }
+  const fold = foldPath(path, model);
 
-  const f = streakFacts();
-  const nextCont = cont && model.next && model.next.id === cont.id ? cont : null;
-
-  // one card at most: the unit-complete card, else the first "next up" rule that holds
-  const slot = h('div', { class: 'home-review-slot home-up-slot' });
-  const lastUnit = model.units[model.units.length - 1];
-  const allDone = lastUnit && lastUnit.total && lastUnit.done >= lastUnit.total;
-  if (allDone && st) {
-    slot.append(completeCard(lastUnit, st, model, letters));
-  } else if (st) {
-    let kind = nextUpKind({ reviewDue: st.review.due, talkReady: st.talk.ready });
-    let w = null;
-    if (!kind) {
-      const prog = store.get('progress') || {};
-      const met = prog.letters && Object.keys(prog.letters).length;
-      w = await writingState({ fetchWhenEmpty: !!met });
-      if (writeReady(w)) kind = 'write';
-    }
-    if (kind === 'review') slot.append(reviewCardEl(st.review.due));
-    else if (kind === 'talk') slot.append(talkCardEl(st.talk.fresh));
-    else if (kind === 'write') slot.append(writeCardEl(w));
-  }
-  const all = h('a', { class: 'home-all-practice', href: '#/practice' }, h('span', { text: 'All practice' }), icon('chev', 'home-chev'));
+  const house = h('a', { class: 'home-house', href: '#/phrases?view=house' },
+    icon('house'), h('span', { text: 'At their house' }), icon('chev', 'home-chev'));
   live = h('p', { class: 'visually-hidden home-live', role: 'status', 'aria-live': 'polite' });
 
-  el.append(header, homeStrip(f), slot, all, path, live);
-  homeExtras(el, index); // F5/F7 (S12): right under the strip, and on each unit header
-  sidePanel(document.getElementById('side'), model.next, model.units, f, nextCont);
-  nextLessonCard(el, model.next, nextCont, slot);
+  el.append(header, todayCard(today), house, path, live);
+  const pm = partMissing(retryPart(
+    () => Promise.all([...index.units.map(u => content.loadUnit(u.id)), content.loadLetters()]),
+    async () => { el.replaceChildren(); await render(el); }));
+  if (pm) el.querySelector('.today').after(pm);
+  homeExtras(el); // F5/F7 (S12), S37: the update line under Today, the save reminder as its last row
 
   if (tried) {
     const node = el.querySelector(`[data-kind][data-id="${CSS.escape(tried)}"][data-state="locked"]`);
     if (node) {
+      if (node.closest('[hidden]')) fold.open();
       const n = model.units.flatMap(u => u.nodes).find(x => x.id === tried);
       showReason(node, n && n.reason);
       try { node.focus({ preventScroll: true }); node.scrollIntoView({ block: 'center' }); } catch { /* ignore */ }

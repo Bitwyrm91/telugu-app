@@ -34,7 +34,10 @@
 .la-side.is-new { border-color: var(--primary); }
 .la-tag { position: absolute; top: 4px; right: 8px; z-index: 1; padding: 0 8px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: var(--en-small); }
 .la-ne { color: var(--ink-2); font-size: var(--en-h1); }
-.la-note { margin: 0; }
+/* S35 (UX-01): one finished syllable per side; it wraps nothing and sets no width of its own */
+.lc-well.la-well { min-width: 0; min-height: 104px; width: 100%; box-sizing: border-box; padding: 4px; }
+.la-well .te.la-glyph { font-size: var(--te-xl); line-height: var(--te-xl-lh); font-weight: 400; }
+@media (min-width: 900px) { .la-well .te.la-glyph { font-size: var(--te-hero); line-height: var(--te-hero-lh); } .lc-well.la-well { min-height: 140px; } }
 @media (max-width: 20em) { .la-wells { flex-direction: column; } }
 
 /* drills */
@@ -80,15 +83,16 @@
 .lg-group { display: flex; flex-direction: column; gap: 8px; }
 .lg-group + .lg-group { margin-top: 16px; }
 .lg-heading { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
-/* design 2 #10: on phones and tablets the cells fill the row (4 to a row, as a lesson has) */
-.lg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 18.74875em) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } }
-/* design 4 #2: from tablet up the cells grow to fit the widest glyph (conjuncts included) and fill the column */
-@media (min-width: 820px) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }
+/* design 2 #10: on phones and tablets the cells fill the row, 4 to a row, as a lesson has. S39 A: a column is never
+   narrower than the widest letter (a doubled one, 1.73 times its size) with 4 px to spare each side, so large text
+   gets fewer columns */
+.lg-grid { --lg-min: calc(1.74 * var(--te-xl) + 12px); display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(max(var(--lg-min), (100% - 25px) / 4), 1fr)); }
+/* design 4 #2: from tablet up the cells fill the column */
+@media (min-width: 820px) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(max(var(--lg-min), 92px), 1fr)); } }
 @media (min-width: 820px) and (max-width: 1099.98px) { .letters { width: 100%; max-width: 40rem; margin-inline: auto; } }
 .lg-cell {
-  min-height: 84px; min-width: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 4px; border: 2px solid var(--border); border-bottom: 3px solid var(--primary); border-radius: 12px;
+  min-height: 84px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4px 0; border: 2px solid var(--border); border-bottom: 3px solid var(--primary); border-radius: 12px;
   background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
 }
 .lg-cell .te.te-xl { font-size: var(--te-xl); line-height: 1.5; font-weight: 400; padding-block: 0; }
@@ -109,11 +113,29 @@
   .lg-heading { white-space: nowrap; }
 }
 .lg-locked-note { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); color: var(--ink); }
-.ll-more { align-self: flex-start; margin-top: 8px; }
-/* S27 E: later letters fold */
-.lg-later-toggle { display: block; margin-top: 16px; min-height: 44px; }
-.lg-later[hidden] { display: none; }
-.lg-later { margin-top: 16px; }
+/* S35: next lesson first, then the letters met, then folds */
+.lt-next {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border-radius: 16px;
+  background: var(--surface); border: 2px solid var(--primary);
+}
+.lt-next-text { flex: 1 1 10rem; min-width: 0; }
+.lt-next-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.lt-next-letters { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--ink-2); }
+.lt-next-letters .te.te-lg { line-height: 1.45; padding-block: 0; }
+.letters > .screen-title { margin-bottom: 0; }
+.lt-start { flex: 0 1 auto; min-width: 112px; }
+.lt-met { display: flex; flex-direction: column; gap: 12px; }
+.lt-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.lt-met .lg-heading, .lg-later .lg-heading { font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
+.lm-list { list-style: none; margin: 0; padding: 0; }
+.lm-row { padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
+.lm-row:first-child { padding-top: 0; }
+.letters .lm-mark.rom { margin: 0; font-size: 1.375rem; line-height: 1.4; font-weight: 600; color: var(--ink); }
+.lm-text { margin: 0; line-height: 1.5; overflow-wrap: break-word; }
+.lm-row + .lm-text, .lm-list + .lm-text { padding: 16px 0 0; }
+.lm-example { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.lm-stack { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.lm-stack .rom, .lm-en { color: var(--ink-2); }
 .lg-later > .lg-group + .lg-group { margin-top: 16px; }
 .ll-list > li[hidden] { display: none; }
 .ll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -127,7 +149,6 @@
 .ll-row[data-state="open"] .ll-state { color: var(--primary); }
 .te.te-note { font-size: var(--te-sm); line-height: var(--te-sm-lh); padding-block: 0; }
 .la-side { flex: 1 1 0; min-width: 0; }
-.la-side .lc-well { min-width: 0; width: 100%; padding-inline: 4px; }
 .lc-example .stack { align-items: flex-start; }
 .ex-letter .lc-example .stack .te, .letters .lc-example .stack .te { line-height: 1.5; padding-block: 0; }   /* the sound sits right under the word */
 @media (max-width: 20em) { .la-side { width: 100%; } }
@@ -143,6 +164,13 @@
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-rom { grid-column: 2; grid-row: 1; justify-self: start; align-self: end; }
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > .lc-row { grid-column: 2; grid-row: 2; justify-content: flex-start; align-self: start; gap: 8px 12px; }
   .ex-letter-intro .letter-card:not(:has(.lw-on-carrier)) > :not(.lc-well):not(.lc-rom):not(.lc-row) { grid-column: 1 / -1; }
+  /* S39 S6: a sign's card: the wide well, then its sound and buttons on one line, so its example is not cut at 375x740 */
+  .ex-letter-intro .letter-card:has(.lw-on-carrier) { flex-flow: row wrap; justify-content: center; gap: 8px 16px; }
+  .ex-letter-intro .letter-card:has(.lw-on-carrier) > :not(.lc-rom):not(.lc-row) { flex: 1 0 100%; }
+  .ex-letter-intro .letter-card:has(.lw-on-carrier) > .lc-well { min-height: 128px; padding-block: 0; }
+  /* the example's spelling stands beside the word, its meaning under both: one line less on every letter card */
+  .ex-letter-intro .lc-example .stack { flex-flow: row wrap; align-items: baseline; justify-content: flex-start; gap: 0 10px; flex: 1 1 0; }
+  .ex-letter-intro .lc-example .stack > .en { flex: 1 0 100%; }
 }
 /* design 3 (sweep at 180 px): a vowel sign's carrier → syllable well is three hero glyphs wide; under 300 px it
    uses the extra-large size so the page never scrolls sideways */

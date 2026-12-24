@@ -7,7 +7,7 @@
 //   loadWords(L) -> Promise<[pool entry]>            S22: the course word pool (content/write-words.json, write/words.js
 //                                                    fromDoc), every word with lesson, base letters, unlocked, reason;
 //                                                    without the file: words of finished lessons (word.js wordList)
-//   loadPool() -> Promise<{L, S, cx, letters, syllables, clusters, words, wordMap, ids, lessonTitle, unitTitle}>
+//   loadPool() -> Promise<{L, S (null until strokes()), strokes(), cx, letters, syllables, clusters, words, wordMap, ids, lessonTitle, unitTitle}>
 //       ids: every writable id (letters, syllables, unlocked conjuncts, unlocked words); wordMap for ladder.describe
 //   pickRun(P, n = SESSION, now) -> [id]             S22: pickSession with at most NEW_WORDS never-written words
 //   groupStats(ids) -> {n, by: [new, watch, trace, fade, copy, recall, listen]}   S19 progress bar counts
@@ -28,6 +28,7 @@ import { makeCtx } from '../ex/common.js';
 import { wordList } from './word.js';
 import { fromDoc, fromList, NEW_WORDS, wordCounts, listJoin } from './words.js';
 import * as prog from './progress.js';
+import { myEntries } from './mywords.js';
 import { clusterParts } from './targets.js';
 
 export const clusterUnlocked = ids => ids.every(id => !id || prog.getItem(id).stage >= 3);
@@ -130,19 +131,26 @@ export async function loadWords(L) {
 }
 
 export async function loadPool() {
-  let L = null, S = null;
+  let L = null;
   try { L = await content.loadLetters(); } catch { L = null; }
-  try { S = await content.loadStrokes(); } catch { S = null; }
-  if (!L || !Array.isArray(L.letters)) return { L: null, S, cx: null, letters: [], syllables: [], clusters: [], words: [], wordMap: new Map(), ids: [], ...namesFrom(null, null) };
+  if (!L || !Array.isArray(L.letters)) return { L: null, S: null, strokes: async () => null, cx: null, letters: [], syllables: [], clusters: [], words: [], my: [], wordMap: new Map(), ids: [], ...namesFrom(null, null) };
   const cx = makeCtx({ carrier: L.carrier });
   const { letters, syllables, clusters } = writeItems(L, cx);
   let words = [];
   try { words = await loadWords(L); } catch { words = []; }
-  const wordMap = new Map(words.map(w => [w.id, w]));
-  const ids = [...letters, ...syllables, ...clusters.filter(c => c.unlocked).map(c => c.id), ...words.filter(w => w.unlocked).map(w => w.id)];
+  // S36 WRT-08: the learner's own words come before the course words; one with a letter not met yet is only
+  // practised when the learner opens it
+  let my = [];
+  try { my = myEntries({ letters: L.letters, taught: cx.taught }); } catch { my = []; }
+  const wordMap = new Map([...words, ...my].map(w => [w.id, w]));
+  const ids = [...letters, ...syllables, ...clusters.filter(c => c.unlocked).map(c => c.id),
+    ...my.filter(w => !w.unmet.length || store.get('writing')?.items?.[w.id]?.last).map(w => w.id), ...words.filter(w => w.unlocked).map(w => w.id)];
   let index = null;
   try { index = await content.loadIndex(); } catch { index = null; }
-  return { L, S, cx, letters, syllables, clusters, words, wordMap, ids, ...namesFrom(index, L) };
+  // S37: strokes.json (224 KB) is fetched when a drawing step opens, not with the hub: `await P.strokes()` fills P.S
+  const P = { L, S: null, cx, letters, syllables, clusters, words, my, wordMap, ids, ...namesFrom(index, L) };
+  P.strokes = async () => { if (!P.S) { try { P.S = await content.loadStrokes(); } catch { P.S = null; } } return P.S; };
+  return P;
 }
 
 export const SESSION = 8;
@@ -150,6 +158,20 @@ export const SESSION = 8;
 const sameDay = (a, b) => { const x = new Date(a), y = new Date(b); return x.toDateString() === y.toDateString(); };
 /** S25 G7: passed today = the last attempt was a pass, today (local day). */
 export const passedToday = (r, now = Date.now()) => !!(r && r.last && r.last.ok && sameDay(r.last.at, now));
+
+/** S36: words written from memory at least once ("I can write: N words"), the learner's own words included. */
+export function canWrite(P) {
+  const items = prog.allItems();
+  return [...(P.my || []), ...P.words].filter(w => prog.fromMemory(items[w.id])).map(w => w.id);
+}
+
+/** S36: what a run holds, for the hub's one line: {letters, joined, words, n, minutes}. */
+export function runCounts(ids) {
+  const k = [0, 0, 0, 0];
+  for (const id of ids) k[prog.kindOf(id)] += 1;
+  // about 35 seconds a letter, 60 a word (the critic's timings with a finger)
+  return { letters: k[0] + k[1], joined: k[2], words: k[3], n: ids.length, minutes: Math.max(1, Math.round((35 * (k[0] + k[1] + k[2]) + 60 * k[3]) / 60)) };
+}
 
 export function writeCounts(ids, now = Date.now()) {
   const items = prog.allItems();
@@ -161,12 +183,36 @@ export function writeCounts(ids, now = Date.now()) {
   return c;
 }
 
-/** S22: a practice run: due first, then learning, with at most NEW_WORDS never-written words (lesson order). */
+/** S36 WRT-01: a practice run with reserved places (progress.js pickReserved). */
 export function pickRun(P, n = SESSION, now = Date.now()) {
-  return prog.pickSession(P.ids, n, now, { isNew: id => String(id).startsWith('W:'), newMax: NEW_WORDS });
+  const items = prog.allItems();
+  const seen = (store.get('progress') || {}).letters || {};
+  const today = new Set(P.letters.filter(id => seen[id] && typeof seen[id].seen === 'string' && sameDay(seen[id].seen, now)));
+  // syllables an open word not yet written from memory is made of
+  const used = new Set([...P.words, ...(P.my || [])].filter(w => w.unlocked && !(items[w.id] && items[w.id].stage >= 5)).flatMap(w => w.units));
+  const built = (P.L && P.L.built) || {};
+  const syll = new Set(P.syllables.filter(id => {
+    const [c, s] = id.slice(2).split('+');
+    return used.has(((built[c] || {})[s] || {}).te);
+  }));
+  // the letters that hold back the fewest-missing words come before the other new letters
+  const near = P.words.filter(w => w.lessonDone && w.need.length).sort((a, b) => a.need.length - b.need.length).slice(0, 3);
+  return prog.pickReserved(P.ids, n, now, { today, syll, front: new Set(near.flatMap(w => w.need)) });
 }
 
 /** S19 progress bar: how many items sit at each stage (new = no record yet; recall = stage 4). */
+/** S36: "Practise words": due ones first, then at most two new, then the rest, least practised first. */
+export function pickWords(P, n = 5, now = Date.now()) {
+  const items = prog.allItems();
+  const ids = P.ids.filter(id => id.startsWith('W:'));
+  const st = id => (items[id] ? items[id].stage || 0 : -1);
+  const met = ids.filter(id => items[id] && items[id].last);
+  const due = met.filter(id => prog.isDue(prog.getItem(id), now) && !passedToday(items[id], now));
+  const fresh = ids.filter(id => !met.includes(id)).slice(0, NEW_WORDS);
+  const rest = [...met.filter(id => !due.includes(id)).sort((a, b) => st(a) - st(b)), ...ids];
+  return [...new Set([...due.slice(0, n - Math.min(fresh.length, 1)), ...fresh, ...rest])].slice(0, n);
+}
+
 export function groupStats(ids) {
   const items = prog.allItems();
   const by = [0, 0, 0, 0, 0, 0, 0];   // S22: the 7th is Listen (words with audio, after Recall)

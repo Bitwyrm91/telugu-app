@@ -4,7 +4,8 @@
 //   stop()                                           stops what is playing (its promise resolves)
 //   element()                                        the page's one <audio> element
 //
-// `itemOrLetter.audio` = {f, m}: paths written by the build (content.js audioUrl). When the
+// `itemOrLetter.audio` = {f, m}: paths written by the build (content.js audioUrl), each with ?v=<hash>
+// of its recording; the worker keeps every clip that was played (sw.js). When the
 // asked voice is missing (or fails to load) the other one plays. 'alt' takes female and male
 // in turn, one call to the next. The whole file is fetched and played from memory (iPhone
 // can't seek cached files). Slow = playbackRate 0.75 with the pitch kept.
@@ -39,7 +40,8 @@ async function objectUrl(path) {
   if (!b.type) b = new Blob([b], { type: 'audio/mpeg' });
   const obj = URL.createObjectURL(b);
   if (blobs.size >= MAX_BLOBS) {
-    const [oldUrl, oldObj] = blobs.entries().next().value;
+    // the oldest one goes, but never the clip that is playing
+    const [oldUrl, oldObj] = [...blobs].find(([, o]) => !el || el.src !== o);
     blobs.delete(oldUrl);
     URL.revokeObjectURL(oldObj);
   }

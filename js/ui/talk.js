@@ -1,18 +1,28 @@
 // ui/talk.js: conversations (SPECS S23). #/talk lists them by unit; #/talk/<id> runs one:
-// 1 Listen, 2 Your turn, 3 Swap roles, 4 Summary. No resume (leaving starts over).
-// The only thing written to the store is progress.talk[<id>] (talk.js record), on the summary.
+// 1 Listen, 2 Your turn (pick the line), 3 From memory (S39 S9: the learner's own lines again, said aloud from the
+// English and self-rated with ex/say.js, or picked by a learner who cannot speak now; a line rated "Not yet" comes
+// once more), 4 Summary, with the other part as an extra (it stores its mistakes and its time, never a second "done").
+// No resume (leaving starts over). The summary writes progress.talk[<id>] (talk.js record), the mistakes list
+// and the day's streak and goal count; nothing is written before it.
 
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import * as router from '../router.js';
 import { loadIndex, loadUnit } from '../content.js';
-import { h, icon, ensureStyles, makeCtx, teWords, revealRom, audioMsg, hasAudio, confidenceLabel } from '../ex/common.js';
-import { rowState, choiceOrder, picksPerRun, record } from '../talk.js';
-import { brandMark } from './te.js';
+import { h, icon, ensureStyles, makeCtx, teWords, revealRom, audioMsg, hasAudio, confidenceLabel, endAtRest } from '../ex/common.js';
+import { sayStep } from '../ex/say.js';
+import { speakStyles } from '../ex/speak.js';
+import { backLink, notFound } from './back.js';
+import { partMissing, retryPart } from './load-failed.js';
+import { rowState, choiceOrder, record, addMark, countFor } from '../talk.js';
+import { applyMistakes } from '../session.js';
+import * as streaks from '../streak.js';
+import { endArt } from './end-art.js';
 
 const CSS = ['../../css/lesson.css', '../../css/talk.css'];
 function styles() {
   ensureStyles();
+  speakStyles();   // now, so the first line said from memory is measured with its styles
   if (typeof document === 'undefined') return;
   for (const rel of CSS) {
     const href = new URL(rel, import.meta.url).href;
@@ -32,7 +42,6 @@ const MORE = {
   lock: `<rect x="5" y="11" width="14" height="9" rx="2" ${S}/><path d="M8 11V8a4 4 0 0 1 8 0v3" ${S}/>`,
   close: `<path d="M6 6l12 12M18 6L6 18" ${S}/>`,
   chevron: `<path d="M9 5l7 7-7 7" ${S}/>`,
-  swap: `<path d="M7 7h11l-3-3M17 17H6l3 3" ${S}/>`,
 };
 function icon2(name) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -54,25 +63,21 @@ export async function render(el, route) {
 async function listScreen(el) {
   const page = h('section', { class: 'talk-list', 'data-talk-list': '' });
   el.replaceChildren(page);
-  let index;
-  try { index = await loadIndex(); } catch { index = null; }
-  const title = h('h1', { class: 'screen-title', text: 'Talk' });
-  if (!index) {
-    // a11y phase 4: announced, with a way out (as Review and Stats)
-    page.append(title, h('div', { class: 'state-error', role: 'alert' }, h('p', { text: 'The conversations could not load. Check your connection and try again.' }),
-      h('a', { class: 'btn btn-quiet', href: '#/', text: 'Go to Learn' })));
-    return () => {};
-  }
+  const index = await loadIndex();   // S37: a failed load is main.js's shared view with "Try again"
+  const title = h('h1', { class: 'screen-title', text: 'Conversations' });
   const units = (index.units || []).filter(u => Array.isArray(u.dialogues) && u.dialogues.length);
-  page.append(title, h('p', { class: 'talk-intro', text: 'Short conversations built from lines you have learnt. Listen first, then take a part.' }));
+  page.append(backLink('#/practice', 'Practice'), title, h('p', { class: 'talk-intro', text: 'Short conversations built from lines you have learnt. Listen first, then take a part.' }));
   if (!units.length) {
     page.append(h('div', { class: 'state-empty' }, h('p', { text: 'No conversations yet. They open as you finish lessons.' })));
     return () => {};
   }
   const progress = store.get('progress') || {};
-  for (const u of units) {
-    let full = null;
-    try { full = await loadUnit(u.id); } catch { full = null; }
+  const loaded = await Promise.all(units.map(u => loadUnit(u.id).catch(() => null)));
+  const pm = loaded.every(Boolean) ? null
+    : partMissing(retryPart(() => Promise.all(units.map(u => loadUnit(u.id))), () => listScreen(el)));   // S38: said, with "Try again"
+  if (pm) page.append(pm);
+  for (const [i, u] of units.entries()) {
+    const full = loaded[i];
     const setting = id => ((full && full.dialogues) || []).find(d => d.id === id)?.setting || '';
     const lessonTitle = id => (u.lessons || []).find(l => l.id === id)?.title || '';
     const list = h('ul', { class: 'talk-rows', role: 'list' });
@@ -99,44 +104,41 @@ async function runScreen(el, id) {
   let gen = 0;               // bumped on leave/restart: a pending async step stops
   const page = h('section', { class: 'talk-run', 'data-talk-run': id });
   el.replaceChildren(page);
-  const fail = msg => {
-    page.replaceChildren(h('a', { class: 'btn btn-quiet', href: '#/talk', text: 'All conversations' }),
-      h('h1', { class: 'screen-title', text: 'Conversation' }), h('div', { class: 'state-empty' }, h('p', { text: msg })));
-  };
+  const fail = (title, text) => page.replaceChildren(notFound({ title, text, to: '#/talk', label: 'All conversations', nav: 'practice' }));
   let index, unit, d;
   try {
     index = await loadIndex();
     const u = (index.units || []).find(x => (x.dialogues || []).some(y => y.id === id));
     unit = u ? await loadUnit(u.id) : null;
     d = unit ? (unit.dialogues || []).find(x => x.id === id) : null;
-  } catch { d = null; }
-  if (!d) { fail('That conversation is not in the app.'); return () => {}; }
+  } catch (e) { if (e && e.load) throw e; d = null; }
+  if (!d) { fail("We can't find that conversation"); return () => {}; }
   const urow = index.units.find(x => x.id === unit.id);
   const lessonTitle = (urow.lessons || []).find(l => l.id === d.after)?.title || '';
   const st = rowState(d, store.get('progress') || {}, lessonTitle);
-  if (st.locked) { fail(st.reason + '.'); return () => {}; }
+  if (st.locked) { fail('This conversation is not open yet', st.reason + '.'); return () => {}; }
 
   // S23 rule 3: lines may be items of an earlier unit, so resolve ids from every unit up to this one (index order)
   const items = new Map();
   for (const u of index.units.slice(0, index.units.indexOf(urow))) {
-    let earlier = null;
-    try { earlier = await loadUnit(u.id); } catch { earlier = null; }
-    for (const it of (earlier && earlier.items) || []) items.set(it.id, it);
+    const earlier = await loadUnit(u.id);   // S38: a failed load is main.js's shared view with "Try again"
+    for (const it of earlier.items || []) items.set(it.id, it);
   }
   for (const it of unit.items || []) items.set(it.id, it);
   if (!d.lines.every(ln => items.has(ln.item) && (ln.wrong || []).every(w => items.has(w)))) {
-    fail('This conversation could not load. Check your connection and try again.');
+    fail("This conversation can't open", 'A line of it is missing in this version of the app. Pick another one.');
     return () => {};
   }
   const cx = makeCtx({ item: x => items.get(x) || null });
   const item = x => items.get(x);
   const name = who => d.speakers[who].name;
-  // design 2 #10: in "Your turn" and "Swap roles" the learner's own lines say "You" and the other side keeps
-  // its name; a side whose name is "You" but is not the learner's now is "Partner"
+  // design 2 #10: in "Your turn" and "From memory" the learner's own lines say "You" and the other side keeps
+  // its name; a side whose name is "You" but is not the learner's now is called by its part in the scene (S39 S4:
+  // d.guest, "Guest"), never "Partner", who is somebody else to this learner
   let curMe = null;
-  const label = who => (!curMe ? name(who) : who === curMe ? 'You' : /^you$/i.test(String(name(who)).trim()) ? 'Partner' : name(who));
+  const label = who => (!curMe ? name(who) : who === curMe ? 'You' : /^you$/i.test(String(name(who)).trim()) ? d.guest || 'Guest' : name(who));
   const other = d.you === 'a' ? 'b' : 'a';
-  const of = picksPerRun(d);
+  const of = 2 * d.lines.filter(l => l.who === d.you).length;   // the learner's lines, picked and then from memory
 
   // top bar
   const fill = h('span', { class: 'lp-fill' });
@@ -149,7 +151,17 @@ async function runScreen(el, id) {
   page.replaceChildren(h('h1', { class: 'visually-hidden', text: d.title }), top, body);
 
   let picked = 0, right = 0, runs = 0;
-  const total = 1 + of;
+  let said = 0;              // lines said from memory and rated Nearly or Got it
+  let marks = {};            // {itemId: 'wrong' | 'right'} of this run, for the mistakes list
+  let choosing = false;      // From memory by picking: "Can't speak now" was tapped
+  let atRest = () => {};     // the end screen's own watch on its bottom edge
+  let live = null;           // the say step on screen (its microphone is let go when it leaves)
+  const endStep = () => { if (live) live.destroy(); live = null; };
+  // Time spent for the day's total: gaps between taps, a long one counted as a minute at most.
+  let secs = 0, lastTap = Date.now();
+  const tick = () => { const t = Date.now(); secs += Math.min(60, (t - lastTap) / 1000); lastTap = t; };
+  page.addEventListener('click', tick, true);
+  let total = 1 + of;
   const progress = done => {
     const n = Math.min(done, total);
     fill.style.width = `${Math.round((n / total) * 100)}%`;
@@ -213,8 +225,9 @@ async function runScreen(el, id) {
   function listen() {
     curMe = null;
     gen++;
+    endStep();
     audio.stop();
-    picked = 0; right = 0;
+    picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now();
     progress(0);
     const conf = d.confidence === 'low'
       ? h('div', { class: 'talk-conf' }, confidenceLabel('low', null, { help: LOW_NOTE }))   // design 2 #6
@@ -227,9 +240,9 @@ async function runScreen(el, id) {
     const next = h('button', { type: 'button', class: 'btn btn-main talk-next', disabled: true, text: 'Your turn' });
     const skip = h('button', { type: 'button', class: 'btn btn-quiet talk-skip', text: 'Skip listening' });
     const [h2] = heading('Listen', null);
-    body.replaceChildren(h('div', { class: 'talk-head' },
+    body.replaceChildren(h('div', { class: 'talk-open' }, h('div', { class: 'talk-open-main' }, h('div', { class: 'talk-head' },
       h('p', { class: 'talk-title', text: d.title }), h2, h('p', { class: 'talk-setting', text: d.setting }), people, conf),
-    play, log, h('div', { class: 'talk-actions' }, next, skip));
+    play, log, h('div', { class: 'talk-actions' }, next, skip)), phrases()));
     const heard = new Set();
     play.addEventListener('click', async () => {
       gen++;
@@ -258,23 +271,40 @@ async function runScreen(el, id) {
     focusSoon(h2);
   }
 
-  // ---- parts 2 and 3: the learner plays `me`; swap hides the cue behind "Show hint"
-  function turn(me, swap) {
+  // S39 S7: on a wide screen the lines that come up stand beside the talk, each with its play button (talk.css)
+  function phrases() {
+    const seen = new Set();
+    const lines = d.lines.filter(l => !seen.has(l.item) && seen.add(l.item));
+    return h('section', { class: 'talk-phrases', 'aria-labelledby': 'talk-phrases-h' },
+      h('h2', { class: 'talk-retry-h', id: 'talk-phrases-h', text: 'Phrases that come up' }),
+      h('ul', { class: 'talk-retry-list', role: 'list' }, lines.map(retryRow)));
+  }
+
+  // ---- parts 2 and 3: the learner plays `me`; memory: they say the line before they see it; extra: the other part, after the end
+  function turn(me, memory, extra = false) {
     gen++;
+    endStep();
     curMe = me;
     audio.stop();
     const my = gen;
-    progress(1 + (swap ? countLines(d.you) : 0));
+    if (extra) { picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now(); }
+    total = 1 + (extra ? countLines(me) : of);
+    progress(1 + picked);
     const log = h('ol', { class: 'talk-log', 'aria-label': 'Conversation' });
     const stage = h('div', { class: 'talk-stage' });
-    const [h2, sub] = heading(swap ? 'Swap roles' : 'Your turn', asWho(me) + (swap ? ' Ask for a hint if you need the English.' : ''));
+    const [h2, sub] = heading(memory ? 'From memory' : 'Your turn', asWho(me, memory && !choosing));
     body.replaceChildren(h('div', { class: 'talk-head' }, h2, sub), log, stage);
-    page.dataset.part = swap ? 'swap' : 'turn';
+    page.dataset.part = memory ? 'memory' : 'turn';
     focusSoon(h2);
     let i = 0;
+    const missed = [];   // lines said from memory and rated "Not yet"
     const step = async () => {
       if (my !== gen) return;
-      if (i >= d.lines.length) { stage.replaceChildren(); return swap ? summary() : between(); }
+      if (i >= d.lines.length) {
+        stage.replaceChildren();
+        if (missed.length) return onceMore(missed.shift());
+        return memory ? summary(extra) : between();
+      }
       const line = d.lines[i];
       if (line.who !== me) {
         const li = bubble(line, { en: 'hide' });
@@ -286,7 +316,7 @@ async function runScreen(el, id) {
         if (r === 'fail') return continueBtn(stage, step);
         return step();
       }
-      ask(line, stage, log, swap, i, async (li) => {
+      const pick = () => ask(line, stage, log, memory, i, async (li) => {
         if (my !== gen) return;
         const r = await li.play();
         if (my !== gen) return;
@@ -294,37 +324,104 @@ async function runScreen(el, id) {
         if (r === 'fail') return continueBtn(stage, step);
         return step();
       });
+      if (!memory || choosing) return pick();
+      say(line, stage, log, i, (spoke, ok) => {
+        if (my !== gen) return;
+        if (spoke && !ok) missed.push(i);
+        if (!spoke) {   // the whole round goes on by picking, from this line
+          choosing = true;
+          sub.textContent = asWho(me, false);
+          return pick();
+        }
+        i++;
+        return step();   // the line was heard when the answer showed: straight on
+      });
+    };
+    // A missed line again, after the line it answers. The log starts afresh: it had the answer. This try is not counted.
+    const onceMore = async k => {
+      sub.textContent = 'Once more: a line you missed.';
+      log.replaceChildren();
+      const before = d.lines[k - 1];
+      if (before && before.who !== me) {
+        const li = bubble(before, { en: 'hide' });
+        log.append(li);
+        await li.play();
+        if (my !== gen) return;
+      }
+      say(d.lines[k], stage, log, k, () => { if (my === gen) step(); }, true);
     };
     step();
   }
 
-  // "You speak as Relative." / "Pick your lines." (when that speaker is called "You")
-  const asWho = who => (/^you$/i.test(name(who).trim()) ? 'Pick your lines.' : `You speak as ${name(who)}. Pick their lines.`);
+  // "You play the relative. Pick their lines." / "Pick your lines." (when that speaker is called "You")
+  const asWho = (who, aloud = false) => {
+    const you = /^you$/i.test(name(who).trim());
+    const todo = aloud ? `Say ${you ? 'your' : 'their'} lines in Telugu, then check yourself.` : `Pick ${you ? 'your' : 'their'} lines.`;
+    return you ? todo : `You play ${part(who)}. ${todo}`;
+  };
+  const part = who => d.play || `the ${name(who).toLowerCase()}`;
 
   const countLines = who => d.lines.filter(l => l.who === who).length;
 
   function continueBtn(stage, then) {
     const b = h('button', { type: 'button', class: 'btn btn-main talk-continue', text: 'Continue' });
-    b.addEventListener('click', () => { stage.replaceChildren(); then(); });
+    b.addEventListener('click', () => { holdFocus(page.querySelector('.talk-log > :last-child')); stage.replaceChildren(); then(); });
     stage.replaceChildren(h('div', { class: 'talk-actions' }, b));
     focusSoon(b);
   }
 
+  // The buttons with the focus are about to go: the newest line holds it until the next question (S31 #3).
+  function holdFocus(li) {
+    if (!li) return;
+    li.setAttribute('tabindex', '-1');
+    li.focus({ preventScroll: true });
+  }
+
+  // One learner line from memory (ex/say.js). onDone(true, said it) after a rating, onDone(false) for "can't speak now".
+  function say(line, stage, log, i, onDone, again = false) {
+    const host = h('div', { class: 'talk-say', 'data-line': String(i) });
+    stage.replaceChildren(h('p', { class: 'talk-ask', text: 'What do you say?' }), host);
+    live = sayStep(host, {
+      item: item(line.item), cx, voice: d.speakers[line.who].voice, slow: !!line.slow,
+      skipText: "Can't speak now, choose instead",
+      onRate(result) {
+        endStep();
+        if (result.skipped) { stage.replaceChildren(); onDone(false); return; }
+        const ok = result.correct || result.close;
+        if (!again) {
+          addMark(marks, line.item, ok);
+          picked++;
+          if (ok) { right++; said++; }
+          progress(1 + picked);
+        }
+        const li = bubble(line, { en: 'show' });
+        li.dataset.said = result.correct ? 'good' : result.close ? 'nearly' : 'again';
+        log.append(li);
+        holdFocus(li);
+        stage.replaceChildren();
+        scrollTo(li);
+        onDone(true, ok);
+      },
+    });
+    // S39 S9: two answers are enough here: said, or not yet
+    const nearly = host.querySelector('[data-rate="nearly"]'), good = host.querySelector('[data-rate="good"]'), q = host.querySelector('.say-rate-q');
+    if (nearly && good && q) { nearly.remove(); good.textContent = 'Said it'; q.textContent = 'Did you say it?'; }
+    const cue = host.querySelector('.en-prompt');
+    cue.setAttribute('tabindex', '-1');
+    const step = live;
+    requestAnimationFrame(() => { if (live === step) step.settleIn(); });
+    focusSoon(cue);
+  }
+
   // One learner line: cue and three choices. A right pick adds the bubble and plays it (onRight).
-  function ask(line, stage, log, swap, i, onRight) {
+  function ask(line, stage, log, memory, i, onRight) {
     const it = item(line.item);
-    const cue = h('p', { class: 'talk-cue', tabindex: '-1' }, `Say: “${it.en}”`);
-    let hint = null;
-    if (swap) {
-      cue.hidden = true;
-      hint = h('button', { type: 'button', class: 'btn btn-secondary talk-hint', text: 'Show hint' });
-      hint.addEventListener('click', () => { cue.hidden = false; hint.remove(); cue.focus({ preventScroll: true }); });
-    }
+    const cue = h('p', { class: 'talk-cue', tabindex: '-1' }, `Say: ${it.en}`);   // no quotes: a note may stand after the words, "hello (polite)"
     const prompt = h('p', { class: 'talk-ask', id: `talk-ask-${i}`, text: 'What do you say?' });
     const list = h('div', { class: 'choices talk-choices', role: 'group', 'aria-labelledby': `talk-ask-${i}` });
     const status = h('p', { class: 'visually-hidden talk-status', role: 'status' });
     let first = true;
-    const order = choiceOrder(line, `${d.id}:${swap ? 's' : 't'}:${i}:${runs}`);
+    const order = choiceOrder(line, `${d.id}:${memory ? 's' : 't'}:${i}:${runs}`);
     for (const cid of order) {
       const c = item(cid);
       const mark = h('span', { class: 'choice-mark', 'aria-hidden': 'true' });
@@ -337,6 +434,7 @@ async function runScreen(el, id) {
         if (cid === line.item) {
           picked++;
           if (first) right++;
+          addMark(marks, line.item, first);
           progress(1 + picked);
           b.classList.add('is-right');
           mark.append(icon('tick'));
@@ -345,6 +443,7 @@ async function runScreen(el, id) {
           const li = bubble(line, { en: 'show' });
           li.dataset.first = String(first);
           log.append(li);
+          holdFocus(li);
           stage.replaceChildren();
           scrollTo(li);
           onRight(li);
@@ -361,40 +460,90 @@ async function runScreen(el, id) {
       });
       list.append(b);
     }
-    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, prompt, hint, cue, list, status));
+    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, prompt, cue, list, status));
     scrollTo(stage);
-    focusSoon(swap ? hint : cue);
+    focusSoon(cue);
   }
 
   function between() {
-    const [h2, sub] = heading('Now swap roles', `${asWho(other)} The English cue stays hidden unless you ask for a hint.`);
-    const go = h('button', { type: 'button', class: 'btn btn-main talk-swap' }, icon2('swap'), h('span', { text: 'Swap roles' }));
-    go.addEventListener('click', () => turn(other, true));
-    body.replaceChildren(h('div', { class: 'talk-head' }, h2, sub), h('div', { class: 'talk-actions' }, go));
+    const [h2, sub] = heading('Now from memory', 'The same lines, with nothing to choose from. Hear the other side, say yours in Telugu, then check yourself. You see only the English.');
+    const go = h('button', { type: 'button', class: 'btn btn-main talk-swap', text: 'Say the lines' });
+    const pick = h('button', { type: 'button', class: 'btn btn-quiet talk-choose', text: "Can't speak now, choose instead" });
+    go.addEventListener('click', () => { choosing = false; turn(d.you, true); });
+    pick.addEventListener('click', () => { choosing = true; turn(d.you, true); });
+    body.replaceChildren(h('div', { class: 'talk-head' }, h2, sub), h('div', { class: 'talk-actions' }, go, pick));
     page.dataset.part = 'between';
     focusSoon(h2);
   }
 
-  function summary() {
+  function summary(extra = false) {
     gen++;
+    endStep();
+    tick();
     progress(total);
-    const now = new Date().toISOString();
+    const at = new Date();
     const p = store.get('progress') || {};
     const talk = { ...(p.talk || {}) };
-    talk[d.id] = record(talk[d.id], right, of, now);
-    store.set('progress', { ...p, talk });
+    const count = extra ? 0 : countFor(talk[d.id], at);   // S32 item 9: one a day for each conversation
+    if (!extra) {
+      // a best from when a run had another number of lines is kept as its share of today's
+      let prev = talk[d.id];
+      if (prev && prev.of > 0 && prev.of !== of) prev = { ...prev, best: Math.min(of, Math.round((prev.best / prev.of) * of)) };
+      talk[d.id] = record(prev, right, of, at.toISOString());
+      store.set('progress', { ...p, talk });
+    }
+    store.set('mistakes', applyMistakes(store.get('mistakes'), marks, at));
+    store.set('streak', streaks.record(store.get('streak'), at, { xp: 0, secs: Math.round(secs), count }));
     runs++;
-    const h2 = h('h2', { class: 'talk-part talk-score', tabindex: '-1', text: `${right} of ${of} right first time` });
+    const seen = new Set();
+    const missed = d.lines.filter(l => marks[l.item] === 'wrong' && !seen.has(l.item) && seen.add(l.item));
+    const h2 = h('h2', { class: 'screen-title sum-title talk-score', tabindex: '-1', text: 'Conversation complete' });
+    // S39 S4: a talk ends as a lesson does: the unit's kolam (a loop for each finished talk), the title, what it was, one line of
+    // numbers, what to try again, and the buttons at the bottom
+    const all = unit.dialogues || [];
+    const art = endArt({ done: all.filter(x => (talk[x.id] || {}).done).length, total: all.length, fresh: !extra && !((p.talk || {})[d.id] || {}).done });
+    const numbers = h('p', { class: 'sum-line' },
+      h('span', { class: 'sum-fraction', text: `${right} of ${total - 1} right first time` }),
+      said ? h('span', { class: 'sum-said', text: `${said} said from memory` }) : null);
     const again = h('button', { type: 'button', class: 'btn btn-secondary talk-again', text: 'Again' });
-    const done = h('a', { class: 'btn btn-main talk-done', href: '#/talk', text: 'Done' });
+    const done = h('a', { class: `btn ${missed.length ? 'btn-secondary' : 'btn-main'} talk-done`, href: '#/talk', text: 'Done' });
+    const review = missed.length
+      ? h('a', { class: 'btn btn-main talk-review', href: '#/review?go=mistakes', text: 'Practise these in Review' }) : null;
     again.addEventListener('click', () => listen());
-    body.replaceChildren(h('div', { class: 'talk-summary' },
-      brandMark('talk'),   // design 3 #10
-      h('p', { class: 'talk-title', text: d.title }), h2,
-      h('p', { class: 'talk-sub', text: right === of ? 'Every line right the first time.' : 'Play it again any time to practise.' }),
-      h('div', { class: 'talk-actions talk-end' }, done, again)));
+    // S39 S9: the other part, for who wants more
+    const swap = extra ? null : h('button', { type: 'button', class: 'talk-extra', 'data-card': '' },
+      h('span', { class: 'talk-row-icon' }, icon('bubbles')),
+      h('span', { class: 'talk-row-text' }, h('span', { class: 'talk-row-title', text: `Swap parts: you play ${part(other)}` }),
+        h('span', { class: 'talk-row-setting', text: 'An extra round, from memory' })),
+      h('span', { class: 'talk-row-go' }, icon2('chevron')));
+    if (swap) swap.addEventListener('click', () => turn(other, true, true));
+    const bar = h('div', { class: 'sum-actions talk-end' }, review, done, again);
+    const box = h('div', { class: 'lesson-summary talk-summary' },
+      h('header', { class: 'sum-head' }, art, h2),
+      h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-can' },
+        h('span', { class: 'sum-can-label', text: extra ? 'You took both parts in' : 'You took your part in' }), ' ', h('span', { class: 'sum-can-what', text: d.title }))),
+      numbers,
+      count ? h('p', { class: 'sum-goal' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'This counts for your daily goal' })) : null,
+      missed.length ? h('section', { class: 'talk-retry', 'aria-labelledby': 'talk-retry-h' },
+        h('h3', { class: 'talk-retry-h', id: 'talk-retry-h', text: missed.length === 1 ? 'Try this line again' : 'Try these lines again' }),
+        h('ul', { class: 'talk-retry-list', role: 'list' }, ...missed.map(retryRow))) : null, swap, bar);
+    body.replaceChildren(box);
     page.dataset.part = 'summary';
+    atRest();
+    atRest = endAtRest(box, bar);
     focusSoon(h2);
+  }
+
+  // A line to try again, or of the list beside the talk: the words, the meaning, and the speaker's own voice.
+  function retryRow(line) {
+    const it = item(line.item);
+    const msg = audioMsg();
+    const play = h('button', { type: 'button', class: 'audio-btn talk-replay', 'aria-label': `Play: ${it.en}` }, icon('play'));
+    const li = h('li', { class: 'talk-retry-row', 'data-item': line.item },
+      play,   // S39 S8: on the left, as in the notes, the Phrasebook and the answer sheet
+      h('div', { class: 'talk-retry-text' }, h('div', { class: 'talk-te' }, teWords(it, cx, 'md')), h('p', { class: 'en talk-en', text: it.en }), msg));
+    play.addEventListener('click', () => { playLine(line, li, msg); });
+    return li;
   }
 
   function focusSoon(node) {
@@ -403,5 +552,5 @@ async function runScreen(el, id) {
   }
 
   listen();
-  return () => { gen++; audio.stop(); };
+  return () => { gen++; endStep(); audio.stop(); atRest(); };
 }

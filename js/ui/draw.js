@@ -24,7 +24,8 @@
 // The pure check (checkStroke, R1: start, tracking, coverage, hint choice) is exported for unit tests.
 
 import * as content from '../content.js';
-import { h, ensureStyles, confidenceLabel } from '../ex/common.js';
+import { h, ensureStyles, confidenceMark } from '../ex/common.js';
+import * as prog from '../write/progress.js';
 import { isChecked } from '../write/review.js';
 import { teNode } from './te.js';
 import { strokeEntryOk } from '../exgen.js';
@@ -32,6 +33,7 @@ import { strokeEntryOk } from '../exgen.js';
 // ---- the stroke check (pure): moved to write/stroke.js (SPECS S17), re-exported here ----------
 
 import { BOX, pathLength, distToPolyline, checkStroke, isRelaxed, HINTS } from '../write/stroke.js';
+import * as strokeRules from '../write/stroke.js';
 import { strokeTarget, getTarget, strokeFit, targetFor, placement, FAMILY } from '../write/glyph.js';
 import { gradeShape } from '../write/shape.js';
 export { BOX, N_POINTS, MIN_LEN, HINTS, pathLength, resample, distToSegment, distToPolyline, decimate, TUNING, checkStroke, isRelaxed } from '../write/stroke.js';
@@ -255,6 +257,7 @@ export function lines(n, part = false) {
     free: i => `Now without the guide: stroke ${i + 1} of ${n}.`,
     traced: "That's it.",
     replay: 'Watch this stroke again.',
+    goOn: 'Good so far. Go on from the dot.',
   };
 }
 
@@ -414,10 +417,13 @@ function build(root, letterId, entry, letter, opts) {
   // R3/R5: one compact block; "partner" -> the app's partner-checked label, anything else Unverified
   // S25 B6: one line per screen: in the writing ladder the ladder says it once (opts.ladder: no block here)
   const kind = confidenceKind(entry, letterId);
-  // design 2 #6: the chip alone; its sentence opens from it
-  const conf = opts.ladder ? null : h('div', { class: 'draw-conf', 'data-confidence': kind }, confidenceLabel(kind, null, kind === 'low' ? { help: CONF_LOW } : {}));
+  // S35: a small mark; a tap says it. Nothing when a person checked it
+  const mark = opts.ladder ? null : confidenceMark(kind);
+  const conf = mark ? h('div', { class: 'draw-conf', 'data-confidence': kind }, mark) : null;
   panel.dataset.confidence = kind;
-  panel.append(...[h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live].filter(Boolean));
+  // the ladder has one place for the instruction and the message, above every pad
+  if (opts.lineHost) opts.lineHost.append(line);
+  panel.append(...[opts.lineHost ? null : h('div', { class: 'draw-head' }, dots, line), box, actions, conf, live].filter(Boolean));
   root.replaceChildren(panel);
 
   const K = fit ? REF_FIT / fit.s : 1;   // S25 A5: dots and numbers at one size on screen
@@ -458,9 +464,10 @@ function build(root, letterId, entry, letter, opts) {
     // one inline run (the line is a flex box: loose children would each become a block)
     line.replaceChildren(h('span', {}, ...(Array.isArray(text) ? text : [text])));
     line.toggleAttribute('data-hint', hint);
-    const spoken = line.textContent;
-    live.textContent = '';
-    const t = setTimeout(() => { timers.delete(t); if (alive) live.textContent = spoken; }, 30);
+    // a copy, not its bare text: the Telugu in it keeps its language, so a screen reader says it in Telugu
+    const spoken = line.firstChild.cloneNode(true);
+    live.replaceChildren();
+    const t = setTimeout(() => { timers.delete(t); if (alive) live.replaceChildren(spoken); }, 30);
     timers.add(t);
   }
   function btn(text, cls, onclick) {
@@ -472,7 +479,7 @@ function build(root, letterId, entry, letter, opts) {
   function setButtons(list) {
     list = list.filter(Boolean);
     const inPanel = panel.contains(document.activeElement);
-    const quiet = !opts.inLesson && !opts.ladder &&!list.some(b => b.classList.contains('draw-done-btn'))
+    const quiet = !opts.inLesson && !opts.ladder && !list.some(b => b.classList.contains('draw-done-btn'))
       ? btn('Done', 'btn-quiet draw-close', () => done()) : null;
     actions.replaceChildren(...list, ...(quiet ? [quiet] : []));
     // a focused button that went away: focus stays in the panel, on the line
@@ -583,6 +590,7 @@ function build(root, letterId, entry, letter, opts) {
   }
 
   function toWatch(fromFree = false) {   // fromFree: the learner has already traced the letter
+    part1 = null;
     stage = 'watch'; cur = 0; fails = 0; traced = fromFree;
     gDone.replaceChildren(); gGuide.replaceChildren(); gInk.replaceChildren();
     panel.classList.remove('is-free');
@@ -601,6 +609,7 @@ function build(root, letterId, entry, letter, opts) {
 
   function toTrace() {
     stopAnim();
+    part1 = null;
     stage = 'trace'; cur = 0; fails = 0; traced = false; inks = []; relaxedUsed = false;
     gDone.replaceChildren(); gInk.replaceChildren();
     panel.classList.remove('is-free');
@@ -613,6 +622,7 @@ function build(root, letterId, entry, letter, opts) {
 
   function toFree() {
     stopAnim();
+    part1 = null;
     stage = 'free'; cur = 0; fails = 0; guideOn = false; inks = []; relaxedUsed = false;
     gDone.replaceChildren(); gInk.replaceChildren(); gGuide.replaceChildren();
     panel.classList.add('is-free');
@@ -624,11 +634,13 @@ function build(root, letterId, entry, letter, opts) {
 
   function traceComplete() {
     traced = true;
+    if (!opts.ladder) prog.atCopy(letterId);   // S36 item 9: traced on the Letters screen: writing goes on at Copy
     gGuide.replaceChildren();
     finished(true);
     setAttrs();
     say(TXT.traced);
     // R8: in a lesson the step's Continue is the one primary; no in-panel Done
+    // in the ladder its own Next is the main button; the strokes can still be watched again (S16 revision 4)
     setButtons(opts.ladder ? [rewatch()] : opts.inLesson
       ? [btn('Without the guide', 'btn-secondary draw-free', () => { toFree(); focusLine(); }), rewatch()]
       : [btn('Without the guide', 'btn-main draw-free', () => { toFree(); focusLine(); }),
@@ -638,6 +650,7 @@ function build(root, letterId, entry, letter, opts) {
 
   function freeComplete() {
     stage = 'done';
+    if (!opts.ladder) prog.atCopy(letterId);
     gGuide.replaceChildren();
     finished(true);
     setAttrs();
@@ -699,10 +712,13 @@ function build(root, letterId, entry, letter, opts) {
     const p = ptrs.get(e.pointerId);
     if (!p) return;
     ptrs.delete(e.pointerId);
+    // S36: a dot is a tap: it never travels far enough to own a stroke
+    if (!owner && !cancelled && e.type === 'pointerup' && !ptrs.size && dotNext() && canDraw()) { startOwn(e.pointerId, p); }
     if (!owner || owner.id !== e.pointerId) return;
     const d = owner;
     owner = null;
-    if (e.type === 'pointercancel' || cancelled) { d.poly.remove(); return; }
+    // S36 item 7: a stroke the phone cut short keeps its ink when it is more than a blot
+    if (cancelled || (e.type === 'pointercancel' && pathLength(d.pts) < 60)) { d.poly.remove(); return; }
     judge(d);
   }
 
@@ -723,10 +739,43 @@ function build(root, letterId, entry, letter, opts) {
     if (stage === 'trace') traceComplete(); else freeComplete();
   }
 
+  const dotNext = () => cur < n && typeof strokeRules.isDot === 'function' && strokeRules.isDot(strokes[cur]);
+
+  // S36 item 7 (WRT-15), Trace only: a finger lifted on the way has not failed. The good part stays, a dot shows where it
+  // stopped, and the next stroke that starts near it is joined on and judged as one.
+  let part1 = null;   // {pts, poly, cur}
+  const JOIN = 130;
+  function dropPart(redraw = true) { if (!part1) return; part1.poly.remove(); part1 = null; if (redraw) showGuide(); }
+  function joinPart(d) {
+    if (!part1) return;
+    if (stage === 'trace' && part1.cur === cur && dist(part1.pts[part1.pts.length - 1], d.pts[0]) <= JOIN) d.pts = part1.pts.concat(d.pts);
+    dropPart();
+  }
+  function goodSoFar(d) {
+    if (stage !== 'trace' || dotNext()) return false;
+    for (let f = 0.9; f > 0.15; f -= 0.1) {
+      const head = cutAt(strokes[cur], f);
+      if (pathLength(head) < 60) return false;
+      const r = checkStroke(head, d.pts, 'trace');
+      if (r.ok) return true;
+    }
+    return false;
+  }
+
   function judge(d) {
     if (!canDraw() || cur >= n) { d.poly.remove(); return; }
+    joinPart(d);
     const res = checkStroke(strokes[cur], d.pts, stage);
     if (res.ignored) { d.poly.remove(); return; }
+    if (!res.ok && goodSoFar(d)) {
+      d.poly.setAttribute('points', ptsAttr(d.pts));
+      const dot = startDot(d.pts[d.pts.length - 1], 'draw-pulse draw-goon', 30 * K);
+      gGuide.querySelectorAll('.draw-pulse').forEach(x => x.remove());   // one dot to go to
+      gGuide.append(dot);
+      part1 = { pts: d.pts, poly: d.poly, cur };
+      say(TXT.goOn);
+      return;
+    }
     const guided = !res.ok && isRelaxed(letterId, cur) && res.hint !== HINTS.other;
     if (res.ok || guided) {
       d.poly.remove();

@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7QTPHtaVnRGJYTDQD4dtcZeCssdMCtEBuZdKeuonspg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>
 // F5/F7 (SPECS S12): runs before any paint. The chosen theme (no flash), and ?nosw=1, which
 // removes the offline copy (workers and telugu- caches) and reloads without it, even when the
-// saved JS is broken.
+// saved JS is broken. S37: when the app does not start (a file is missing, or nothing after 10 s) it
+// says so. The policy above allows this script by its hash: run tools/precache.py after a change here.
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem('telugu.settings') || 'null');
@@ -17,6 +19,35 @@
       document.querySelector('meta[name="color-scheme"]').setAttribute('content', t);
     }
   } catch (e) { /* no storage: the system theme */ }
+  var shown = null;
+  function stopped() {
+    var m = document.getElementById('main');
+    if (!m) { document.addEventListener('DOMContentLoaded', stopped); return; }
+    if (shown || m.childElementCount || m.dataset.ready === 'true') return;
+    shown = document.createElement('section');
+    shown.className = 'state-error load-failed';
+    shown.setAttribute('role', 'alert');
+    var h = document.createElement('h1');
+    h.className = 'screen-title';
+    h.tabIndex = -1;
+    h.textContent = 'Telugu';
+    var p = document.createElement('p');
+    p.textContent = 'Could not load this. Check your connection.';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-secondary';
+    b.textContent = 'Try again';
+    b.onclick = function () { location.reload(); };
+    shown.appendChild(h); shown.appendChild(p); shown.appendChild(b);
+    m.appendChild(shown);
+    h.focus();
+  }
+  // a module that did not arrive fires error on its <script>, one that cannot run on window
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t === window || (t && t.tagName === 'SCRIPT')) stopped();
+  }, true);
+  setTimeout(stopped, 10000);
   try {
     var q = new URLSearchParams(location.search);
     if (!q.has('nosw')) return;
@@ -46,6 +77,38 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/NotoSansTelugu.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NotoSans.woff2" as="font" type="font/woff2" crossorigin>
+<!-- modulepreload: tools/precache.py -->
+<link rel="modulepreload" href="js/aksharas.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/content.js">
+<link rel="modulepreload" href="js/copies.js">
+<link rel="modulepreload" href="js/errlog.js">
+<link rel="modulepreload" href="js/ex/common.js">
+<link rel="modulepreload" href="js/exgen.js">
+<link rel="modulepreload" href="js/live.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/merge.js">
+<link rel="modulepreload" href="js/phrases.js">
+<link rel="modulepreload" href="js/pwa.js">
+<link rel="modulepreload" href="js/report.js">
+<link rel="modulepreload" href="js/reviewpick.js">
+<link rel="modulepreload" href="js/router.js">
+<link rel="modulepreload" href="js/session.js">
+<link rel="modulepreload" href="js/srs.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/streak.js">
+<link rel="modulepreload" href="js/talk.js">
+<link rel="modulepreload" href="js/today.js">
+<link rel="modulepreload" href="js/ui/data-views.js">
+<link rel="modulepreload" href="js/ui/end-art.js">
+<link rel="modulepreload" href="js/ui/home-notices.js">
+<link rel="modulepreload" href="js/ui/home.js">
+<link rel="modulepreload" href="js/ui/load-failed.js">
+<link rel="modulepreload" href="js/ui/practice.js">
+<link rel="modulepreload" href="js/ui/save-file.js">
+<link rel="modulepreload" href="js/ui/te.js">
+<link rel="modulepreload" href="js/vendor/ts-fsrs.js">
+<!-- /modulepreload -->
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/offline.css">
 </head>
@@ -95,7 +158,6 @@
     </a>
   </nav>
   <main class="main" id="main" tabindex="-1"></main>
-  <aside class="side" id="side" aria-label="Your day" hidden></aside>
 </div>
 
 <noscript><p class="noscript">This app needs JavaScript turned on.</p></noscript>

@@ -11,7 +11,7 @@
   --wl-model: #1A8278;     /* the model: a dotted outline */
   --wl-trace: #9A8F84;     /* Trace and Show me: the model, solid */
   --wl-pass-ink: #1B6E36;
-  --wl-te-head: 48px;      /* S25 B1: the target's Telugu, one syllable */
+  --wl-te-head: max(48px, 2.25rem);   /* S25 B1: the target's Telugu, one syllable; stays the largest at 200 % text */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -29,40 +29,51 @@
 .wl > * { min-width: 0; }
 .wl > .wl-top { order: 1; }
 .wl > .wl-target { order: 2; }
-.wl > .wl-line { order: 3; }
+.wl > .wl-slot { order: 3; }
 .wl > .wl-padcol { order: 4; }
-.wl > .wl-verdict { order: 5; }
-.wl > .wl-tools { order: 6; }
-.wl > .wl-conf { order: 7; }
+.wl > .wl-foot { order: 5; }
+
+/* S38 W: large text (over about 115 %). ladder.js gives the pad (--wl-pad) what the words around it leave; at 200 % on a
+   phone that was 200 px, too small for a finger. From there on the pad keeps the size it has at normal text: the text
+   around it scrolls instead, and the pad with its two button rows still fits the window. --wl-big is 0 at normal text. */
+.wl { --wl-big: clamp(0px, (1rem - 18.5px) * 999, 360px);
+  --wl-side: max(var(--wl-pad, 100%), min(100%, max(var(--wl-big), 240px), 100dvh - 136px));   /* never under 240 px where the window has it */
+  --wl-row: max(var(--wl-pad, 100%), min(100%, max(var(--wl-big), 240px))); }
+/* queries in rem follow the reader's own text size, where a @media in em does not */
+.wl-target, .wl-padcol { container: wl / inline-size; }
 
 /* the header row: close, then the ladder (numbered dots; the current stage in words) */
-.wl-top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.wl-top > .wl-ladder { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wl-top { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; }   /* the close button stays with the first line */
+.wl-top > .wl-ladder { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 2px 10px; flex-wrap: wrap; }
 .wl-dots { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .wl-dots li { display: flex; }
-.wl-dots li[hidden] { display: none; }
-.wl-dot { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px;
-  border: 2px solid var(--border); color: var(--ink-2); background: var(--surface); font-size: 0.8125rem; font-weight: 600; line-height: 1;
+.wl-dots[hidden], .wl-dots li[hidden] { display: none; }
+.wl-dot { display: inline-flex; align-items: center; justify-content: center; width: clamp(24px, 1.5rem, 36px); height: clamp(24px, 1.5rem, 36px); border-radius: 50%;
+  border: 2px solid var(--border); color: var(--ink-2); background: var(--surface); font-size: min(0.8125rem, 20px); font-weight: 600; line-height: 1;
   font-variant-numeric: tabular-nums; }
 .wl-dots li[data-past] .wl-dot { background: var(--surface-2); color: var(--ink); border-style: solid; }
 .wl-dots li[data-on] .wl-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
 .wl-dot-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wl-stage-now { margin: 0; font-weight: 600; color: var(--ink); white-space: nowrap; }
-@media (max-width: 16.1875em) { .wl-stage-now { white-space: normal; } }   /* S25 A2: 360 px at 200 % */
+.wl-stage-now { margin: 0; font-weight: 600; color: var(--ink); min-width: 0; text-wrap: balance; }   /* wraps when large text needs it (S38 W) */
+
+/* S36 item 8: on a short phone the stage strip gives its room to the pad, unless the row is there for the close button */
+@media (max-height: 699px) and (max-width: 699px) { .wl-top[data-bare] { display: none; } }
 
 /* the target head (S25 B1): Telugu first and largest, then romanization, then meaning, with the speaker */
 .wl-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 16px; row-gap: 0; }
+/* from memory: the sound first; the Telugu comes after it, once it is written */
+.wl-recall:not(.wl-listen) .wl-target-te { order: 2; }
 .wl-target-te { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 2px; max-width: 100%; }
 /* design 3 #6: a hidden head glyph (Recall, Listen) keeps its slot, so the pad does not move when it shows */
 .wl-target-te[hidden] { display: flex; visibility: hidden; }
 .wl-target-te .te { font-size: var(--wl-te-head); line-height: 1.7; font-weight: 400; }
 .wl-target-te.wl-word-te { flex-basis: 100%; }
-.wl-target-te.wl-word-te .te { font-size: var(--wl-word-px, clamp(32px, 9vw, 40px)); white-space: nowrap; }
+.wl-target-te.wl-word-te .te { font-size: var(--wl-word-px, max(clamp(32px, 9vw, 40px), 1.5rem)); white-space: nowrap; }
 .wl-copy-word .wl-unit { padding: 0 3px; border-radius: 8px; border: 2px solid transparent; }
 .wl-copy-word .wl-unit[data-on] { border-color: var(--primary); background: var(--primary-bg); }
 .wl-target-row { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .wl-target-words { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.wl-rom { font-size: var(--rom-xl); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
+.wl-rom { font-size: var(--rom-xl); font-weight: 600; color: var(--ink); max-width: 100%; overflow-wrap: break-word; }
 .wl-rom[hidden], .wl-en[hidden], .wl-meaning[hidden] { display: none; }
 /* design 3: the meaning is never cut off with "…" (a long meaning wraps) */
 .wl-en { font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); max-width: 32ch; overflow-wrap: break-word; }
@@ -76,7 +87,7 @@
 .wl-sound-fail .btn { min-height: 48px; min-width: 48px; }
 
 /* the instruction: one line of plain text, no box (critic issue 10) */
-.wl-line { margin: 0; text-align: center; color: var(--ink); font-weight: 600; min-height: 3.4em; }
+.wl-line { margin: 0; text-align: center; color: var(--ink); font-weight: 600; }
 .wl-line[hidden] { display: none; }
 .wl-line:focus { outline: none; }
 .wl-line:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
@@ -86,25 +97,27 @@
 /* the pad column: the strip (words), the pad, the tools row (Undo, Clear, Check; Next in its place after a pass) */
 .wl-padcol { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .wl-body { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
-.wl-box { width: var(--wl-pad, 100%); max-width: 100%; min-width: min(200px, 100%); }
+.wl-box { width: var(--wl-side, 100%); max-width: 100%; min-width: min(200px, 100%); }
 .wpad { width: 100%; aspect-ratio: 1; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); overflow: hidden; }
 .wpad-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; overscroll-behavior: contain; cursor: crosshair; }
 .wl[data-result="pass"] .wpad { border-color: var(--right); }
 .wl[data-result="fail"] .wpad { border-color: var(--wrong); }
-.wl-actions { display: flex; justify-content: center; gap: 8px; width: var(--wl-pad, 100%); max-width: 100%; }
+.wl[data-result="fail"][data-close] .wpad { border-color: var(--wl-spot); }
+.wl-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: var(--wl-row, 100%); max-width: 100%; }
 .wl-actions:empty { display: none; }
-.wl-actions .btn { min-height: 48px; flex: 1 1 0; white-space: nowrap; padding-inline: 8px; }
+/* one row while the words fit; else a button goes to the next line, never over its neighbour (S38 W) */
+.wl-actions .btn { min-height: 48px; flex: 1 1 0; min-width: max-content; padding-inline: 8px; }
 .wl-actions .btn-main { flex: 1.6 1 0; }
 .wl .wl-draw { width: 100%; }
-.wl .draw { max-width: var(--wl-pad, 560px); margin-inline: auto; }   /* design 2 #4: the panel box is the pad size */
+.wl .draw { max-width: var(--wl-side, 560px); margin-inline: auto; }   /* design 2 #4: the panel box is the pad size */
 .wl .draw-head .draw-dots { display: none; }
 /* design 3 #4: in a lesson the box is the pad size but the panel is not: "Watch again" and "My turn" share one row,
    so at 360x640 the step's "My turn" and "Can't draw now" stay on screen (the title moves off screen when short) */
 .ex-draw .wl .draw { max-width: 100%; min-width: min(200px, 100%); }
-.ex-draw .wl .draw-box { width: var(--wl-pad, 100%); max-width: 100%; min-width: min(200px, 100%); margin-inline: auto; }
+.ex-draw .wl .draw-box { width: var(--wl-side, 100%); max-width: 100%; min-width: min(200px, 100%); margin-inline: auto; }
 .ex-draw .wl .draw-line { max-width: var(--wl-pad-line, 340px); margin-inline: auto; }
-.ex-draw .wl .draw-actions .btn { flex: 1 1 0; min-width: min(100%, 120px); }
+.ex-draw .wl .draw-actions .btn { flex: 1 1 0; min-width: max-content; }
 /* design 3 #4 + smaller note: on a phone up to 800 px tall the stage strip names the step, so the heading is
    kept for screen readers only and the step's Continue fits on Fade at 360x740 */
 @media (max-height: 800px) and (max-width: 699px) {
@@ -123,14 +136,19 @@
 .wl-strip-ink { display: block; }
 .wl-strip-cell .te { font-size: var(--te-md); line-height: 1.7; }
 
-/* the verdict slot: always there, two lines reserved (S25 B2) */
-.wl-verdict { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 3em; }
+/* S36 item 4: one slot above the pad, two lines high: the instruction, or in its place the message */
+.wl-slot { min-height: 3.4em; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.wl-slot[data-said] > .wl-line, .wl[data-result="pass"] .wl-slot > .wl-line, .wl[data-result="pass"] .wl-slot > .draw-line { display: none; }
+.wl-slot > .draw-line { min-height: 0; max-width: 40ch; }
+.wl-verdict { display: flex; flex-direction: column; align-items: center; }
+/* after a pass the stars and one sentence say it; "Copy passed." is for screen readers */
+.wl[data-result="pass"] .wl-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wl-say { margin: 0; text-align: center; color: var(--ink); max-width: 44ch; }
 .wl-say:empty { display: none; }
 /* design 3 #1: every line of the message is the same height: the line is 1.7 and the inline Telugu (1.25em) gets
    1.36, the same 1.7 of the line's own size, so a line with Telugu is no taller; a named look-alike carries its
    romanization and a 44 px play button that does not stretch its line */
-.wl-say { line-height: 1.7; }
+.wl-say { line-height: 1.6; }
 .wl-say .te, .wl-say .wl-inline-te { line-height: 1.5; }   /* design 4 #6: S29 #24 1.5 (a line with Telugu is ~3 px taller) */
 .wl-look-rom { color: var(--ink-2); font-weight: 500; padding-inline: 2px; }
 .wl-look-play { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -9px; vertical-align: middle;
@@ -140,15 +158,6 @@
 .wl-look-play { margin-inline-end: -11px; }
 .wl-say[data-hint] { font-weight: 600; }
 .wl-say:focus { outline: none; }
-.wl-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; list-style: none; margin: 0; padding: 0;
-  font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); }
-.wl-legend[hidden] { display: none; }
-.wl-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.wl-lg-sample { display: inline-block; flex: none; }
-.wl-legend [data-mark="missing"] .wl-lg-sample { width: 26px; height: 0; border-top: 5px dashed var(--wl-missing); }
-.wl-legend [data-mark="extra"] .wl-lg-sample { width: 14px; height: 14px; border-radius: 50%; border: 2px dashed var(--wl-extra); }
-.wl-legend [data-mark="differs"] .wl-lg-sample { width: 16px; height: 16px; border-radius: 50%; border: 5px double var(--wl-spot); }
-.wl-legend [data-mark="model"] .wl-lg-sample { width: 26px; height: 0; border-top: 3px dotted var(--wl-model); }
 .wl-result { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 12px; border-radius: 12px; background: var(--right-bg); color: var(--ink); }
 .wl-result[hidden] { display: none; }
 .wl-stars { display: inline-flex; gap: 4px; }
@@ -157,21 +166,9 @@
 .wl-praise { margin: 0; text-align: center; font-weight: 600; }
 .wl-diff-open { min-height: 44px; }
 .wl-diff-open[hidden] { display: none; }
-.wl-help { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--close-bg); }
-/* design 4 #5: the "Stuck?" help is one row (label + buttons, 44 px), no box, so it fits the room under the verdict
-   line at 360x740 and the page does not scroll (the pad stays put); it wraps only on a narrow column */
-.wl-help { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 0 4px; background: none; }
+.wl-help { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .wl-help[hidden] { display: none; }
-.wl-help-text { margin: 0; text-align: center; color: var(--ink); font-weight: 600; }
-/* design 4 #5: on a phone 680 px tall or less the verdict's rows sit closer, so the Stuck row fits at 360x640 too */
-@media (max-height: 680px) { .wl-verdict { gap: 2px; } }
-/* design 5 (round-4 leftover 1): the longest third-fail message (missing part, three lines) still left the Stuck row
-   below the window at 360x740 and 360x640. The message keeps its 1.7 lines (S29 B). On a phone up to 800 px tall
-   the verdict's rows sit 4 px apart; up to 680 px tall the ladder's rows sit 4 px apart and the target letter is
-   1.5 (S29 #24). No tap target changes (Show me / Skip stay 44 px, the tools row 48 px). */
-@media (max-height: 800px) and (max-width: 699px) { .wl-verdict { gap: 4px; } }
 @media (max-height: 680px) and (max-width: 699px) {
-  .wl-verdict { gap: 2px; }
   .wl { gap: 4px; }
   .wl-target-te .te { line-height: 1.5; }
 }
@@ -183,14 +180,29 @@
   grid-auto-columns: 44px; gap: 4px; margin: 0; flex: none; }
 .wl[data-strip="side"] .wl-strip-cell { width: 44px; height: 44px; padding: 0; }
 .wl[data-strip="side"] .wl-actions { margin-inline-start: calc(var(--wl-strip-w, 0px) + 8px); }
+@media (max-width: 323px) { .wl[data-strip="side"] .wl-body { margin-inline: -2px; width: calc(100% + 4px); } }   /* 320 px: 240 px for the pad beside the strip */
 [data-left] .wl[data-strip="side"] .wl-body { flex-direction: row-reverse; }
 [data-left] .wl[data-strip="side"] .wl-actions { margin-inline-start: 0; margin-inline-end: calc(var(--wl-strip-w, 0px) + 8px); }
-/* up to 680 px tall the 200 px pad is the floor, so a word also takes: the instruction's reserve at two lines
-   exactly (3em, was 3.4em), the pad and its button row 4 px apart, and that row's buttons at 44 px (was 48) */
-@media (max-height: 680px) and (max-width: 699px) {
-  .wl[data-strip="side"] > .wl-line { min-height: 3em; }
-  .wl[data-strip="side"] .wl-padcol { gap: 4px; }
-  .wl[data-strip="side"] .wl-actions .btn { min-height: 44px; }
+/* large text: "1 now" does not fit a 44 px cell, and the pad wants the width: the strip lies over the pad again */
+@container wl (max-width: 16.5rem) {
+  .wl[data-strip="side"] .wl-body, [data-left] .wl[data-strip="side"] .wl-body { flex-direction: column; align-items: center; }
+  .wl[data-strip="side"] .wl-strip { display: flex; }
+  .wl[data-strip="side"] .wl-strip-cell { width: auto; height: auto; padding: 2px 8px; }
+  .wl[data-strip="side"] .wl-actions, [data-left] .wl[data-strip="side"] .wl-actions { margin-inline: 0; }
+  .wl-target-te .te { line-height: 1.5; }
+  .wl-target-words { overflow-wrap: anywhere; }
+}
+/* the smallest phones: the name goes under the play button */
+@container wl (max-width: 10rem) {
+  .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .wl-target-words { align-items: center; text-align: center; max-width: 100%; }
+}
+/* beside the pad the name goes under the play button when its longest word does not fit next to it */
+@media (min-width: 700px) {
+  @container wl (max-width: 16.5rem) {
+    .wl-target-row { flex-wrap: wrap; justify-content: flex-start; row-gap: 4px; }
+    .wl-target-words { flex: 1 1 min-content; align-items: flex-start; text-align: start; max-width: 100%; }
+  }
 }
 /* Listen on a phone: the revealed spelling and "Show meaning" share one line when they fit (412 px wide);
    with the strip beside the pad, Replay shows its icon only (48 px; its words stay its name), so they fit at 360 */
@@ -202,17 +214,22 @@
 .wl[data-strip="side"] .wl-listen .wl-play { min-width: 48px; min-height: 48px; justify-content: center; padding-inline: 0; }
 .wl[data-strip="side"] .wl-listen .wl-play > span { position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; }
-.wl-help-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.wl-help-actions .btn { min-height: 44px; }
-
-/* the tools row: Hints, Compare (pressed: "Hide model"), Replay mine, I wrote it right */
+/* under the pad's buttons: the small mark, "I wrote it right" or "How they differ", and More */
+.wl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; min-height: 44px; }
+.wl-foot .conf-mark { margin: 0; }
+.wl-foot .conf-mark svg { width: max(18px, 1.125rem); height: max(18px, 1.125rem); }
+.wl-foot .conf-mark-help { flex-basis: 100%; order: 3; text-align: center; }
 .wl-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.wl-tools[hidden], .wl-tools .btn[hidden] { display: none; }
+.wl-tools .btn[hidden], .wl-actions .btn[hidden], .wl-more-wrap[hidden], .wl-menu[hidden] { display: none; }
+/* More opens over the page, upwards: nothing moves */
+.wl-more-wrap { position: relative; }
+.wl-menu { position: absolute; bottom: calc(100% + 4px); right: 0; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 8px;
+  width: max-content; min-width: 176px; max-width: calc(100vw - 32px); border-radius: 14px; background: var(--surface); border: 2px solid var(--border); box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.wl-menu .btn { justify-content: flex-start; text-align: left; }
+[data-left] .wl-menu { right: auto; left: 0; }
 .wl-tools .btn { min-height: 44px; }
 .wl-tools .btn[aria-pressed="true"], .wl-tools .btn.is-on { background: var(--primary-bg); border: 2px solid var(--primary); color: var(--ink);
   box-shadow: inset 0 2px 3px color-mix(in srgb, var(--ink) 25%, transparent); font-weight: 600; }
-.wl-conf { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.wl-conf[hidden] { display: none; }
 
 /* Watch without stroke data, and "See it" (joined letters, S25 G4) */
 .wl-watch, .wl-see { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: 16px; background: var(--surface);
@@ -258,30 +275,51 @@
 @media (min-width: 700px), (orientation: landscape) and (max-height: 540px) {
   .wl { --wl-cols: 2; --wl-te-head: 72px; display: grid; column-gap: 24px; row-gap: 8px; align-items: start;
     grid-template-columns: minmax(260px, 1fr) auto;
-    grid-template-rows: auto auto auto auto auto auto 1fr;
-    grid-template-areas: "top top" "target pad" "line pad" "verdict pad" "tools pad" "conf pad" ". pad"; }
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: "top top" "target pad" "slot pad" "foot pad" ". pad"; }
   .wl > .wl-top { grid-area: top; }
   .wl > .wl-target { grid-area: target; justify-content: flex-start; }
-  .wl > .wl-line { grid-area: line; text-align: left; }
+  .wl > .wl-slot { grid-area: slot; align-items: flex-start; }
+  .wl-slot > .wl-line, .wl-slot > .draw-line, .wl-slot .wl-say { text-align: left; }
+  .wl > .wl-slot > .wl-verdict { align-items: flex-start; }
   .wl > .wl-padcol { grid-area: pad; }
-  .wl > .wl-verdict { grid-area: verdict; align-items: flex-start; }
-  .wl > .wl-verdict .wl-say { text-align: left; }
-  .wl > .wl-verdict .wl-legend { justify-content: flex-start; }
-  .wl > .wl-tools { grid-area: tools; justify-content: flex-start; }
-  .wl > .wl-conf { grid-area: conf; }
+  .wl > .wl-foot { grid-area: foot; justify-content: flex-start; }
+  .wl-menu, [data-left] .wl-menu { right: auto; left: 0; }
   .wl .wl-target-te { justify-content: flex-start; }
-  .wl > .wl-padcol .wl-body, .wl > .wl-padcol { width: var(--wl-pad, 400px); }
+  .wl > .wl-padcol .wl-body, .wl > .wl-padcol { width: var(--wl-pad, 400px); --wl-row: 100%; }
   [data-left] .wl { grid-template-columns: auto minmax(260px, 1fr);
-    grid-template-areas: "top top" "pad target" "pad line" "pad verdict" "pad tools" "pad conf" "pad ."; }
+    grid-template-areas: "top top" "pad target" "pad slot" "pad foot" "pad ."; }
   /* the stroke panel (Watch / Trace with stroke data) takes the pad's place */
   .wl[data-stage="watch"] > .wl-padcol, .wl[data-stage="trace"] > .wl-padcol { width: var(--wl-pad, 400px); }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .wl { --wl-te-head: 48px; }
 }
+.wl-about { display: none; margin: 0; color: var(--ink-2); line-height: 1.6; overflow-wrap: break-word; }
+/* S39 S7: a wide, tall window: the page is wider, so the pad reaches its full 480 px, and the column beside it holds the
+   letter, its sound, what to do now, the stages by name and how the letter is made */
+@media (min-width: 48em) and (min-height: 600px) {
+  .shell[data-route="writeItem"] .main:has(.ww-slot > .wl) { max-width: calc(860px + 2 * 16px); }
+  .ww:has(.ww-slot > .wl) { max-width: none; }
+  .ww-slot > .wl { grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: "top top" "target pad" "slot pad" "steps pad" "about pad" "foot pad"; }
+  [data-left] .ww-slot > .wl { grid-template-areas: "top top" "pad target" "pad slot" "pad steps" "pad about" "pad foot"; }
+  .ww-slot > .wl > .wl-top:not([data-bare]) { display: contents; }
+  .ww-slot > .wl > .wl-top > .ww-close { grid-area: top; justify-self: start; }
+  .ww-slot > .wl > .wl-top > .wl-ladder { grid-area: steps; }
+  .ww-slot > .wl:not([data-stage="see"]) .wl-stage-now { display: none; }
+  .ww-slot > .wl[data-stage="see"] > .wl-top { display: flex; }   /* "How it joins" stands on top: no stages beside it */
+  .ww-slot > .wl .wl-dots { flex-direction: column; gap: 8px; }
+  .ww-slot > .wl .wl-dots li { align-items: center; gap: 10px; color: var(--ink-2); }
+  .ww-slot > .wl .wl-dots li[data-on] { color: var(--ink); font-weight: 600; }
+  .ww-slot > .wl .wl-dot-name { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .ww-slot > .wl > .wl-about { display: block; grid-area: about; max-width: 40ch; margin-top: 8px; }
+  /* from memory: nothing here tells how the letter looks */
+  .ww-slot > .wl:is([data-stage="recall"], [data-stage="listen"], [data-stage="see"], [data-stage="done"]) > .wl-about { display: none; }
+}
 
 /* ---- screens ---- */
-.ww { display: flex; flex-direction: column; gap: 16px; max-width: 800px; margin-inline: auto; width: 100%; min-width: 0; }
+.ww { display: flex; flex-direction: column; gap: 16px; max-width: 720px; margin-inline: auto; width: 100%; min-width: 0; }
 .ww-intro, .ww-note { margin: 0; color: var(--ink-2); }
 .ww-actions { display: flex; }
 .ww-actions .btn { min-height: 48px; flex: 0 1 280px; }
@@ -300,8 +338,7 @@
 .ww-play:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* S25 F1: the stage in words */
 .ww-stage { display: inline-flex; align-items: center; gap: 4px; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); font-weight: 600; text-align: center; }
-.ww-lock-icon { width: 16px; height: 16px; flex: none; }
-.ww-learn { min-height: 44px; font-size: var(--en-small); }
+
 .ww-flash { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); }
 .ww-live:empty { display: none; }
 .ww-live { margin: 0; color: var(--wrong); font-weight: 600; }
@@ -309,18 +346,14 @@
 .ww-group > .ww-h2 { margin: 0; }
 .ww-group > .ww-h2:focus { outline: none; }
 .ww-note { margin-bottom: 8px; }
-.ww-fold { align-self: flex-start; min-height: 44px; }
-.ww-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ww-chip { min-height: 44px; padding-inline: 14px; }
+
 .ww-first { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .ww-first-lead { margin: 0; }
-.ww-steps { margin: 0; padding-inline-start: 1.5em; display: flex; flex-direction: column; gap: 6px; }
+
 .ww-first .btn { align-self: flex-start; min-height: 44px; }
 .ww-close { min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .ww-close .icon { width: 24px; height: 24px; }
-/* S25 F2: the locked words of the open units stay folded until "Show N locked" */
-[data-words]:not([data-show-locked]) [data-open] .ww-item[data-locked-item],
-[data-words]:not([data-show-locked]) [data-open] .ww-lesson[data-all-locked] { display: none; }
+
 .ww-cell:hover { border-color: var(--primary); }
 .ww-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ww-cell .te.ww-glyph { font-size: var(--te-lg); line-height: 1.7; }
@@ -329,13 +362,10 @@
 .ww-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--border); }
 .ww-dot.is-past { background: var(--primary); border-color: var(--primary); }
 .ww-dot.is-on { border-color: var(--primary); }
-.ww-due { position: absolute; top: 3px; right: 3px; font-size: 0.75rem; line-height: 1.2; padding: 1px 6px; border-radius: 8px; background: var(--close-bg); color: var(--close); font-weight: 600; }
-.ww-back { align-self: flex-start; min-height: 44px; }
+
 .ww-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .ww-title:focus { outline: none; }
-.ww-title-rom { color: var(--ink-2); font-size: var(--en-body, 1rem); font-weight: 400; }
-.ww-honest { display: flex; flex-direction: column; gap: 4px; max-width: 560px; margin-inline: auto; width: 100%; }
-.ww-honest-text { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+
 .ww-session { display: flex; flex-direction: column; gap: 12px; }
 .ww-session-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ww-session-head[hidden], .ww-bar[hidden] { display: none; }
@@ -347,13 +377,6 @@
 .ww-done:focus { outline: none; }
 .lc-practise { min-height: 44px; }
 
-/* ---- S18: words, summary, free writing, review tail ---- */
-.ww-cell .te.ww-glyph.ww-word { font-size: var(--te-md, var(--te-lg)); overflow-wrap: anywhere; text-align: center; }
-.ww-grid-words { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
-/* S25 A1: no dimming; locked = dashed border, lock icon, reason (full-contrast text) */
-.ww-cell[data-locked] { border-style: dashed; border-width: 2px; background: var(--surface-2); }
-.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); text-align: center; overflow-wrap: break-word; }
-.ww-cell-word .ww-rom { text-align: center; }
 .ww-actions { gap: 8px; flex-wrap: wrap; }
 .ww-free-btn { min-height: 48px; }
 /* review r3 #5: on phones both actions are full width with the same edges */
@@ -374,15 +397,13 @@
 .ww-sum-move { grid-area: move; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 .ww-sum-row[data-moved="true"] .ww-sum-move { color: var(--right); font-weight: 600; }
 .ww-sum-skip { font-size: var(--en-small); color: var(--ink-2); }
-.ww-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
 .ww-label { font-weight: 600; }
-.ww-select { min-height: 44px; min-width: min(200px, 100%); max-width: 100%; padding: 0 12px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--ink);
-  font: inherit; }
+
 .ww-free { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 900px; margin-inline: auto; }
 .ww-free-box .wpad { width: 100%; }
 .ww-tail { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: var(--surface-2); }
 .ww-tail .ww-h2:focus { outline: none; }
-
 
 /* ---- S19: touch feel, the pass animation ---- */
 /* while a stroke is down: no text selection, no long-press menu, no pull-to-refresh or overscroll bounce */
@@ -397,49 +418,6 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 
 /* ---- S19: the progress view and joined letters ---- */
 .wp { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
-.wp-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
-.wp-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-/* phones: name above its bar, so every bar is full width and they line up; wider: one shared label column */
-.wp-group { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 4px 12px; }
-@media (min-width: 600px) {
-  .wp-groups { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 16px; }
-  .wp-group { grid-column: 1 / -1; grid-template-columns: subgrid; }
-}
-.wp-name { font-weight: 600; }
-.wp-count { color: var(--ink-2); font-weight: 400; font-size: var(--en-small); }
-.wp-seg { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--ink-2); }
-.wp-seg > span { display: block; height: 100%; min-width: 0; }
-.wp-seg > span + span { border-left: 1px solid var(--surface); }
-/* S25 F1: three kinds told apart by pattern, not hue: solid (from memory), stripes (learning), dots (new) */
-.wp-mem { background: var(--primary); }
-.wp-learn { background: repeating-linear-gradient(135deg, var(--primary) 0 3px, var(--surface) 3px 7px); }
-.wp-new { background: radial-gradient(circle, var(--ink-2) 1.2px, transparent 1.6px) 0 0 / 6px 6px, var(--surface); }
-.wp-seg > .wp-k + .wp-k { border-left: 2px solid var(--ink); }
-.wp-key.wp-mem, .wp-key.wp-learn, .wp-key.wp-new { border: 1px solid var(--ink-2); width: 16px; height: 16px; }
-.wp-counts { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); }
-@media (min-width: 600px) { .wp-counts { grid-column: 2; } }
-.wp-s0 { background: var(--line); }
-.wp-s1 { background: var(--border); }
-.wp-s2 { background: var(--close); }
-.wp-s3 { background: var(--primary); opacity: 0.6; }
-.wp-s4 { background: var(--primary); }
-/* review r3 #6: a group with nothing started shows words in a dashed outline, not a bare beige strip */
-.wp-group[data-idle] .wp-seg { height: auto; min-height: 24px; align-items: center; background: transparent; border-style: dashed; border-color: var(--border); border-radius: 12px; }
-.wp-group[data-idle] .wp-seg > span[data-seg] { display: none; }
-.wp-seg > .wp-idle { height: auto; padding: 1px 10px; border: 0; color: var(--ink-2); font-size: var(--en-small); }
-.wp-s5 { background: var(--right); }
-.wp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
-.wp-legend li { display: inline-flex; align-items: center; gap: 4px; }
-.wp-key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.wp-due, .wp-weak-text { margin: 0; }
-.wp-due strong { color: var(--ink); }
-.wp-weak { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.wp-weak-list { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.wp-weak-list li { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 8px; border-radius: 10px;
-  background: var(--close-bg); }
-.wp-weak-list .te { font-size: var(--te-md, 1.6rem); line-height: 1.7; }
-.wp-practise { min-height: 44px; }
-.ww-lock { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .ww-bar-fill { transition: none; }
@@ -549,37 +527,73 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .sm-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; flex: 1 1 120px; }
 .sm-bar > span { display: block; height: 100%; background: var(--primary); }
 
-/* S22: Listen (dictation after Recall) in the progress bar: the Recall green with stripes */
-.wp-s6 { background-color: var(--right); background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0 3px, transparent 3px 7px); }
-/* S22: the Words section by unit and lesson; later units closed */
-.ww-unit { display: block; margin: 0 0 12px; }
-.ww-unit + .ww-unit { border-top: 1px solid var(--line); padding-top: 10px; }
 .ww-h3 { margin: 0 0 6px; font-size: var(--en-body, 1rem); line-height: 1.4; font-weight: 700; color: var(--ink); }
-.ww-unit-n { font-weight: 400; color: var(--ink-2); font-size: var(--en-small); }
-.ww-h4 { margin: 8px 0 6px; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); }
-details.ww-unit > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0 4px; border-radius: 10px; }
-details.ww-unit > summary::-webkit-details-marker { display: none; }
-details.ww-unit > summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); margin-right: 6px; transition: transform 0.15s; flex: none; }
-details.ww-unit[open] > summary::before { transform: rotate(45deg); }
-details.ww-unit > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { details.ww-unit > summary::before { transition: none; } }
-.ww-reason { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); text-align: center; overflow-wrap: break-word; }
-.ww-cell[data-locked] .ww-reason { color: var(--ink); }
 
-/* design 2 #1: in the Watch/Trace panel the panel says its own result; an empty verdict slot takes no room there,
-   and in a lesson the target head is a little tighter, so the panel's buttons and the step bar fit at 360x740 */
-.wl[data-stage="watch"] > .wl-verdict, .wl[data-stage="trace"]:not([data-result]) > .wl-verdict { min-height: 0; }
+.ww-h4 { margin: 8px 0 6px; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); }
+
 .ex-draw .wl-target-te .te { line-height: 1.5; }
 
-/* design 2 leftover: the trainer's review chip sits centred under the pad like the panel's */
-.ww-honest { align-items: center; text-align: center; }
-
-/* design 3 #5: while "Show me" plays, My turn is the one primary: Check waits (space kept, so nothing moves)
-   until the learner draws or taps My turn */
-[data-ladder][data-showing] .wl-check { visibility: hidden; }
 /* design 3 (zoom sweep): under 240 px a long romanised word goes under its play button instead of pushing the page
    sideways; it wraps at spaces and breaks only if one word is wider than the screen */
 @media (max-width: 14.99875em) {
   .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
   .wl-target-words { align-items: stretch; text-align: center; max-width: 100%; }
 }
+
+/* ---- S36: the hub, the words lists, My words, the free pad, the week's picture ---- */
+.ww-start { display: flex; flex-direction: column; gap: 12px; }
+.ww-start .ww-go { min-height: 52px; }
+.ww-start .ww-intro { font-size: var(--en-body); }
+.ww-rows { display: flex; flex-direction: column; border-block: 1px solid var(--line); }
+.ww-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 4px; border: 0; background: none;
+  color: var(--ink); font: inherit; font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
+.ww-row + .ww-row { border-top: 1px solid var(--line); }
+.ww-row::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 6px; border-right: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); transform: rotate(45deg); }
+.ww-row:hover, .ww-wlink:hover .ww-wen { text-decoration: underline; text-underline-offset: 3px; }
+.ww-row:focus-visible, .ww-wlink:focus-visible, .ww-copy-cell:focus-visible, .ww-more > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+.ww-more > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
+.ww-more > summary::-webkit-details-marker { display: none; }
+.ww-more > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin-left: 2px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); }
+.ww-more[open] > summary::before { transform: rotate(45deg); }
+.ww-free-btn { align-self: center; }
+.ww > .screen-title { margin: -8px 0 0; }   /* S39: the title at the height every second-level screen has it */
+
+.ww-wlist { list-style: none; margin: 0; padding: 0; }
+.ww-wrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ww-wlink { flex: 1 1 0; min-width: 0; min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; color: var(--ink); text-decoration: none; }
+.ww-wte { font-size: var(--te-md); line-height: 1.6; overflow-wrap: anywhere; }
+.ww-wen { grid-row: 2; color: var(--ink-2); overflow-wrap: anywhere; }
+.ww-wlink .ww-stage { grid-row: 1 / 3; grid-column: 2; color: var(--ink-2); }
+.ww-unmet, .ww-ask { flex-basis: 100%; margin: 0; color: var(--ink-2); }
+.ww-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink); }
+.ww-ask > span { flex: 1 1 12em; }
+.ww-form { display: flex; flex-direction: column; gap: 4px; }
+.ww-form .btn { margin-top: 12px; }
+.ww-form .ww-label:not(:first-child) { margin-top: 8px; }
+.ww-input { width: 100%; min-height: 52px; padding: 6px 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+.ww-input.te { font-family: var(--font-te, inherit); font-size: var(--te-md); line-height: 1.6; }
+.ww-input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ww-input[aria-invalid="true"] { border-color: var(--wrong); }
+.ww-err { margin: 0; color: var(--wrong); font-weight: 600; }
+.ww-err:empty { display: none; }
+
+.ww-free-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ww-pick { min-height: 44px; }
+.ww-free { max-width: none; }
+.ww-free[hidden], .ww-copy[hidden] { display: none; }
+.ww-copy { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.ww-copy-cell { min-height: 64px; padding: 4px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.ww-copy-cell .te { font-size: var(--te-md); line-height: 1.6; }
+.ww-copy-cell[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+
+.ww-weekbox { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.ww-week { width: min(100%, 440px, calc((100dvh - 260px) * .8)); min-width: 200px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.ww-share { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
+.ww-share .sh-msg { margin: 0; text-align: center; }
+
+.ww-read { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: 16px; background: var(--surface-2); text-align: center; }
+.ww-read .ww-h2 { margin: 0; }
+.ww-read-te { font-size: var(--te-xl, 3rem); line-height: 1.6; overflow-wrap: anywhere; }
+.ww-read-row { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; }
+.ww-read-row [hidden] { display: none; }
+.ww-read-ans { margin: 0; }

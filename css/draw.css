@@ -54,7 +54,7 @@
 
 .draw-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .draw-actions:empty { display: none; }
-.draw-actions .btn { min-height: 48px; flex: 1 1 110px; white-space: nowrap; }
+.draw-actions .btn { min-height: 48px; flex: 1 1 110px; min-width: max-content; }   /* S38 W: side by side only while both fit */
 .draw-actions .btn-main { flex: 2 1 auto; }
 .draw-actions .btn-quiet { flex: 0 1 auto; }
 /* R5: one compact block: icon, label and the sentence, at most 2 lines at 360 px */
@@ -88,6 +88,7 @@
    never covers the panel's "My turn" / "Next" and nothing overlaps at 200 % zoom */
 .lesson-stage > .ex > .ex-actions.draw-step-actions, .draw-step-actions { position: static; flex-wrap: wrap; justify-content: center;
   padding-block: 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 660px) { .lesson-stage > .ex > .ex-actions.draw-step-actions { padding-bottom: env(safe-area-inset-bottom, 0px); } }   /* the 240 px pad fits 640 px */
 .draw-step-actions::before { content: none; }
 .draw-step-actions .btn { min-width: 0; }
 .draw-step-actions .btn[hidden] { display: none; }

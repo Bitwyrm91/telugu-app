@@ -1,4 +1,4 @@
-// talk.js: conversations, the pure part (SPECS S23 "Conversations"). No DOM, no store, no imports.
+// talk.js: conversations, the pure part (SPECS S23 "Conversations"). No DOM, no store.
 //
 //   lessonDone(progress, lessonId) -> bool
 //   rowState(d, progress, lessonTitle) -> {locked, reason, rec, text}     one row of #/talk
@@ -11,6 +11,9 @@
 //   picksPerRun(d) -> number                      choices in one run (every line, once: part 2 + part 3)
 //   record(prev, right, of, at) -> {done, best, of, at}
 //   mergeTalk(a, b), mergeTalkMap(a, b)           import merge: higher done, higher best, later at
+//   addMark(marks, itemId, ok), countFor(prev, now) -> 0 | 1                 after a run (S34 item 1)
+
+import { localDate } from './streak.js';
 
 export function lessonDone(progress, lessonId) {
   const l = progress && progress.lessons && progress.lessons[lessonId];
@@ -114,4 +117,18 @@ export function mergeTalkMap(a, b) {
     out[id] = Object.prototype.hasOwnProperty.call(out, id) ? mergeTalk(out[id], v) : (isObj(v) ? { ...v } : v);
   }
   return out;
+}
+
+// ---- after a run (S34 item 1) ----
+
+/** One line of a run into its {itemId: 'wrong' | 'right'} map: a miss stays a miss for the whole run. */
+export function addMark(marks, itemId, ok) {
+  if (marks[itemId] !== 'wrong') marks[itemId] = ok ? 'right' : 'wrong';
+  return marks;
+}
+
+/** What a finished conversation adds to the day's goal count: 1 the first time that day, then 0. */
+export function countFor(prev, now = new Date()) {
+  const t = prev && time(prev.at);
+  return t && localDate(new Date(t)) === localDate(new Date(now)) ? 0 : 1;
 }

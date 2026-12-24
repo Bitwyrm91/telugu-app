@@ -3,14 +3,17 @@
 // Screen modules live in js/ui/ (PLAN 4.1) and are written by later tasks. Each exports
 //   render(el, route) -> cleanup function, or nothing (may be async)
 // where `el` is the <main> element (emptied first) and `route` = {name, params, path}.
-// A screen may fill the Home side panel (#side, shown from 1100 px) and must un-hide it itself.
-// Until a screen's module exists, the shell shows a plain "not built yet" state for it.
+// The cleanup may also be an object with destroy(). When a screen's module or its content does not
+// arrive, the shell shows loadFailed() with "Try again" (S37).
 
+import './errlog.js'; // S37: first, so it hears every error
 import { start, setRedirect } from './router.js';
 import './store.js'; // first-run steps; shows the "can't be saved" banner when storage throws
+import './live.js'; // S37: Home, Practice and Progress are drawn again when another page saved
 import { retry as retryReports } from './report.js'; // E7: unsent reports are posted at every start (S3)
 import { get as getStored } from './store.js'; // E10: first-run check below
 import { register as registerOffline } from './pwa.js'; registerOffline(); // F7: the offline copy (S12)
+import { loadFailed } from './ui/load-failed.js';
 
 // route name -> [module in js/ui/, screen title, layout]
 // layout 'nav': main navigation shown. 'focus': navigation hidden (lesson, letter lesson,
@@ -21,24 +24,25 @@ const SCREENS = {
   lesson: ['lesson', 'Lesson', 'focus'],
   letters: ['letters', 'Letters', 'nav'],
   letterLesson: ['lesson', 'Letter lesson', 'focus'],
-  notes: ['notes', 'Grammar note', 'nav'],
+  notes: ['notes', 'Unit notes', 'nav'],
   settings: ['settings', 'Settings', 'nav'],
   devType: ['devtype', 'Typography', 'nav'],
   write: ['write', 'Writing', 'nav'],
   writeItem: ['write', 'Writing', 'focus'],
-  talk: ['talk', 'Talk', 'nav'],                 // S23 conversations
+  talk: ['talk', 'Conversations', 'nav'],                 // S23 conversations
   talkRun: ['talk', 'Conversation', 'focus'],
   phrases: ['phrases', 'Phrasebook', 'nav'],     // S24 phrasebook (reached by its address only for now)
-  game: ['../game/view', 'Play', 'focus'], // js/game/view.js (GAME-PLAN.md)
+  game: ['../game/view', 'Sky Shield', 'focus'], // js/game/view.js (GAME-PLAN.md)
   review: ['review', 'Review', 'nav'],     // S11 F2 (a run inside it switches to 'focus' itself)
-  stats: ['stats', 'Your progress', 'nav'], // S11 F3
+  stats: ['stats', 'Progress', 'nav'], // S11 F3
   practice: ['practice', 'Practice', 'nav'], // S27 A: the Practice tab
 };
 
 // Which main-navigation entry a route belongs to.
 const NAV_OF = { home: 'home', notes: 'home', letters: 'letters', settings: 'settings' };
 // S27 A: every practice mode lights up Practice (writing too, walk S22)
-for (const r of ['practice', 'review', 'write', 'writeItem', 'talk', 'talkRun', 'phrases', 'game', 'stats']) NAV_OF[r] = 'practice';
+for (const r of ['practice', 'review', 'write', 'writeItem', 'talk', 'talkRun', 'phrases', 'game']) NAV_OF[r] = 'practice';
+NAV_OF.stats = 'home';   // S35: Progress opens from the Today card
 
 // S27 D: one name for letter lessons ("Letters 3", course order) in the page title too.
 const LETTERS_TITLE = (() => {
@@ -97,7 +101,6 @@ const APP_NAME = 'Telugu';
 
 const shell = document.getElementById('shell');
 const main = document.getElementById('main');
-const side = document.getElementById('side');
 let cleanup = null;
 let ticket = 0;
 
@@ -125,12 +128,11 @@ function loading() {
     el('div', { class: 'skeleton skeleton-card' }));
 }
 
-function notBuilt(title, name) {
-  const box = el('section', { class: 'state-empty' },
-    el('h1', { class: 'screen-title' }, title),
-    el('p', {}, 'This screen is not built yet.'));
-  if (name !== 'home') box.append(el('a', { class: 'btn btn-quiet', href: '#/' }, 'Go to Learn'));
-  return box;
+// The browser may remember that a module did not arrive, so a new try is a reload; but only when the
+// file is there now, else the learner would be left with the browser's own error page.
+async function moduleRetry(file) {
+  const r = await fetch(file, { cache: 'no-store' });
+  if (r.ok) { location.reload(); await new Promise(() => {}); }
 }
 
 function failed(title) {
@@ -140,10 +142,16 @@ function failed(title) {
     el('button', { class: 'btn btn-secondary', type: 'button' }, 'Reload'));
 }
 
+// A screen returns its cleanup as a function, or an object with destroy() (S37, ENG-22).
+function leave(out) {
+  const end = typeof out === 'function' ? out : out && typeof out.destroy === 'function' ? () => out.destroy() : null;
+  if (end) { try { end(); } catch { /* old screen gone */ } }
+}
+
 async function show(route) {
   const mine = ++ticket;
   const [mod, title, layout] = SCREENS[route.name];
-  if (typeof cleanup === 'function') { try { cleanup(); } catch { /* old screen gone */ } }
+  leave(cleanup);
   cleanup = null;
 
   shell.dataset.layout = layout;
@@ -157,33 +165,39 @@ async function show(route) {
   if (route.name === 'lesson' || route.name === 'letterLesson') {
     try { sessionStorage.setItem('telugu.tried-lesson', JSON.stringify({ id: route.params.lessonId, at: Date.now() })); } catch { /* storage blocked */ }
   }
-  side.replaceChildren();
-  side.hidden = true;
   main.replaceChildren(loading());
   window.scrollTo(0, 0);
 
   let screen = null;
   try {
     screen = await import(`./ui/${mod}.js`);
-  } catch {
-    screen = null; // not written yet (a later task)
+  } catch (e) {
+    console.warn(`${mod}.js:`, e);
   }
   if (mine !== ticket) return;
 
   if (!screen || typeof screen.render !== 'function') {
-    main.replaceChildren(notBuilt(title, route.name));
+    main.replaceChildren(loadFailed(() => moduleRetry(new URL(`./ui/${mod}.js`, import.meta.url)), { title, home: route.name !== 'home' }));
   } else {
-    main.replaceChildren();
+    // Each visit draws into a box of its own. A screen that was left while it was still loading keeps
+    // drawing into its own box, which is no longer on the page, and never over the screen shown now.
+    const host = document.createElement('div');
+    host.className = 'screen-host';
+    main.replaceChildren(host);
     try {
-      const out = await screen.render(main, route);
-      if (mine !== ticket) { if (typeof out === 'function') out(); return; }
+      const out = await screen.render(host, route);
+      if (mine !== ticket) { leave(out); return; }
       cleanup = out;
     } catch (e) {
       console.error(e);
       if (mine !== ticket) return;
-      const box = failed(title);
-      box.querySelector('button').addEventListener('click', () => location.reload());
-      main.replaceChildren(box);
+      if (e && e.load) {
+        main.replaceChildren(loadFailed(() => show(route), { title, home: route.name !== 'home' }));
+      } else {
+        const box = failed(title);
+        box.querySelector('button').addEventListener('click', () => location.reload());
+        main.replaceChildren(box);
+      }
     }
   }
   main.dataset.ready = 'true';
@@ -198,6 +212,30 @@ async function show(route) {
     }
   }
   document.dispatchEvent(new CustomEvent('screen', { detail: route }));
+}
+
+// S37: quiet audio work once the first screen is up. Saved clips follow the content (newer recordings in,
+// dropped ones out); the open lesson and the next two are fetched before they are needed.
+let audioChecked = false;
+document.addEventListener('screen', e => {
+  const { name, params } = e.detail;
+  if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const open = (name === 'lesson' || name === 'letterLesson') && params.lessonId;
+  if (audioChecked && !open && name !== 'home') return;
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 300));
+  idle(async () => {
+    try {
+      const clips = await import('./clips.js');
+      if (open) await clips.keepLesson(open);
+      if (!audioChecked) { audioChecked = true; await clips.refreshSaved(); }
+      if (name === 'home') await clips.prepare();
+    } catch { /* the clips still play online */ }
+  });
+});
+
+// The read-only hooks the tests use (`el.__lesson` and so on) are found on <main>, whichever box holds the screen.
+for (const k of ['__lesson', '__game', '__onboard']) {
+  Object.defineProperty(main, k, { get: () => (main.querySelector('.screen-host') || {})[k] });
 }
 
 main.dataset.ready = 'false';

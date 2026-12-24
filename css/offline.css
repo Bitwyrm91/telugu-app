@@ -15,21 +15,6 @@
 .home-notices { display: grid; gap: 12px; margin-bottom: 24px; }
 .home-notices:empty { display: none; }
 
-/* -- the save reminder -- */
-.save-remind {
-  display: grid; gap: 8px; padding: 16px;
-  background: var(--surface); border: 2px solid var(--primary); border-radius: 16px;
-}
-.save-remind-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
-.save-remind-text { margin: 0; color: var(--ink-2); }
-.save-remind-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
-/* design 3 #9: below the path it is slim: a thin border, body-size title, the actions on one row */
-.home-notices-end { margin: 24px 0 0; }
-.home-notices-end .save-remind { gap: 4px; padding: 12px 16px; border-width: 1px; border-color: var(--border); }
-.home-notices-end .save-remind-title { font-size: var(--en-body, 1rem); line-height: 1.4; }
-.home-notices-end .save-remind-text { font-size: var(--en-small); line-height: var(--en-small-lh); }
-.home-notices-end .save-remind-actions { margin-top: 0; }
-
 /* -- "Download audio (n MB)" -- */
 .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .dl-text { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -48,5 +33,12 @@
 .unit-card.has-dl .unit-text { flex: 1 1 8ch; min-width: min(100%, 8ch); }   /* design 3 F1: never 0 wide */
 .unit-card .dl { flex: 1 0 100%; order: 9; padding-top: 12px; border-top: 1px solid var(--line); }
 
-/* on Letters: under the title */
-.letters > .dl { margin: -4px 0 16px; }
+/* -- S37: a file did not arrive (ui/load-failed.js); the update that another page started (pwa.js) -- */
+.load-failed { display: grid; justify-items: start; gap: 12px; }
+.load-failed > * { margin: 0; }
+.load-retry[aria-disabled="true"] { opacity: .6; }
+.part-missing {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--surface-2); color: var(--ink);
+}
+.updated-banner { position: sticky; top: 0; z-index: 30; justify-content: center; flex-wrap: wrap; }

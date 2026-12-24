@@ -25,7 +25,7 @@ export function resolve(e, L, S) {
   if (!e) return null;
   if (e.kind === 'letter' || e.kind === 'joined') {
     const d = describe(e.id, L, S);
-    return d ? { kind: e.kind, id: e.id, text: d.text, carrier: d.carrier, display: d.display, rom: d.rom || '' } : null;
+    return d ? { kind: e.kind, id: e.id, text: d.text, carrier: d.carrier, display: d.display, rom: d.rom || '', entry: d.entry || null } : null;
   }
   if (e.kind === 'syllable') return { kind: 'syllable', id: e.id, text: e.text, carrier: null, display: e.text, rom: romOfSyllable(L, e.text) };
   if (e.kind === 'word') {
@@ -82,7 +82,7 @@ export async function gradeSilently(it, strokes, layout, L) {
       rivals = xr; parts = xp; over = { ...xo, rivalQ: null };
     }
     await frameRivals(t, rivals);
-    const r = gradeShape(t, strokes, 'copy', { ...over, rivals, parts });
+    const r = gradeShape(t, strokes, 'copy', { entry: it.kind === 'letter' ? it.entry || null : null, ...over, rivals, parts });
     const rv = typeof r.rival === 'string' ? r.rival : r.rival ? (r.rival.t && r.rival.t.text) || r.rival.text || null : null;
     return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why), q: r.q, rival: rv };
   } catch {

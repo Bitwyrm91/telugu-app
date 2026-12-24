@@ -8,6 +8,23 @@
 import { h, icon } from '../ex/common.js';
 import { shareFile, download, copyText } from '../write/share.js';
 
+/** S36 item 12: "Share" for a picture (a canvas): the phone's share sheet, else it is saved as a file. */
+export function pictureBlock(canvas, name) {
+  const said = h('p', { class: 'sh-msg', role: 'status', 'aria-live': 'polite' });
+  const go = h('button', { type: 'button', class: 'btn btn-main', text: 'Share picture' });
+  // made ready now: Safari only opens the share sheet straight from the tap
+  const ready = new Promise(res => { try { canvas.toBlob(res, 'image/png'); } catch { res(null); } });
+  let blob = null;
+  ready.then(b => { blob = b; });
+  go.addEventListener('click', async () => {
+    const b = blob || await ready;
+    if (!b) { said.textContent = 'The picture could not be made.'; return; }
+    const r = await shareFile(name, b, 'image/png');
+    if (r === 'unsupported') { download(name, b, 'image/png'); said.textContent = 'Picture saved in your downloads.'; }
+  });
+  return h('div', { class: 'ww-share' }, go, said);
+}
+
 export function shareBlock({ label = 'Share results', file, build, empty = () => false, cls = '', main = true }) {
   const slot = h('div', { class: 'sh-slot', role: 'status', 'aria-live': 'polite' });
   const btn = h('button', { type: 'button', class: `btn ${main ? 'btn-main' : 'btn-secondary'} sh-share ${cls}`.trim() }, icon('bubbles'), h('span', { text: label }));

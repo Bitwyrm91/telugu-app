@@ -5,13 +5,11 @@
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { h } from '../ex/common.js';
-import { makeRng } from './core.js';
+import { makeRng, hasAudio, MODES } from './core.js';
 import * as music from './music.js';
 import * as sprites from './sprites.js';
 import * as scenery from './scenery.js';
 import { TOWN_SHAPE } from './scenery.js';
-
-export const BUILD = '2026-11-18 k';
 
 // ---- styles and icons ---------------------------------------------------------------------------
 
@@ -63,6 +61,35 @@ export function saveGame(fn) {
   return g;
 }
 export const scoreKey = (type, mode) => (type === 'arcade' ? `arcade.${mode}` : mode);
+
+// ---- the word pool of one run (S34) ---------------------------------------------------------------
+
+const LEAN_SIZE = 16;                      // a run plays at most 12 of these; the draw stays wide
+const LEAN = { miss: 4, due: 3, other: 1 }; // how much likelier a word is than one that is neither
+
+/**
+ * The words one run draws from: words on the mistakes list and words due for review are likelier to be in it.
+ * The same list comes back when it is short or has no such word. No word is in it twice, so how often a
+ * word repeats is still the game's own rule.
+ *   opts: {mode, mistakes: {id}, due: [id], rand}
+ */
+export function leanPool(words, { mode, mistakes = {}, due = [], rand = Math.random } = {}) {
+  const m = MODES[mode];
+  if (!m || m.kind !== 'words') return words;
+  const late = new Set(due), seen = new Set();
+  // as playSet: only words that can be played, one per answer
+  const can = words.filter(w => {
+    const k = m.ans === 'en' ? w.en : w.te;
+    if ((m.show === 'audio' && !hasAudio(w)) || k == null || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const weight = w => (Object.hasOwn(mistakes || {}, w.id) ? LEAN.miss : late.has(w.id) ? LEAN.due : LEAN.other);
+  if (can.length <= LEAN_SIZE || !can.some(w => weight(w) > LEAN.other)) return words;
+  // weighted draw without putting back: the largest rand^(1 / weight) win
+  return can.map(w => ({ w, k: Math.pow(rand(), 1 / weight(w)) }))
+    .sort((a, b) => b.k - a.k).slice(0, LEAN_SIZE).map(x => x.w);
+}
 
 // ---- the night backdrop ---------------------------------------------------------------------------
 

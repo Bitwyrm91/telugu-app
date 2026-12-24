@@ -1,25 +1,36 @@
 // streak.js: streak, daily goal, XP and the stats numbers (SPECS S11 F3). Pure: no DOM, no store.
 // The only caller that writes is session.finish (through record()).
 //
-// streak = {days: ['YYYY-MM-DD'], xp: {date: n}, count?: {date: n}, secs?: {date: n}}
+// streak = {days: ['YYYY-MM-DD'], xp: {date: n}, count?: {date: n}, secs?: {date: n}, cards?: {date: n}}
 // Dates are local calendar dates ('YYYY-MM-DD'); they are stepped as calendar dates (UTC arithmetic
 // on the date alone), never by adding 24 hours, so a 23- or 25-hour day changes nothing (S7).
 //
 //   localDate(d)                         the device's calendar date of a Date
 //   addDays(date, n)                     'YYYY-MM-DD' n calendar days later (n may be negative)
-//   current(streak, today)               run ending today, or yesterday when today has no entry yet
-//   longest(streak)                      the longest run
+//   current(streak, today)               days practised in the run that is still alive (today may be empty).
+//                                        S32: one missed day in any 7 is a rest day; it is not counted and
+//                                        does not end the run
+//   longest(streak)                      the longest run, by the same rule
+//   practised(streak, today)             every day ever practised, up to today: it never falls (S38)
+//   restUsed(streak, today)              true when the live run used its rest day in the last 7 days
 //   goalToday(streak, progress, goal, today) -> {done, goal}   done = streak.count[today]
-//   record(streak, now, {xp, secs})      a new streak with one finished session added
-//   merge(a, b)                          union of days; xp, count and secs higher per date
+//   record(streak, now, {xp, secs, count = 1, cards = 0, clear = false})   a new streak with one finished
+//                                        session added. S39, the goal's one rule: a lesson counts 1, and so do
+//                                        8 review `cards`, added up over the day. A review that leaves nothing
+//                                        to review (`clear`) counts 1 from 5 cards on
+//   merge(a, b)                          union of days; xp, count, secs and cards higher per date
 //   xpToday / xpTotal / secsTotal / last14
-//   cardStates(cards, cardIds)           {new, learning, known}   known = review state, stability >= 21
+//   cardStates(cards, cardIds)           {new, learning, known}   known = review state, stability >= 21, and
+//                                        said or written from memory once (S32; not asked of letters)
 //   stats({...})                         every number the stats screen shows
 //   dueText(dueIso, now)                 "in 3 hours" / "tomorrow" / "Mon 21 Dec"
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KNOWN_DAYS = 21;
 const REVIEW_STATE = 2; // ts-fsrs State.Review
+const REST_WINDOW = 7;   // one rest day in any 7 days
+export const CARDS_PER_GOAL = 8;   // S32 rule 9: reviewed cards that count as one session
+export const CLEAR_CARDS = 5;      // S39: enough when nothing is left to review after it
 
 export function localDate(d = new Date()) {
   const p = n => String(n).padStart(2, '0');
@@ -41,35 +52,42 @@ function days(streak) {
   return [...new Set(list.filter(d => typeof d === 'string' && DATE.test(d)))].sort();
 }
 
-/** Length of the run of consecutive dates ending at `end` (a date in `set`). */
-function runEnding(set, end) {
-  let n = 0;
-  for (let d = end; set.has(d); d = addDays(d, -1)) n++;
-  return n;
+/**
+ * Walks the calendar from the first stored date to `end` (today, or the last stored date).
+ * -> {run, best, rest}: the live run, the longest one, and the date of the live run's last rest day.
+ * `open`: `end` itself may still be empty (the day is not over), which is not a missed day.
+ */
+function walk(list, end, open) {
+  const set = new Set(list);
+  let run = 0, best = 0, rest = null;
+  for (let d = list[0]; d && d <= end; d = addDays(d, 1)) {
+    if (set.has(d)) { run++; if (run > best) best = run; continue; }
+    if (!run || (open && d === end)) continue;
+    if (rest === null || addDays(rest, REST_WINDOW) <= d) rest = d;
+    else { run = 0; rest = null; }
+  }
+  return { run, best, rest };
 }
 
 /**
- * The run ending today, or ending yesterday when today has no entry yet. Dates after today (the
- * clock was set back) are kept in the store and ignored here: the run ends at the latest stored
- * date <= today, and only counts while that date is today or yesterday.
+ * The run that is still alive today. Dates after today (the clock was set back) are kept in the
+ * store and ignored here.
  */
 export function current(streak, today) {
-  const list = days(streak).filter(d => d <= today);
-  if (!list.length) return 0;
-  const last = list[list.length - 1];
-  if (last < addDays(today, -1)) return 0;
-  return runEnding(new Set(list), last);
+  return walk(days(streak).filter(d => d <= today), today, true).run;
 }
 
 export function longest(streak) {
   const list = days(streak);
-  let best = 0, run = 0, prev = null;
-  for (const d of list) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
-    if (run > best) best = run;
-    prev = d;
-  }
-  return best;
+  return walk(list, list[list.length - 1], false).best;
+}
+
+export const practised = (streak, today) => days(streak).filter(d => d <= today).length;
+
+/** True when the live run has a rest day among the 7 days ending today. */
+export function restUsed(streak, today) {
+  const w = walk(days(streak).filter(d => d <= today), today, true);
+  return w.run > 0 && w.rest !== null && w.rest > addDays(today, -REST_WINDOW);
 }
 
 /** {done, goal}: sessions finished today (lessons + letter lessons + reviews) against settings.goal. */
@@ -80,7 +98,7 @@ export function goalToday(streak, progress, goal, today) {
 }
 
 /** A copy of `streak` with one finished session on the local date of `now`. */
-export function record(streak, now = new Date(), { xp = 0, secs = 0 } = {}) {
+export function record(streak, now = new Date(), { xp = 0, secs = 0, count = 1, cards = 0, clear = false } = {}) {
   const out = isObj(streak) ? structuredClone(streak) : {};
   out.days = Array.isArray(out.days) ? out.days : [];
   out.xp = isObj(out.xp) ? out.xp : {};
@@ -89,7 +107,16 @@ export function record(streak, now = new Date(), { xp = 0, secs = 0 } = {}) {
   const day = localDate(new Date(now));
   if (!out.days.includes(day)) { out.days.push(day); out.days.sort(); }
   out.xp[day] = n0(Number(out.xp[day])) + xp;
-  out.count[day] = n0(Number(out.count[day])) + 1;
+  let done = Math.max(0, Math.round(n0(Number(count))));
+  const more = Math.max(0, Math.round(n0(Number(cards))));
+  if (more) {   // small reviews add up over the day
+    out.cards = isObj(out.cards) ? out.cards : {};
+    const was = n0(Number(out.cards[day]));
+    out.cards[day] = was + more;
+    const full = Math.floor((was + more) / CARDS_PER_GOAL) - Math.floor(was / CARDS_PER_GOAL);
+    done += full || (clear && more >= CLEAR_CARDS ? 1 : 0);
+  }
+  out.count[day] = n0(Number(out.count[day])) + done;
   out.secs[day] = n0(Number(out.secs[day])) + Math.max(0, Math.round(secs));
   return out;
 }
@@ -102,10 +129,10 @@ function higher(a, b) {
   return nb > na ? b : a;
 }
 
-/** Two devices' streaks: days are a union; xp, count and secs are the higher value per date. */
+/** Two devices' streaks: days are a union; xp, count, secs and cards are the higher value per date. */
 export function merge(a, b) {
   const out = { days: [...new Set([...days(a), ...days(b)])].sort(), xp: {} };
-  for (const k of ['xp', 'count', 'secs']) {
+  for (const k of ['xp', 'count', 'secs', 'cards']) {
     const A = isObj(a && a[k]) ? a[k] : null, B = isObj(b && b[k]) ? b[k] : null;
     if (k !== 'xp' && !A && !B) continue;
     out[k] = { ...(A || {}) };
@@ -126,14 +153,16 @@ export function last14(streak, today) {
   return out;
 }
 
-/** Cards by state over the card ids of the compiled content (items and 'L:' letters). */
+/** Cards by state over the card ids of the compiled content (items and 'L:' letters). S32: a word counts
+ *  as known only once it was said or written from memory (`prod`); letters have no such step. */
 export function cardStates(cards, cardIds) {
   const out = { new: 0, learning: 0, known: 0 };
   for (const id of cardIds || []) {
     const c = cards && cards[id];
     if (!c) { out.new++; continue; }
     const f = c.fsrs || {};
-    if (Number(f.state) === REVIEW_STATE && Number(f.stability) >= KNOWN_DAYS) out.known++;
+    if (Number(f.state) === REVIEW_STATE && Number(f.stability) >= KNOWN_DAYS
+      && (c.prod || id.startsWith('L:'))) out.known++;
     else out.learning++;
   }
   return out;
@@ -152,6 +181,7 @@ export function stats({ streak, progress, cards, goal, ids, today }) {
   return {
     current: current(streak, today),
     longest: longest(streak),
+    practised: practised(streak, today),
     goal: goalToday(streak, progress, goal, today),
     xpToday: xpToday(streak, today),
     xpTotal: total,

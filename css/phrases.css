@@ -2,7 +2,8 @@
    Loaded by js/ui/phrases.js together with ex.css (audio buttons, te sizes, chips, confidence labels). */
 
 .pb { gap: 16px; padding-top: 0; }
-.pb-title { margin-bottom: 0; }
+.pb .pb-title { margin: 0; }
+.pb-house .pb-title { margin-top: 8px; }
 
 /* At 1024 px and wider the list may be up to 720 px wide (the usual column is 640 px). */
 @media (min-width: 1024px) {
@@ -10,18 +11,31 @@
   .pb { max-width: 720px; }
 }
 
-/* ---- the sticky bar: search, view chips, count line ---- */
+/* the link to "At their house" */
+.pb-house-link {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px 8px 16px;
+  background: var(--primary-bg); color: var(--ink); border-radius: 16px; text-decoration: none;
+}
+.pb-house-link > .icon { flex: none; width: 24px; height: 24px; color: var(--primary); }
+.pb-house-link-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pb-house-link-title { font-weight: 600; font-size: var(--en-body); line-height: var(--en-body-lh); }
+.pb-house-link-sub { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+.pb .back-link { align-self: flex-start; margin-bottom: -8px; }
+
+.pb-house-icon .i-again { display: none; }
+[data-again]:not([data-playing]) .pb-house-icon .i-again { display: block; }
+
+/* ---- the sticky bar: search, count, "Starred" ---- */
 .pb-bar {
   position: sticky; top: 0; z-index: 5;
-  display: flex; flex-direction: column; gap: 8px;
-  margin-inline: -6px; padding: 8px 6px 10px;
+  display: flex; flex-direction: column; gap: 2px;
+  margin-inline: -6px; padding: 8px 6px 2px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 /* a short window (a phone on its side, 200 % zoom): the bar scrolls away with the page */
 @media (max-height: 560px) { .pb-bar { position: static; border-bottom: 0; } }
 
-.pb-label { font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink); }
 .pb-search { position: relative; display: flex; align-items: center; }
 .pb-search-icon { position: absolute; left: 14px; color: var(--ink-2); pointer-events: none; }
 .pb-input {
@@ -35,18 +49,25 @@
 .pb-input { text-overflow: ellipsis; }
 @media (max-width: 18.74875em) { .pb-input { padding-left: 40px; } .pb-input::placeholder { font-size: 0.875rem; } }
 .pb-input:focus-visible { border-color: var(--primary); }
-.pb-input::-webkit-search-cancel-button { width: 20px; height: 20px; }
-
-.pb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.pb-chip {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 48px; min-width: 48px; padding: 0 16px; border-radius: 999px;
-  border: 2px solid var(--border); background: var(--surface); color: var(--ink);
-  font: inherit; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; cursor: pointer;
+/* S38: our own clear button in place of the browser's */
+.pb-input::-webkit-search-cancel-button { display: none; }
+.pb-search:has(.pb-wipe:not([hidden])) .pb-input { padding-right: 52px; }
+.pb-wipe {
+  position: absolute; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer;
 }
-.pb-chip-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); flex: none; }
-.pb-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-bg); font-weight: 600; }
-.pb-chip[aria-pressed="true"] .pb-chip-dot { border-color: var(--primary); background: var(--primary); box-shadow: inset 0 0 0 2px var(--primary-bg); }
+.pb-wipe[hidden] { display: none; }
+.pb-wipe .icon { width: 22px; height: 22px; }
+@media (hover: hover) { .pb-wipe:hover { background: var(--surface-2); color: var(--ink); } }
+
+.pb-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.pb-switch { position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font-weight: 500; font-size: var(--en-body); }
+.pb-switch-input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.pb-track { position: relative; flex: none; width: 52px; height: 32px; border-radius: 999px; background: var(--surface-2); border: 2px solid var(--border); transition: background 200ms; }
+.pb-thumb { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--border); transition: transform 200ms; }
+.pb-switch-input:checked + .pb-track { background: var(--primary); border-color: var(--primary); }
+.pb-switch-input:checked + .pb-track .pb-thumb { transform: translateX(20px); background: var(--on-primary); }
+.pb-switch-input:focus-visible + .pb-track { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 .pb-count {
   margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2);
@@ -58,11 +79,14 @@
 .pb-empty p { margin: 0; color: var(--ink); overflow-wrap: break-word; }
 
 /* ---- the list ---- */
-.pb-list { display: flex; flex-direction: column; gap: 24px; }
+.pb-list, .pb-part { display: flex; flex-direction: column; gap: 24px; }
+.pb-list { gap: 40px; }
+.pb-part { gap: 20px; }
+.pb-part-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 700; color: var(--ink); }
 .pb-unit { display: flex; flex-direction: column; gap: 12px; }
-.pb-unit-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
+.pb-unit-title { margin: 0; font-size: var(--en-body); line-height: var(--en-body-lh); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
 .pb-lesson { display: flex; flex-direction: column; gap: 6px; }
-.pb-lesson-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); overflow-wrap: break-word; }
+.pb-lesson-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); overflow-wrap: break-word; }
 .pb-rows {
   list-style: none; margin: 0; padding: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
@@ -72,11 +96,11 @@
 .pb-row { scroll-margin-top: 8px; scroll-margin-bottom: 8px; }
 .pb-row[data-open] { background: var(--surface); }
 
-.pb-head { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 4px; }
+.pb-head { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 8px; }
 .pb-main {
   flex: 1 1 auto; min-width: 0; min-height: 64px;
   display: flex; align-items: center; gap: 8px;
-  padding: 6px 4px 6px 10px; border: 0; border-radius: 12px;
+  padding: 6px 10px 6px 8px; border: 0; border-radius: 12px;
   background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
 }
 @media (hover: hover) { .pb-main:hover { background: var(--surface-2); } }
@@ -85,11 +109,6 @@
 .pb-stack .tew-word { align-items: flex-start; }
 .pb-stack .rom { line-height: 1.3; }
 .pb .pb-en { margin-top: 2px; font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); overflow-wrap: break-word; }
-.pb-not {
-  display: inline-block; margin-top: 4px; padding: 0 8px; border-radius: 999px;
-  background: var(--surface-2); color: var(--ink-2);
-  font-size: var(--en-small); line-height: 1.6; font-weight: 500;
-}
 .pb-chev { color: var(--ink-2); transition: transform 120ms cubic-bezier(.2, .8, .2, 1); }
 .pb-main[aria-expanded="true"] .pb-chev { transform: rotate(180deg); }
 .pb-play { flex: none; }
@@ -115,6 +134,26 @@
 .pb-tags .conf-wrap { margin-left: -8px; }
 .pb-reg { align-self: center; }
 .pb-note { margin: 0; color: var(--ink); line-height: 1.6; overflow-wrap: break-word; }
+
+/* ---- "At their house": five large phrases, read at arm's length ---- */
+.pb-house { gap: 8px; }
+.pb-house-how { margin: 0; color: var(--ink-2); font-size: var(--en-body); }
+.pb-house > .audio-msg:not(:empty) { align-items: flex-start; text-align: left; }
+.pb-house-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pb-house-card {
+  width: 100%; min-height: 96px; display: flex; align-items: center; gap: 12px; padding: 5px 14px 8px 16px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+}
+.pb-house-card[data-playing] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.pb-house-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.pb-house-card .te.pb-house-te { font-size: clamp(1.75rem, 8vw, 2.25rem); line-height: 1.4; font-weight: 400; }
+.pb-house .pb-house-rom { font-size: clamp(1.125rem, 5vw, 1.5rem); line-height: 1.3; margin: 0; }
+.pb-house .pb-house-en { font-size: clamp(1.125rem, 5vw, 1.375rem); line-height: 1.35; font-weight: 600; color: var(--ink); }
+.pb-house-icon { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-bg); color: var(--primary); }
+.pb-house-icon .i-bars { display: none; }
+[data-playing] .pb-house-icon .i-play { display: none; }
+[data-playing] .pb-house-icon .i-bars { display: block; }
 
 /* ---- "Show large" ---- */
 .pb-large {
@@ -154,17 +193,18 @@
   .pb-head { flex-wrap: wrap; justify-content: flex-end; padding: 2px 4px 6px 2px; gap: 0; }
   .pb-main { flex-basis: 100%; padding: 6px 2px 2px 8px; }
   .pb-panel { padding: 4px 8px 12px 8px; }
-  .pb-chip { padding: 0 12px; }
+  .pb-house-card { padding: 10px 12px; gap: 8px; }
+  .pb-house-icon { width: 40px; height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pb-chev { transition: none; }
+  .pb-chev, .pb-track, .pb-thumb { transition: none; }
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .pb-rows { box-shadow: none; }
+  :root:not([data-theme="light"]) .pb-rows, :root:not([data-theme="light"]) .pb-house-card { box-shadow: none; }
 }
-:root[data-theme="dark"] .pb-rows { box-shadow: none; }
+:root[data-theme="dark"] .pb-rows, :root[data-theme="dark"] .pb-house-card { box-shadow: none; }
 /* design 3 #11: with the left-aligned desktop column (1100 px and wider) the Phrasebook keeps its 720 px list */
 @media (min-width: 1100px) {
   .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"] .main { max-width: calc(720px + 40px + 24px); }

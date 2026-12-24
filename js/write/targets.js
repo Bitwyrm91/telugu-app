@@ -5,11 +5,12 @@
 //       letter    rivals: rivalIds look-alikes
 //       syllable  rivals: syllableRivals (first letter or vowel sign swapped), as in a word's akshara
 //       cluster   rivals: rivalIds (క్స / క్ష) + syllableRivals of the glyph (base letter swapped);
+//                 + every other joined letter of the course (also in `near`, S38);
 //                 parts: the base letter alone, drawn where it sits in the conjunct
 // Shared by the ladder and checks/write/accuracy.html, so the measured grader is the one the app runs.
 
 import { getTarget, targetFor, frameRivals } from './glyph.js';
-import { rivalIds, syllableRivals } from './rivals.js';
+import { handIds, rivalIds, syllableRivals, NEAR_SYLLABLE } from './rivals.js';
 
 const VIRAMA = '్';
 
@@ -25,8 +26,11 @@ export function clusterParts(glyph, letters = []) {
 // the joined letter's own refit (SHAPE.subFit)
 // S20: the difference-region verdict (shape.js diffVerdict) per kind, tuned on the ink sets: joined letters
 // need a clearer local win (k) and a surer hit on the small mark; syllables take marks up to 60 units
-export const CL = { subRivals: true, over: { missMax: 150, subFit: [60, 0.8, 1.15], diffK: 0.95, diffL: { k: 0.65, hit: 0.9, small: 30 } } };
-export const SYL = { over: { diffL: { k: 0.6, hit: 0.5, small: 60 } } };
+// S38 cellNearK: nearK for a word's syllable on its own pad (word.js WORD.over has its own for the wide pad): with 0.97 it
+// refused more right words, with 0.85 other joined letters passed
+export const CL = { subRivals: true, cellNearK: 0.9, over: { missMax: 150, subFit: [60, 0.8, 1.15], diffK: 0.95, diffL: { k: 0.65, hit: 0.9, small: 30 } } };
+// S38 nearK: 0.97 refused 4 points more right syllables of the human-like hand, 0.9 under 1 point, and lets as little through
+export const SYL = { over: { diffL: { k: 0.6, hit: 0.5, small: 60 }, nearK: 0.9 } };
 
 const tgt = async (text, o) => { try { return await getTarget(text, o); } catch { return null; } };
 
@@ -44,7 +48,7 @@ export function cellConjunct(text, letters = []) {
   for (const l of letters) {
     if (l.type === 'cluster' && [...l.glyph].length === 3 && l.glyph[0] === cp.base && l.glyph !== cp.base + VIRAMA + cp.sub) wrong.add(l.glyph + rest);
   }
-  if (cp.ids[1]) for (const r of rivalIds(cp.ids[1], letters)) {
+  if (cp.ids[1]) for (const r of handIds(cp.ids[1], letters)) {
     const l = letters.find(x => x.id === r), g = l && l.type === 'consonant' ? l.glyph : null;   // only a consonant can be a joined letter
     if (g && [...g].length === 1 && g !== cp.sub) wrong.add(cp.base + VIRAMA + g + rest);
   }
@@ -55,12 +59,52 @@ export function cellConjunct(text, letters = []) {
  *  drawn in the cell's frame. -> { parts: [target], rivals: [target] } */
 export async function cellTargets(t, text, letters = []) {
   const cc = cellConjunct(text, letters);
-  if (!cc) return { parts: [], rivals: [] };
+  if (!cc) return { parts: [], rivals: [], near: [] };
   const part = await tgt(cc.part, { frame: text });
   const rivals = [];
   for (const w of cc.rivals) { const r = await tgt(w); if (r) rivals.push(r); }
   await frameRivals(t, rivals);
-  return { parts: part ? [part] : [], rivals };
+  // S38: and every other joined letter of the course with the same sign (gradeShape over.near)
+  const near = (await nearTargets('cell', text, letters, t)).filter(r => !rivals.includes(r));
+  return { parts: part ? [part] : [], rivals, near };
+}
+
+/** S38: what else the learner may have written, whatever a hand list says -> [text]
+ *    a joined letter: every other joined letter of the course
+ *    a syllable (consonant + sign): the same sign on every other consonant, and the same consonant with every other sign,
+ *      and the measured ones where both differ (rivals.js NEAR_SYLLABLE) */
+export function nearTexts(kind, text, letters = []) {
+  const cps = [...String(text || '')], out = new Set();
+  if (kind === 'cluster') for (const l of letters) { if (l.type === 'cluster') out.add(l.glyph); }
+  if (kind === 'cell') { const rest = cps.slice(3).join(''); for (const l of letters) if (l.type === 'cluster' && [...l.glyph].length === 3) out.add(l.glyph + rest); }
+  if (kind === 'syllable' && cps.length === 2) {
+    const one = type => letters.filter(l => type.includes(l.type)).map(l => l.glyph.replace('◌', '')).filter(g => [...g].length === 1);
+    const cons = one(['consonant']), signs = one(['sign', 'mark']);
+    if (cons.includes(cps[0]) && signs.includes(cps[1])) {
+      for (const g of cons) out.add(g + cps[1]);
+      for (const g of signs) out.add(cps[0] + g);
+      for (const x of (NEAR_SYLLABLE[text] || '').split(' ')) if (x) out.add(x);
+    }
+  }
+  out.delete(text);
+  return [...out];
+}
+/** The targets of nearTexts, made once (getTarget keeps them), a few milliseconds at a time: the screen can draw and
+ *  take a touch in between. t: the asked item's target; a near look-alike is not drawn again in its frame. */
+const pause = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+export async function nearTargets(kind, text, letters = [], t = null) {
+  const out = [];
+  let t0 = performance.now();
+  for (const x of nearTexts(kind, text, letters)) {
+    const r = await tgt(x);
+    if (r) {
+      out.push(r);
+      r.inFrame ||= new Map();
+      if (t && !r.inFrame.has(t)) r.inFrame.set(t, null);
+    }
+    if (performance.now() - t0 > 8) { await pause(); t0 = performance.now(); }
+  }
+  return out;
 }
 
 export async function checkTargets(kind, text, { id = null, letters = [], carrier = null } = {}) {
@@ -99,8 +143,11 @@ export async function checkTargets(kind, text, { id = null, letters = [], carrie
     self = await tgt(tf.text, { carrier: tf.carrier });
   } else self = await tgt(text);
   if (self) await frameRivals(self, rivals);
+  // S38: and everything else near it; the grader judges the few nearest to the ink (shape.js nearestTo)
+  const near = kind === 'letter' ? [] : (await nearTargets(kind, text, letters, self)).filter(t => !rivals.includes(t));
+  rivals.push(...near);
   // the "look-alike also passes and scores higher" check (SHAPE.rivalQ) is for single letters only: on syllables,
   // joined letters and word cells it cost more right answers than it caught (checks/write/accuracy.txt)
-  return { rivals, parts, ...(kind === 'letter' ? {} : { rivalQ: null }), ...(kind === 'cluster' ? CL.over : {}),
+  return { rivals, parts, ...(near.length ? { near } : {}), ...(kind === 'letter' ? {} : { rivalQ: null }), ...(kind === 'cluster' ? CL.over : {}),
     ...(kind === 'syllable' ? SYL.over : {}) };
 }

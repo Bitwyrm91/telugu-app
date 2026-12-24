@@ -497,7 +497,7 @@ export function orders(item) {
 
 // ---- check ------------------------------------------------------------------------
 
-const CHOICE = new Set(['choice_te_en', 'choice_en_te', 'listen_choice', 'letter_sound', 'letter_name']);
+const CHOICE = new Set(['choice_te_en', 'choice_en_te', 'listen_choice', 'letter_sound', 'letter_name', 'situation', 'pattern_ask']);
 
 function isSkip(ex, answer) {
   if (answer && typeof answer === 'object' && answer.skip === true) return true;

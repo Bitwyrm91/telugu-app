@@ -79,7 +79,6 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-ask-box { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .talk-ask { margin: 0; font-weight: 600; }
 .talk-cue { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
-.talk-hint { align-self: flex-start; }
 .talk-choice .choice-body { display: flex; flex-direction: column; gap: 4px; }
 .talk-choice .tew { justify-content: flex-start; }
 .talk-choice .tew-word { align-items: flex-start; }
@@ -90,16 +89,39 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-actions { display: flex; flex-direction: column; gap: 8px; }
 .talk-actions .btn { width: 100%; }
 @media (min-width: 720px) { .talk-actions { flex-direction: row; } .talk-actions .btn { width: auto; min-width: 12rem; } }
-.talk-summary { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; }
-.talk-score { font-size: var(--en-h1); }
+/* S39 S4: the end has the lesson end's layout (lesson.css .lesson-summary, .sum-*); here only what a talk adds */
+.talk-body:has(> .talk-summary) { padding-bottom: 0; }
+.talk-summary { flex: 1 0 auto; }
+.talk-body:has(> .talk-summary) { flex: 1 0 auto; }
+.talk-summary > .talk-retry { width: 100%; padding-top: 0; text-align: start; }
+.talk-summary > .sum-actions { margin-top: auto; }
+.talk-summary .sum-fraction { white-space: normal; }   /* a very narrow window: "3 of 4 right first time" may take two lines */
+.talk-extra {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 16px; box-sizing: border-box; font: inherit; text-align: start; cursor: pointer;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+}
+.talk-extra:hover { border-color: var(--primary); }
+/* S39 S7: a wide screen has the lines that come up beside the talk */
+.talk-open, .talk-open-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.talk-phrases { display: none; }
+@media (min-width: 48em) {
+  .talk-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .talk-open .talk-actions { flex-direction: column; }
+  .talk-open .talk-actions .btn { width: 100%; }
+  .talk-phrases { display: flex; flex-direction: column; gap: 12px; }
+}
+/* From memory (ex/say.js): the step sits under the question, and its bar stays at the bottom edge */
+.talk-stage:has(.talk-say) { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.talk-say .ex { gap: 16px; }
+.talk-say .en-prompt:focus, .talk-line:focus { outline: none; }
+.talk-line:focus-visible .talk-bubble { outline: 3px solid var(--ink); outline-offset: 2px; }
+.talk-retry { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.talk-retry-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.talk-retry-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.talk-retry-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.talk-retry-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.talk-retry-row .talk-replay { flex: none; }
 
-/* design 3 #10: the app's Telugu mark (te.js brandMark): a muggu beside large letterforms, theme tokens only */
-.talk-mark { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding-block: 8px; }
-.talk-mark-svg { width: 72px; height: 72px; flex: none; }
-.talk-mark-line { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; }
-.talk-mark-dot { fill: var(--accent); stroke: var(--ink); stroke-width: 1; }
-.talk-mark-te { font-size: clamp(28px, 9vw, 40px); line-height: 1.6; color: var(--ink); font-weight: 500; white-space: nowrap; }
-.talk-mark { justify-content: flex-start; }
 /* design 3 (smaller note): a wrapped bubble keeps each word over its romanization as one unit: a clear gap
    between rows, a tighter one between words */
 .talk-te .tew, .talk-choice .tew { gap: 12px 10px; }
@@ -109,4 +131,6 @@ a.talk-row:hover { border-color: var(--primary); }
 @media (max-width: 18.74875em) {
   .talk-row { gap: 8px; padding: 12px 10px; }
   .talk-row-icon { display: none; }
+  /* one long word: it must fit at 200 % text on a small phone */
+  .talk-list .screen-title { font-size: 1.25rem; overflow-wrap: anywhere; }
 }

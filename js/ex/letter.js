@@ -18,8 +18,8 @@ import { teNode } from '../ui/te.js';
 import * as audio from '../audio.js';
 import * as content from '../content.js';
 import {
-  h, ensureStyles, makeCtx, audioButtons, autoplay, confidenceLabel, title, actionBar, showVerdict,
-  numberKeys, radioKeys, icon, shortcutOk, hasAudio, NO_AUDIO_HINT,
+  h, ensureStyles, makeCtx, audioButtons, autoplay, confidenceMark, title, actionBar, moreBelow, showVerdict,
+  numberKeys, radioKeys, showOrder, icon, shortcutOk, hasAudio, NO_AUDIO_HINT, builtClip,
 } from './common.js';
 
 const ON_CARRIER = new Set(['sign', 'mark', 'final']);
@@ -43,6 +43,35 @@ export function shownGlyph(l) {
 }
 
 /** A note that may name letters inside English: each Telugu run goes in through teNode. */
+// S39 L10: a built or typed syllable in its parts: the first letter, what is joined to it, the vowel, the closing sign
+const partsOf = te => {
+  const [, first = '', joined = '', vowel = '', close = ''] = String(te || '').normalize('NFC')
+    .match(/^([\u0c05-\u0c39\u0c58-\u0c5a])((?:\u0c4d[\u0c15-\u0c39])*)([\u0c3e-\u0c4c\u0c62\u0c63\u0c4d]?[\u0c55\u0c56]?)([\u0c00-\u0c03]*)/) || [];
+  return { first, joined, vowel, close };
+};
+const CLOSE = { '\u0c02': 'the closing m sound', '\u0c03': 'the closing h sound' };
+
+/** Why a built syllable is not the one that was asked, from the parts that really differ (never a part that is the same).
+ *  Returns one sentence ("The letter is right; the closing m sound is missing."), or '' when nothing differs. */
+export function buildWhy(want, built) {
+  const w = partsOf(want), b = partsOf(built), off = [];
+  const part = (key, name, extra) => {
+    if (w[key] === b[key]) return;
+    off.push(!b[key] ? `${name(w[key])} is missing` : !w[key] ? extra : null);
+  };
+  part('joined', () => 'the joined letter', 'no letter is joined to it');
+  if (off.includes(null)) off.splice(0, 1, 'what joins it is different');
+  // no sign is the built-in "a": a sound of its own, so it is another vowel and not a missing one
+  if (w.vowel !== b.vowel) off.push(w.vowel === '\u0c4d' ? 'no vowel sound comes after it' : b.vowel === '\u0c4d' ? 'the vowel sound is missing' : 'the vowel sound is different');
+  if (w.close !== b.close) {
+    off.push(!b.close ? `${CLOSE[w.close] || 'the closing sound'} is missing`
+      : !w.close ? `${(CLOSE[b.close] || 'the closing sound').replace('the', 'there is no')}` : 'the closing sound is different');
+  }
+  const list = off.length > 1 ? `${off.slice(0, -1).join(', ')} and ${off[off.length - 1]}` : off[0];
+  if (w.first !== b.first) return `The first sound is a different letter${list ? `, and ${list}` : ''}.`;
+  return list ? `The ${w.joined || b.joined ? 'first ' : ''}letter is right; ${list}.` : '';
+}
+
 export function noteNode(tag, cls, text) {
   const n = h(tag, { class: cls });
   for (const part of String(text || '').split(/([ఀ-౿‌‍]+)/)) {
@@ -86,19 +115,19 @@ export function letterCard(l, cx, opts = {}) {
     ? h('div', { class: 'lc-example', 'data-example': '' },
         h('p', { class: 'caption', text: 'Example' }),
         h('div', { class: 'stack-row' },
-          audioButtons(ex, cx, { label: 'Play the example' }),
+          audioButtons(ex, cx, { label: 'Play the example', one: true }),
           h('div', { class: 'stack' },
             teNode(ex.te, { class: 'te-lg' }),
             ex.rom ? h('span', { class: 'rom rom-lg', text: ex.rom }) : null,
-            ex.en ? h('p', { class: 'en', text: ex.en }) : null)),
-        h('div', { class: 'lc-conf lc-conf-example' }, confidenceLabel(ex.confidence)))
+            ex.en ? h('p', { class: 'en', text: ex.en }) : null),
+          confidenceMark(ex.confidence)))
     : null;
   return h('div', { class: 'letter-card', 'data-card': '', 'data-letter': l.id, 'data-type': l.type },
     well(l, cx),
     h('p', { class: 'lc-rom', text: l.rom || '' }),
     h('div', { class: 'lc-row' },
       audioButtons(l, cx, { label: 'Play the letter' }),
-      h('div', { class: 'lc-conf lc-conf-letter' }, confidenceLabel(l.confidence))),
+      opts.mark === false ? null : confidenceMark(l.confidence)),
     l.shape_note ? noteNode('p', 'lc-note', l.shape_note) : null,
     exBlock);
 }
@@ -109,20 +138,22 @@ export function lookalikeOf(l, letters, taught) {
   return (letters || []).find(o => o && o.id !== l.id && o.confusable === l.confusable && taught.has(o.id)) || null;
 }
 
-/** The look-alike card (DESIGN 7): the taught letter, "≠", the new letter; its shape note under. */
+/**
+ * The look-alike card (DESIGN 7): the taught letter, "≠", the new letter; its shape note under. S35 (UX-01): each
+ * side is the finished syllable alone, no carrier or arrow, so two signs fit the narrowest phone.
+ */
 export function lookalikeCard(l, other, cx) {
   const side = (x, isNew) => h('div', { class: `la-side${isNew ? ' is-new' : ''}`, 'data-letter': x.id },
     isNew ? h('span', { class: 'la-tag', text: 'new' }) : null,
-    well(x, cx),
+    h('div', { class: 'lc-well la-well' }, teNode(shownGlyph(x), { class: 'te-xl la-glyph' })),
     h('p', { class: 'lc-rom', text: x.rom || '' }),
-    audioButtons(x, cx, { label: `Play ${x.rom || 'letter'}` }));
+    audioButtons(x, cx, { label: `Play ${x.rom || 'letter'}`, one: true }));
   return h('div', { class: 'lookalike', 'data-card': '', 'data-group': l.confusable },
     h('h3', { class: 'la-title', text: 'Easy to mix up' }),
     h('div', { class: 'la-wells' },
       side(other, false),
       h('span', { class: 'la-ne', 'aria-hidden': 'true', text: '≠' }),
-      side(l, true)),
-    l.shape_note ? noteNode('p', 'la-note', l.shape_note) : null);
+      side(l, true)));   // the letter's note stands in its card just above: not said twice
 }
 
 function letterCtx(ctx) {
@@ -151,18 +182,21 @@ function renderIntro(ex, el, onAnswer, cx) {
     if (typeof cx.onContinue === 'function') cx.onContinue({ seen: true });
   });
   // design 3 (round-2 #23): a vowel sign or a mark is not called a letter
-  const head = l.type === 'sign' ? 'New vowel sign' : l.type === 'mark' ? 'New mark' : 'New letter';
-  root.append(title(head), letterCard(l, cx));
+  const head = ex.tricky ? 'A tricky one. Look again' : l.type === 'sign' ? 'New vowel sign' : l.type === 'mark' ? 'New mark' : 'New letter';
+  // S38 V9: the mark about the letter stands in the title row, as on the new-word card
+  root.append(h('div', { class: 'ex-head' }, title(head), confidenceMark(l.confidence)), letterCard(l, cx, { mark: false }));
   if (other) root.append(lookalikeCard(l, other, cx)); // S1: never append null (DOM writes "null")
-  root.append(h('div', { class: 'ex-actions' }, cont));
+  const bar = h('div', { class: 'ex-actions' }, cont);
+  root.append(bar);
   el.replaceChildren(root);
+  const endMore = other ? moreBelow(bar, root.querySelector('.lookalike')) : () => {};
   autoplay(l, cx);
   // Q3e minor 1: Enter anywhere outside a button continues (a focused Play button still plays).
   const onKey = e => {
     if (e.key === 'Enter' && !done && shortcutOk(e, root)) { e.preventDefault(); cont.click(); }
   };
   document.addEventListener('keydown', onKey);
-  return { root, showResult() {}, destroy() { document.removeEventListener('keydown', onKey); } };
+  return { root, showResult() {}, destroy() { endMore(); document.removeEventListener('keydown', onKey); } };
 }
 
 // ---- letter_sound / letter_name --------------------------------------------------------------
@@ -187,25 +221,26 @@ function renderChoice(ex, el, onAnswer, cx) {
   }
 
   const { bar, btn } = actionBar();
+  const order = showOrder((ex.choices || []).length, ex.id, cx.retry, ex.answer);   // S32 rule 25
   const tiles = (ex.choices || []).map((c, i) => {
     const body = sound
       ? h('span', { class: 'choice-body lx-choice-te' }, teNode(String(c), { class: 'te-xl' }))
       : h('span', { class: 'choice-body en lx-choice-rom', text: String(c) });
     const t = h('button', { type: 'button', class: `choice ${sound ? 'choice-te' : 'choice-en'}`,
       role: 'radio', 'aria-checked': 'false', 'data-index': String(i) },
-      h('span', { class: 'choice-key', 'aria-hidden': 'true', text: String(i + 1) }),
+      h('span', { class: 'choice-key', 'aria-hidden': 'true', text: String(order.indexOf(i) + 1) }),
       body,
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }));
     t.addEventListener('click', () => select(i));
     return t;
   });
-  const list = h('div', { class: `choices${sound ? ' lx-grid' : ''}`, role: 'radiogroup', 'aria-label': 'Choices' }, tiles);
+  const list = h('div', { class: `choices${sound ? ' lx-grid' : ''}`, role: 'radiogroup', 'aria-label': 'Choices' }, order.map(i => tiles[i]));
 
   function select(i) {
     if (done || i < 0 || i >= tiles.length) return;
     chosen = i;
     tiles.forEach((t, k) => { t.classList.toggle('is-selected', k === i); t.setAttribute('aria-checked', String(k === i)); });
-    mark(i);
+    mark(order.indexOf(i));
     btn.disabled = false;
   }
   function submit() {
@@ -214,12 +249,12 @@ function renderChoice(ex, el, onAnswer, cx) {
     btn.disabled = true;
     onAnswer(chosen);
   }
-  const mark = radioKeys(tiles, select, submit, () => done);
+  const mark = radioKeys(order.map(i => tiles[i]), k => select(order[k]), submit, () => done);
   btn.addEventListener('click', submit);
   const offKeys = numberKeys(i => {
     if (i >= tiles.length) return;
-    select(i);
-    if (list.contains(document.activeElement)) tiles[i].focus();
+    select(order[i]);
+    if (list.contains(document.activeElement)) tiles[order[i]].focus();
   }, root);
   const onEnter = e => {
     if (e.key === 'Enter' && !done && chosen >= 0 && shortcutOk(e, root)) { e.preventDefault(); submit(); }
@@ -252,7 +287,7 @@ function renderChoice(ex, el, onAnswer, cx) {
       });
       const extra = target ? [h('div', { class: 'lx-answer' }, letterGlyph(target, 'xl', cx.carrier),
         h('span', { class: 'rom rom-xl', text: target.rom || '' }),
-        h('div', { class: 'lx-conf' }, confidenceLabel(target.confidence)))] : [];
+        confidenceMark(target.confidence))] : [];
       showVerdict(root, { bar, btn }, result, cx, extra);
     },
     destroy() { offKeys(); document.removeEventListener('keydown', onEnter); },
@@ -261,19 +296,9 @@ function renderChoice(ex, el, onAnswer, cx) {
 
 // ---- letter_build ------------------------------------------------------------------------------
 
-/** The syllable's audio: from the letter lessons' syllables in letters.json. */
+/** The audio of a built answer, from letters.json; no letters file: no audio. */
 async function syllableAudio(te) {
-  try {
-    const L = await content.loadLetters();
-    const want = String(te || '').normalize('NFC');
-    for (const ls of (L && L.lessons) || []) {
-      for (const s of ls.syllables || []) if (String(s.te).normalize('NFC') === want && s.audio) return s;
-    }
-    for (const byC of Object.values((L && L.built) || {})) {
-      for (const b of Object.values(byC || {})) if (b && String(b.te).normalize('NFC') === want && b.audio) return b;
-    }
-  } catch { /* no letters file: no audio */ }
-  return null;
+  try { return builtClip(await content.loadLetters(), te); } catch { return null; }
 }
 
 function renderBuild(ex, el, onAnswer, cx) {
@@ -306,7 +331,8 @@ function renderBuild(ex, el, onAnswer, cx) {
   });
 
   const formsBox = h('div', { class: 'lb-forms', role: 'group', 'aria-label': 'Forms' });
-  const consBtns = (ex.consonants || []).map(g => {
+  const consOrder = showOrder((ex.consonants || []).length, ex.id, cx.retry);   // S32 rule 25: new order on a retry
+  const consBtns = consOrder.map(i => ex.consonants[i]).map(g => {
     const b = h('button', { type: 'button', class: 'tile lb-cons', 'data-glyph': g, 'aria-pressed': 'false' },
       teNode(g, { class: 'te-xl' }));
     b.addEventListener('click', () => pickCons(g));
@@ -325,7 +351,8 @@ function renderBuild(ex, el, onAnswer, cx) {
       b.addEventListener('click', () => pickForm(f, b));
       return b;
     });
-    formsBox.replaceChildren(h('p', { class: 'caption', text: 'Now pick its form' }), h('div', { class: 'lb-row' }, formBtns));
+    formsBox.replaceChildren(h('p', { class: 'caption', text: 'Now pick its form' }), h('div', { class: 'lb-row' },
+      showOrder(formBtns.length, `${ex.id}:${g}`, cx.retry).map(i => formBtns[i])));
   }
   function pickForm(f, b) {
     if (done || cons === null) return;
@@ -355,12 +382,12 @@ function renderBuild(ex, el, onAnswer, cx) {
       if (!result.correct) {
         for (const b of formBtns) if (String(b.dataset.te).normalize('NFC') === want) b.classList.add('is-answer');
       }
+      if (cx.verdict === false) { showVerdict(root, bar, result, cx); return; }   // S39 L3: the sheet gives the answer, once
       const box = h('div', { class: 'lb-result', 'data-card': '' },
         h('p', { class: 'caption', text: 'The syllable' }),
         h('div', { class: 'stack' }, teNode(syl.te || ex.answer || '', { class: 'te-xl' }),
           syl.rom ? h('span', { class: 'rom rom-xl lb-rom', text: syl.rom }) : null),
-        // In a lesson (verdict:false) the feedback sheet carries the label instead.
-        cx.verdict === false ? null : h('div', { class: 'lb-conf' }, confidenceLabel(syl.confidence)));
+        confidenceMark(syl.confidence));
       root.insertBefore(box, bar.bar);
       showVerdict(root, bar, result, cx);
     },

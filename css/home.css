@@ -2,8 +2,6 @@
 
 .home-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .home-head .screen-title { position: relative; z-index: 1; }
-/* .muggu base rules: app.css (design 4 #8, loaded on every page) */
-.home-muggu { width: 72px; height: 72px; }
 
 .home-path { display: grid; gap: 32px; padding-bottom: 24px; }
 
@@ -12,10 +10,10 @@
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-wrap: nowrap;   /* design 2 #14: Notes never drops under the text */
+  flex-wrap: wrap;   /* S38: beside the text while the title has 6.25rem, else "Unit notes" takes its own line */
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 12px;
   padding: 16px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -23,12 +21,11 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / .06);
 }
 @media (min-width: 820px) { .unit-card { padding: 24px; } }
-.unit-muggu { display: none; }   /* design 1 #8: one kolam per screen (the page header's) */
-.unit-card .unit-notes { align-self: flex-end; }
-.unit-text { position: relative; min-width: 0; flex: 1 1 auto; }
-.unit-card .unit-notes { flex: none; }
-/* design 3 F1: at 200% zoom the text keeps at least 8 characters of width; Notes wraps under it instead */
-@media (max-width: 21.24875em) { .unit-card { flex-wrap: wrap; } .unit-card .unit-text { flex: 1 1 8ch; min-width: min(100%, 8ch); } }
+.unit-text { position: relative; min-width: 0; flex: 1 1 6.25rem; }
+.unit-card .unit-notes { flex: none; align-self: center; margin-inline: auto -8px; padding-inline: 8px; }
+/* S38: the unit's kolam, before its name; sized in px, so it never pushes the name with large text */
+.unit-art { flex: none; align-self: center; line-height: 0; }
+@media (max-width: 819.98px) { .unit-card { column-gap: 8px; } .unit-art { margin-inline: -4px 0; } .unit-card .unit-notes { gap: 6px; padding-inline: 6px; } }
 .unit-kicker { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
 .unit-title { margin: 2px 0 6px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .unit-progress {
@@ -99,7 +96,7 @@
 }
 .node-title {
   font-weight: 500;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
 }
 .node-state { color: var(--ink-2); }
 
@@ -121,8 +118,8 @@
   margin-bottom: 4px;
   padding: 2px 12px;
   border-radius: 999px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--primary-bg);   /* S35: the Today card has the only filled button */
+  color: var(--primary);
   font-size: var(--en-small);
   line-height: var(--en-small-lh);
   font-weight: 600;
@@ -172,29 +169,6 @@
 .side-badge .icon { width: 14px; height: 14px; }
 .side-label { align-items: center; text-align: center; max-width: 96px; }
 
-/* -- side panel (1100 px and wider): next up -- */
-.home-next {
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.home-next-title { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
-.home-next-name { margin: 4px 0 12px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
-.home-next-go { width: 100%; }
-.home-done .home-next-name { margin: 0 0 12px; }
-.home-streak { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
-.home-done .home-streak { margin-top: 0; }
-.home-flame { width: 20px; height: 20px; flex: none; color: var(--accent); }
-/* design 1 #8: the day strip under the title, below 1100 px (the side panel shows it wider) */
-.home-strip {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 8px;
-  font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2);
-}
-.home-strip-streak { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-@media (min-width: 1100px) { .home-strip { display: none; } }
-@media (max-width: 1099.98px) { .side:has(.home-next) { display: none; } }   /* the panel is a wide-screen extra */
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .unit-card { box-shadow: none; }
 }
@@ -204,30 +178,6 @@
 .unit-end { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 24px; padding: 24px 16px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .unit-end-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
 .unit-end-note { margin: 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
-
-/* game: the Play card (#/game) */
-.home-play { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 16px; color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-.home-play:hover { border-color: var(--primary); }
-.home-write-slot:empty { display: none; }
-.home-write-slot { margin-bottom: 24px; }
-.home-write-due { border-color: var(--primary); }
-.home-play-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--primary-bg); color: var(--primary); }
-.home-play-text { display: grid; gap: 2px; min-width: 0; }
-.home-play-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
-.home-play-note { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
-
-/* S11 F2: the Review card (above the Writing card); S11 F3: the streak line links to #/stats */
-.home-review-slot:empty { display: none; }
-.home-review-slot { margin-bottom: 16px; }
-.home-review-due { border: 2px solid var(--primary); }
-.home-review-badge { margin-inline-start: auto; flex: none; min-width: 32px; padding: 4px 10px; border-radius: 999px; text-align: center; font-weight: 700; background: var(--primary); color: var(--on-primary, #fff); }
-.home-review:not(.home-review-due) .home-play-icon { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
-.home-stats-link { min-height: 44px; color: var(--ink-2); text-decoration: none; border-radius: 8px; }
-.home-stats-link > span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
-.home-stats-link:hover > span { text-decoration-color: currentColor; }
-.home-stats-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.home-chev { width: 16px; height: 16px; flex: none; }
-a.home-streak { display: inline-flex; width: fit-content; }
 
 /* ==== S27 ==== */
 /* D: a locked node is a button (focusable; a tap shows why) */
@@ -240,65 +190,6 @@ button.path-node { width: 100%; }
 .node-state.node-reason { color: var(--ink); font-weight: 600; }
 .path-node[data-continue] .node-state { color: var(--primary); font-weight: 600; }
 
-/* C: the strip: streak + XP (links to stats) and today's goal with a bar */
-.home-strip { flex-wrap: wrap; row-gap: 4px; }
-.home-strip-streak { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; column-gap: 6px; }
-.home-xp { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.home-goal { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; flex: 0 1 auto; margin-inline-start: auto; }
-.home-goal-text { font-variant-numeric: tabular-nums; }
-.home-goal-bar { position: relative; flex: none; width: 56px; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
-.home-goal-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--goal, 0) * 100%); background: var(--primary); border-radius: inherit; }
-.home-goal[data-met="true"] .home-goal-text { color: var(--primary); font-weight: 600; }
-.home-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
-.home-next .home-goal { display: flex; margin: 4px 0 0; }
-.home-next .home-streak { flex-wrap: wrap; }
-/* design 4 (top issue 12): at 200% the chevron never sits alone on a line: the words wrap inside their own span
-   and the flame, the XP and the chevron stay on the row */
-.home-strip-streak, .home-next .home-streak { flex-wrap: nowrap; }
-.home-streak-text { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
-.home-xp, .home-chev { flex: none; white-space: nowrap; }
-
-/* A: the one "next up" card carries the weight; then a quiet "All practice" link */
-.home-up-slot:empty { display: none; }
-.home-up-slot { margin-bottom: 8px; }
-.home-up { border: 2px solid var(--primary); box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
-.home-all-practice {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 16px;
-  color: var(--primary); font-weight: 600; text-decoration: none; border-radius: 8px;
-}
-.home-all-practice > span { text-decoration: underline; text-underline-offset: 3px; }
-.home-all-practice:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-
-/* design 4 #3: compact "Next up" lesson card under 1100 px (only when the node is off the first screen); kept
-   short (8 px padding, 8 px under it) so with a Review card the path still starts in the first screen at 360x740 */
-.home-lesson-next {
-  display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 6px 8px 6px 14px;
-  background: var(--surface); border: 2px solid var(--primary); border-radius: 16px;
-}
-.hln-text { flex: 1 1 auto; min-width: 0; }
-.hln-kicker { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 500; color: var(--ink-2); }
-.hln-name { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
-.hln-step { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--primary); font-weight: 600; }
-.hln-go { flex: none; min-height: 48px; }
-@media (min-width: 1100px) { .home-lesson-next { display: none; } }
-@media (max-width: 18.74875em) { .home-lesson-next { flex-wrap: wrap; } .hln-go { flex: 1 1 100%; } }
-
-/* B: the unit-complete card (top of Home) */
-.home-complete { margin-top: 0; align-items: stretch; text-align: start; padding: 16px; gap: 8px; }
-.uc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-self: stretch; min-width: 0; }   /* design 2 A3: never wider than the card */
-.uc-link, .uc-plain { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; color: var(--ink); text-decoration: none; }
-.uc-link:hover { background: var(--primary-bg); }
-.uc-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
-.uc-plain { color: var(--ink-2); }
-.uc-icon { display: inline-flex; flex: none; color: var(--primary); }
-.uc-text { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; text-align: start; }
-.uc-te { font-size: var(--te-body, 1.25rem); }
-/* design 3 #9: label over its letters; the letters keep their spaces as the only break points */
-.uc-stack { display: flex; flex-direction: column; align-items: flex-start; }
-.uc-stack .uc-te { line-height: 1.6; overflow-wrap: normal; word-break: keep-all; }
-.uc-chev { width: 16px; height: 16px; margin-inline-start: auto; flex: none; color: var(--ink-2); }
-.home-complete .unit-end-note { text-align: center; }
-
 /* B: "More letters" after the last built unit */
 .path-more { display: grid; gap: 12px; }
 .path-more-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
@@ -309,27 +200,9 @@ a.more-node { border: 2px solid var(--primary); }
 .more-label { align-items: flex-start; }
 .more-glyphs { font-size: var(--te-body, 1.25rem); line-height: 1.6; color: var(--ink-2); }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .home-up { box-shadow: none; }
-}
-:root[data-theme="dark"] .home-up { box-shadow: none; }
-
 @media (prefers-reduced-motion: reduce) {
   .path-node[data-state="open"] .node-circle,
   .side-node[data-state="open"] .side-square { animation: none; }
-}
-
-/* S27 A: under 240 px (360 px at 200 % zoom) the next-up card stacks, so no word is cut */
-@media (max-width: 14.99875em) {
-  .home-play { flex-wrap: wrap; gap: 8px; padding: 12px; }
-  .home-play-text { flex: 1 1 100%; }
-  .home-play-title { font-size: var(--en-body, 1rem); line-height: 1.35; overflow-wrap: break-word; }
-  .uc-icon { display: none; }
-  .unit-end { padding: 16px 8px; }
-  .uc-link, .uc-plain { padding: 4px; }
-  .uc-text { overflow-wrap: break-word; }
-  .home-play-icon { width: 40px; height: 40px; }
-  .home-goal { flex-wrap: wrap; margin-inline-start: 0; }
 }
 
 /* design 3 (round-4 brief): at 150-200 % zoom (under 300 px) a lesson title on the path is shown in full, wrapped
@@ -337,3 +210,87 @@ a.more-node { border: 2px solid var(--primary); }
 @media (max-width: 18.74875em) {
   .node-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
 }
+
+/* ==== S35: the Today card ==== */
+.today {
+  margin: 8px 0 8px; padding: 20px 16px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / .06);
+}
+.today-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.today-title { margin: 0; min-width: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; overflow-wrap: break-word; }
+.today-mins { margin: 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); font-variant-numeric: tabular-nums; }
+.today-lead { margin: 4px 0 0; color: var(--ink-2); }
+.today-rows { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
+.today-row { min-width: 0; }
+.today-row[data-done] { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--ink-2); }
+.today-main { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.today-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
+.today-main .today-icon { background: var(--primary-bg); color: var(--primary); }
+.today-row[data-done] .today-icon { height: 28px; color: var(--primary); }
+.today-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; overflow-wrap: break-word; }
+.today-name { font-weight: 500; }
+.today-main .today-name { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.today-note { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.today-te { color: var(--ink-2); font-size: var(--te-body, 1.25rem); line-height: 1.6; }
+.today-go { width: 100%; margin: 12px 0 8px; }
+.today-link { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; color: var(--ink); text-decoration: none; border-radius: 12px; }
+.today-link .home-chev { color: var(--ink-2); }
+.today-link:hover .today-name { text-decoration: underline; text-underline-offset: 3px; }
+.today-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.today-row[data-main] ~ .today-row + .today-row .today-link { border-top: 1px solid var(--line); border-radius: 0; }
+@media (min-width: 720px) {
+  .today { padding: 24px 24px 12px; }
+  .today-row[data-main] { display: flex; align-items: center; gap: 16px; }
+  .today-main { flex: 1 1 auto; min-width: 0; }
+  .today-go { flex: none; width: auto; min-width: 10rem; margin: 8px 0; }
+}
+
+/* streak (links to Progress) at left, today's goal at right, both quiet */
+.home-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;
+  margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line);
+  color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh);
+}
+.home-stats-link { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--ink-2); text-decoration: none; border-radius: 8px; }
+.home-stats-link:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.home-stats-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.home-streak-text { min-width: 0; overflow-wrap: break-word; }
+.home-flame { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.home-chev { width: 16px; height: 16px; flex: none; }
+.home-goal { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-variant-numeric: tabular-nums; }
+.home-goal[data-met="true"] .home-goal-text { color: var(--primary); font-weight: 600; }
+.home-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
+.home-goal-bar { position: relative; flex: none; width: 48px; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.home-goal-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--goal, 0) * 100%); background: var(--primary); border-radius: inherit; }
+.home-goal-more { flex: 1 0 100%; margin: 0 0 8px; color: var(--ink-2); }
+.home-rest { flex: 1 0 100%; margin: 0 0 8px; }
+
+/* one quiet row to the phrases for a visit */
+.home-house { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0 0 20px; padding: 0 16px; color: var(--ink); font-weight: 500; text-decoration: none; border-radius: 12px; }
+.home-house > .icon:first-child { width: 24px; height: 24px; margin-inline: 8px; color: var(--ink-2); }
+.home-house .home-chev { margin-inline-start: auto; color: var(--ink-2); }
+.home-house:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.home-house:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+@media (min-width: 720px) { .home-house { padding: 0 24px; } }
+
+/* the folded path */
+.home-path [hidden] { display: none; }
+.path-all { justify-self: center; }
+
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .today { box-shadow: none; } }
+:root[data-theme="dark"] .today { box-shadow: none; }
+
+/* 200 % text on a phone (under 240 px): the icons go, the words get the width */
+@media (max-width: 14.99875em) {
+  .today { padding: 12px 10px 4px; }
+  .today-icon { display: none; }
+  .unit-end { padding: 16px 8px; }
+}
+/* under 380 px the goal is its words alone, so the last line of the card stays one line */
+@media (max-width: 379px) { .today .home-goal .meter, .today .home-goal [class*="bar"] { display: none; } }
+
+/* S38: "Save a copy" stands under its text when it has no room beside it, also with large text */
+.today { container-type: inline-size; }
+@container (max-width: 19.5rem) { .today .today-save .today-save-btn { margin-inline-start: 48px; } }
+@container (max-width: 12rem) { .today .today-save .today-save-btn { margin-inline-start: -4px; } }

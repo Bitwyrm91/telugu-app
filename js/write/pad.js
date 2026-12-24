@@ -373,6 +373,8 @@ export function mountPad(root, opts = {}) {
     return BASE_W * clamp(1.15 - 0.22 * v, 0.6, 1.15);
   }
 
+  const REST_PX = 8, CANCEL_KEEP = 60;   // CSS px a resting finger may wobble; units of ink a cancelled stroke keeps from
+  const travel = p => p.moved * cv.getBoundingClientRect().width / W;
   const ptrs = new Map();
   let lastPointer = '';   // S21: the pointer type of the last kept stroke (writing samples)
   let cancelled = false;
@@ -383,7 +385,10 @@ export function mountPad(root, opts = {}) {
     if (e.pointerType === 'pen') penSeen = true;
     if (penSeen && e.pointerType === 'touch') return;   // palm on the screen while a pen writes
     if (e.pointerType === 'touch' && (e.width > PALM_PX || e.height > PALM_PX)) return;   // a large contact: palm
-    if (live) return;   // a second touch while a stroke is down: ignored, the stroke goes on
+    // S36 item 7 (WRT-10): a second touch while a stroke is down waits; it gets the pad only if it moves and the first
+    // one has been resting. A stroke that is being drawn goes on.
+    const second = !!live;
+    if (second && travel(live) >= REST_PX) return;
     e.preventDefault();
     wsound.unlock();
     if (settled) { settled = false; el.removeAttribute('data-settled'); inkDirty = true; }
@@ -392,7 +397,8 @@ export function mountPad(root, opts = {}) {
     cancelled = false;
     const p = toBox(e);
     ptrs.set(e.pointerId, { id: e.pointerId, pts: [p], w: [widthFor(e, p, null, 0)], t: [0], t0: e.timeStamp, tl: e.timeStamp,
-      moved: 0, owned: false, drawn: 0 });
+      moved: 0, owned: false, drawn: 0, waits: second });
+    if (second) return;
     if (typeof opts.onPenDown === 'function') opts.onPenDown();
     if (!live && ptrs.size === 1) { live = ptrs.get(e.pointerId); live.owned = true; live.drawn = 0; schedule(); }
   }
@@ -417,6 +423,14 @@ export function mountPad(root, opts = {}) {
       p.pts.push(q);
       p.t.push(Math.max(0, ev.timeStamp - p.t0));
     }
+    if (p.waits) {
+      if (!live) { ptrs.delete(e.pointerId); return; }           // the first finger wrote and left: this one was the resting one
+      if (travel(live) >= REST_PX) { ptrs.delete(e.pointerId); return; }
+      if (travel(p) < REST_PX) return;
+      ptrs.delete(live.id);   // its ink (a blot) goes
+      live = p; p.waits = false; p.owned = true; inkDirty = true;
+      if (typeof opts.onResting === 'function') opts.onResting();
+    }
     if (cancelled) { schedule(); return; }
     const pr = typeof e.getPredictedEvents === 'function' ? e.getPredictedEvents() : [];
     tail = live && live.id === e.pointerId && !p.out ? pr.slice(0, 3).map(toBox) : [];
@@ -430,7 +444,8 @@ export function mountPad(root, opts = {}) {
     if (!live || live.id !== e.pointerId) return;
     const d = live;
     live = null; tail = [];
-    if (e.type === 'pointercancel' || cancelled) { inkDirty = true; schedule(); return; }
+    // a stroke the phone cut short (a notification, a gesture) is still ink the learner made: only a blot goes
+    if (cancelled || (e.type === 'pointercancel' && d.moved < CANCEL_KEEP)) { inkDirty = true; schedule(); return; }
     strokes.push({ pts: d.pts, w: d.w, t: d.t, at: d.t0 });
     lastPointer = e.pointerType || lastPointer;
     // finish the stroke on the ink layer: its last piece (or all of it if the layer was rebuilt meanwhile)

@@ -174,7 +174,8 @@ export const ordinal = i => ORD[i] || `${i + 1}th`;
 export const WORD = {
   // S20 diffL: the difference-region verdict for a cell (marks up to 70 units: a cell is drawn smaller)
   // diffLSub: a look-alike joined letter in a cell takes the joined-letter verdict (targets.js CL)
-  over: { rivalK: 0.75, diffOwn: 0.25, diffOther: 0.75, diffL: { k: 0.65, hit: 0.5, small: 70 }, diffLSub: { k: 0.65, hit: 0.9, small: 30 }, diffKSub: 0.95 },
+  // S38 nearK: another joined letter of the course; at 0.8 no more right words are refused than before
+  over: { rivalK: 0.75, nearK: 0.8, diffOwn: 0.25, diffOther: 0.75, diffL: { k: 0.65, hit: 0.5, small: 70 }, diffLSub: { k: 0.65, hit: 0.9, small: 30 }, diffKSub: 0.95 },
   conjunct: true,
   borderline: { why: ['missing', 'extra', 'recall'], Rmin: 0.8, q: 85, missMax: 360, others: 70, twoFrom: 4 },
   spill: 0.3,   // S19 "Spill" below; 0 turns it off
@@ -218,9 +219,10 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
       for (const x of syllableRivals(text, opts.letters || [])) { try { rs.push(await getTarget(x)); } catch { /* skip */ } }
       // S20: a cell holding a joined letter: the part check (the akshara without its joined letter) and
       // look-alike joined letters (WORD.conjunct false: off, for the before/after measure)
-      const cc = WORD.conjunct ? await cellTargets(t, text, opts.letters || []) : { parts: [], rivals: [] };
+      const cc = WORD.conjunct ? await cellTargets(t, text, opts.letters || []) : { parts: [], rivals: [], near: [] };
+      const near = cc.near.filter(r => !rs.includes(r));   // S38: the other joined letters of the course
       for (const r of cc.rivals) if (!rs.includes(r)) rs.push(r);
-      rivalCache.set(text, { rivals: await frameRivals(t, rs), parts: cc.parts, subRivals: cc.rivals });
+      rivalCache.set(text, { rivals: [...await frameRivals(t, rs), ...near], parts: cc.parts, subRivals: cc.rivals, near });
     }
     return rivalCache.get(text);
   };
@@ -231,8 +233,8 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
     const m = letterMap(L, i, pl);
     const ink = inkW.map(s => s.map(apply(m)));
     // look-alikes of this akshara (its first letter or a vowel sign swapped): the rival check of the letters
-    const { rivals, parts, subRivals } = ink.length ? await rivalsOf(text, t) : { rivals: [], parts: [], subRivals: [] };
-    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, parts, subRivals, rivalQ: null })
+    const { rivals, parts, subRivals, near } = ink.length ? await rivalsOf(text, t) : { rivals: [], parts: [], subRivals: [], near: [] };
+    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, parts, subRivals, near, rivalQ: null })
       : { ok: false, q: 0, stars: 0, R: 0, P: 0, L: 0, C: 0, s: 1, why: ['empty'], hint: 'Its box is empty: write it in the shaded box.', missing: [], extra: [], map: p => p };
     return { r, t, pl, m, ink };
   };

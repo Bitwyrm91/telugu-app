@@ -4,14 +4,15 @@
 //   render(el, route) -> cleanup
 //   lessonHeading(id, lessons) -> "Letters 3" (course order in `lessons`, letters.json order; S27 D)
 //
-// Grid: every letter of letters.json, in teaching order (letter lessons in order, each lesson's
-// letters in order; letters in no lesson last, under "More letters"). A letter not in `taught`
-// (progress.letters[id].seen; all letters with settings.reads) is greyed but still plays. Tapping
-// a cell plays the letter and opens its letter card under that group. Below: every letter lesson
-// with its state (done / open / locked; states from home.pathModel), open and done ones link to
-// #/letters/<lessonId>. Telugu goes in only through teNode; signs sit on their carrier.
-// S27 E: groups and lessons past the built units (nothing taught or open in them) fold behind
-// "Show later letters (n)" / "Show later lessons (n)", closed. A card has one write action,
+// S35 (UX-24): "Next: Letters 2" with Start first; then the letters met, by lesson; then folds, closed:
+// "Letters to come", "All letter lessons" (done / open / locked; states from home.pathModel; open and
+// done ones link to #/letters/<lessonId>) and "How to read the sound marks" (moved here from
+// onboarding; #/letters?view=marks opens it). Downloads are in Settings only.
+// Grid: letters in teaching order (letters in no lesson last, under "More letters"). A letter not in
+// `taught` (progress.letters[id].seen; all letters with settings.reads) is greyed but still plays. Tapping
+// a cell plays the letter and opens its letter card under that group. Telugu goes in only through
+// teNode; signs sit on their carrier.
+// S27 E: a card has one write action,
 // "Practise writing", only when the letter is taught; the inline panel pushes a history entry so
 // Back closes it. Example words: a course word the learner can read is preferred ("From your lessons").
 
@@ -20,11 +21,11 @@ import * as content from '../content.js';
 import * as audio from '../audio.js';
 import { teNode } from './te.js';
 import { pathModel } from './home.js';
-import { h, icon, ensureStyles, makeCtx, audioMsg, playWithMsg } from '../ex/common.js';
+import { h, icon, ensureStyles, makeCtx, audioMsg, playWithMsg, audioButtons } from '../ex/common.js';
 import { letterCard, shownGlyph, letterStyles } from '../ex/letter.js';
 import { mountDraw, drawStyles } from './draw.js';
 import { strokeEntryOk } from '../exgen.js';
-import { downloadRow } from './download.js';
+import { fold, sheetReady } from './one-play.js';
 
 // lessonHeading lives in home.js (S28) so lesson.js can name a letters lesson without loading this
 // screen, whose stroke panel (draw.js) pulls in the writing modules; re-exported here unchanged.
@@ -56,13 +57,46 @@ function courseExamples(units, lessons) {
   return out;
 }
 
-export async function render(el) {
+// ---- "How to read the sound marks" (S35: moved from onboarding) ----
+
+/** English meanings for the examples, from the built units. */
+function meanings(units) {
+  const out = new Map();
+  for (const u of units) for (const it of (u && u.items) || []) if (it && it.te && it.en && !out.has(it.te)) out.set(it.te, it.en);
+  return out;
+}
+
+async function fillMarks(body, cx, enOf) {
+  let rows;
+  try { rows = await content.loadOnboard(); } catch { rows = null; }
+  if (!Array.isArray(rows) || !rows.length) {
+    body.replaceChildren(h('p', { class: 'lm-text', role: 'alert', text: 'The examples could not be loaded. Try again when you are online.' }));
+    return;
+  }
+  const list = h('ul', { class: 'lm-list' }, rows.map((r, i) => h('li', { class: 'lm-row', 'data-row': String(i) },
+    h('p', { class: 'lm-mark rom', text: r.mark }),
+    h('p', { class: 'lm-text', text: r.text }),
+    h('div', { class: 'lm-example' },
+      audioButtons(r, cx, { one: true, label: `Play ${enOf.get(r.te) || 'example'}` }),
+      h('div', { class: 'lm-stack' },
+        teNode(r.te, { class: 'te-md' }),
+        r.rom ? h('span', { class: 'rom', text: r.rom }) : null,
+        enOf.get(r.te) ? h('span', { class: 'lm-en', text: enOf.get(r.te) }) : null)))));
+  // walk N2: ñ (as in mañchidi) is explained where the marks are
+  const nasal = rows.some(r => /ñ/.test(r.rom || ''))
+    ? h('p', { class: 'lm-text', 'data-nasal': '', text: 'ñ, as in mañchidi, is the n of “pinch”: an n said just before ch or j.' }) : null;
+  body.replaceChildren(...[list, nasal].filter(Boolean));
+}
+
+export async function render(el, route) {
   ensureStyles();
   letterStyles();
+  await sheetReady('fold.css');
   let letters;
   try {
     letters = await content.loadLetters();
-  } catch {
+  } catch (e) {
+    if (e && e.load) throw e;   // S37: the file did not arrive; main.js shows the shared view with "Try again"
     letters = null;
   }
   const page = h('section', { class: 'letters' }, h('h1', { class: 'screen-title', text: 'Letters' }));
@@ -73,12 +107,6 @@ export async function render(el) {
   }
   let index = null;
   try { index = await content.loadIndex(); } catch { index = null; }
-  // F7 (S12): "Download audio (n MB)" for every letter clip, under the title
-  {
-    const row = index ? downloadRow('letters', index.letters && index.letters.audio) : null;
-    if (row) page.querySelector('.screen-title').after(row);
-  }
-  const built = new Set(((index && index.units) || []).map(u => u.id));
   const units = await Promise.all(((index && index.units) || []).map(u => content.loadUnit(u.id).catch(() => null)));
 
   const settings = store.get('settings') || {};
@@ -90,9 +118,6 @@ export async function render(el) {
   let lessons = letters.lessons || [];
   if (!Array.isArray(lessons)) lessons = Object.entries(lessons).map(([id, v]) => ({ id, ...v }));
   const model = pathModel(null, { ...letters, lessons }, progress, settings);
-  const stateOf = new Map(model.letterLessons.map(x => [x.id, x.state]));
-  const unitOf = ls => ls.unit || String(ls.id).split('.')[0];
-  const later = ls => !built.has(unitOf(ls)) && stateOf.get(ls.id) === 'locked';
   const examples = courseExamples(units, lessons);
 
   // groups in teaching order
@@ -103,7 +128,7 @@ export async function render(el) {
     ls2.forEach(l => placed.add(l.id));
     if (ls2.length) {
       groups.push({ id: ls.id, heading: lessonHeading(ls.id, lessons) || String(ls.id), letters: ls2,
-        later: later(ls) && !ls2.some(l => taught.has(l.id)) });
+        later: !ls2.some(l => taught.has(l.id)) });
     }
   }
   // design 1 #7c / S27 D: the letter lesson that teaches each letter ("Letters 4", course order)
@@ -113,14 +138,14 @@ export async function render(el) {
     for (const id of ls.letters || []) if (name && !teachIn.has(id)) teachIn.set(id, name);
   }
   const rest = all.filter(l => !placed.has(l.id));
-  if (rest.length) groups.push({ id: 'more', heading: 'More letters', letters: rest, later: groups.some(g => g.later) });
+  if (rest.length) groups.push({ id: 'more', heading: 'More letters', letters: rest, later: !rest.some(l => taught.has(l.id)) });
 
   // S16: the inline writing panel on a letter with stroke data
-  let strokes = null;
-  try {
-    const s = await content.loadStrokes();
-    strokes = s && s.letters && typeof s.letters === 'object' ? s : null;
-  } catch { strokes = null; }
+  // S37: the stroke file (224 KB) is fetched when the first taught letter's card opens, not with the screen
+  let strokes = null, strokesP = null;
+  const strokesReady = () => (strokesP = strokesP || content.loadStrokes().then(
+    s => { strokes = s && s.letters && typeof s.letters === 'object' ? s : null; },
+    () => { strokes = null; strokesP = null; }));
   let drawM = null;
   let panelClose = null;   // closes the open panel (S27 E: Back does this)
   const stopDraw = () => { if (drawM) { drawM.destroy(); drawM = null; } };
@@ -193,7 +218,7 @@ export async function render(el) {
 
   let openCell = null;
   const gridBox = h('div', { class: 'lg-groups' });
-  const laterBox = h('div', { class: 'lg-later', id: 'lg-later', hidden: true });
+  const laterBox = h('div', { class: 'lg-groups' });
   let laterCount = 0;
   for (const g of groups) {
     const slot = h('div', { class: 'lg-card-slot', 'aria-live': 'polite' });
@@ -239,57 +264,57 @@ export async function render(el) {
           const ex = card.querySelector('.lc-example');
           if (ex) ex.dataset.course = '';
         }
-        if (on) addWrite(card, l);
         const wrap = h('div', { class: 'lg-card-wrap' }, ...[note, card, close].filter(Boolean));
         slot.replaceChildren(wrap);
-        try { wrap.scrollIntoView({ block: 'nearest', behavior: 'instant' }); } catch { /* ignore */ }
+        const see = () => { try { wrap.scrollIntoView({ block: 'nearest', behavior: 'instant' }); } catch { /* ignore */ } };
+        see();
+        if (on) strokesReady().then(() => { if (card.isConnected) { addWrite(card, l); see(); } });
       });
       return b;
     });
     const section = h('section', { class: 'lg-group', 'data-group': g.id },
-      h('h2', { class: 'lg-heading', text: g.heading }),
+      h('h3', { class: 'lg-heading', text: g.heading }),
       h('div', { class: 'lg-grid' }, cells),
       msg, slot);
     if (g.later) { laterBox.append(section); laterCount += g.letters.length; } else gridBox.append(section);
   }
-  if (laterCount) {
-    const btn = h('button', { type: 'button', class: 'btn btn-quiet lg-later-toggle', 'aria-expanded': 'false', 'aria-controls': 'lg-later',
-      text: `Show later letters (${laterCount})` });
-    btn.addEventListener('click', () => {
-      const open = btn.getAttribute('aria-expanded') !== 'true';
-      laterBox.hidden = !open;
-      btn.setAttribute('aria-expanded', String(open));
-      btn.textContent = open ? 'Hide later letters' : `Show later letters (${laterCount})`;
-    });
-    gridBox.append(btn, laterBox);
-  }
 
-  const rows = model.letterLessons.map((x, i) => {
+  const rows = model.letterLessons.map(x => {
     const name = lessonHeading(x.id, lessons) || x.id;
     const kids = [h('span', { class: 'll-name', text: name }), h('span', { class: 'll-state', text: x.state === 'locked' && x.reason ? x.reason : (STATE_TEXT[x.state] || '') })];
-    const row = x.state === 'locked'
+    return h('li', {}, x.state === 'locked'
       ? h('div', { class: 'll-row', 'data-lesson': x.id, 'data-state': x.state, 'aria-disabled': 'true' }, kids)
-      : h('a', { class: 'll-row', 'data-lesson': x.id, 'data-state': x.state, href: x.href }, kids);
-    return h('li', { 'data-later': later(lessons[i]) ? '' : null }, row);
+      : h('a', { class: 'll-row', 'data-lesson': x.id, 'data-state': x.state, href: x.href }, kids));
   });
-  // S27 E: lessons past the built units (locked) fold behind "Show later lessons (n)", in place
-  const list = h('ul', { class: 'll-list' }, rows);
-  let more = null;
-  const hiddenRows = rows.filter(r => r.hasAttribute('data-later'));
-  hiddenRows.forEach(r => { r.hidden = true; });
-  if (hiddenRows.length) {
-    more = h('button', { type: 'button', class: 'btn btn-quiet ll-more', 'aria-expanded': 'false', text: `Show later lessons (${hiddenRows.length})` });
-    more.addEventListener('click', () => {
-      hiddenRows.forEach(r => { r.hidden = false; });
-      more.remove();
-      const first = hiddenRows[0].querySelector('.ll-row');
-      if (first) { first.setAttribute('tabindex', '-1'); try { first.focus({ preventScroll: true }); } catch { /* ignore */ } }
+
+  // S35: the next lesson first, with its letters. Someone who reads Telugu gets no "next": all are open to them.
+  const nextUp = settings.reads ? null : model.letterLessons.find(x => x.state === 'open');
+  const nextName = nextUp && (lessonHeading(nextUp.id, lessons) || nextUp.id);
+  const nextCard = nextUp ? h('section', { class: 'lt-next', 'data-next': nextUp.id, 'aria-labelledby': 'lt-next-h' },
+    h('div', { class: 'lt-next-text' },
+      h('h2', { class: 'lt-next-title', id: 'lt-next-h', text: `Next: ${nextName}` }),
+      h('p', { class: 'lt-next-letters' }, nextUp.letters.map(id => byId.get(id)).filter(Boolean).map(l => teNode(shownGlyph(l), { class: 'te-lg' })))),
+    h('a', { class: 'btn btn-main lt-start', href: nextUp.href, 'aria-label': `Start ${nextName}`, text: 'Start' })) : null;
+
+  const wantMarks = !!(route && route.query && route.query.view === 'marks');
+  const marks = fold({ title: 'How to read the sound marks', cls: 'lt-marks', id: 'lt-marks',
+    onOpen: body => fillMarks(body, makeCtx({}), meanings(units)) });
+  const met = gridBox.childElementCount
+    ? h('section', { class: 'lt-met' }, h('h2', { class: 'lt-h', text: settings.reads ? 'All letters' : 'Letters you have met' }), gridBox) : null;
+  page.append(...[nextCard, met, h('div', { class: 'lt-folds' },
+    laterCount ? fold({ title: 'Letters to come', note: String(laterCount), cls: 'lg-later' }, laterBox) : null,
+    rows.length ? fold({ title: 'All letter lessons', note: String(rows.length), cls: 'll' }, h('ul', { class: 'll-list' }, rows)) : null,
+    marks)].filter(Boolean));
+  el.replaceChildren(page);
+  if (wantMarks) {
+    marks.setOpen(true);
+    // scrolled once its rows are there (before that the page may be too short to scroll)
+    marks.filled.then(() => {
+      if (!marks.isConnected) return;
+      marks.scrollIntoView({ block: 'start', behavior: 'instant' });
+      marks.button.focus({ preventScroll: true });
     });
   }
-
-  page.append(gridBox,
-    h('section', { class: 'll' }, h('h2', { class: 'lg-heading', text: 'Letter lessons' }), list, more));
-  el.replaceChildren(page);
   return () => {
     window.removeEventListener('popstate', onPop);
     panelClose = null;

@@ -215,6 +215,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 @media (min-width: 720px) and (max-width: 1099.98px) {
   .nav { padding-inline: max(16px, calc((100% - 640px) / 2)); }
 }
+@media (min-width: 900px) and (max-width: 1099.98px) { .nav { padding-inline: calc((100% - 720px) / 2); } }
 
 .wordmark { display: none; }
 
@@ -232,7 +233,7 @@ body { min-height: 100vh; min-height: 100dvh; }
   color: var(--ink-2);
   text-decoration: none;
   text-align: center;
-  font-size: var(--en-small);
+  font-size: min(var(--en-small), 4.6vw);   /* four labels side by side never touch at large text */
   line-height: var(--en-small-lh);
   font-weight: 500;
 }
@@ -277,23 +278,59 @@ body { min-height: 100vh; min-height: 100dvh; }
   padding: 16px;
 }
 .main:focus:not(:focus-visible) { outline: none; }
-
-.side { padding: 16px; }
-.side[hidden] { display: none; }
+.screen-host { display: contents; }
 
 /* Inside a lesson (and onboarding): no navigation, column max 560 px. */
 .shell[data-layout="focus"] { padding-bottom: 0; }
-.shell[data-layout="focus"] .nav,
-.shell[data-layout="focus"] .side { display: none; }
+.shell[data-layout="focus"] .nav { display: none; }
 .shell[data-layout="focus"] .main { max-width: calc(560px + 2 * 16px); padding-bottom: 0; }
 @media (min-width: 820px) { .shell[data-layout="focus"] .main { max-width: calc(640px + 2 * 16px); } }
 
-/* -- 1100 px and wider: left rail (220 px) with wordmark; Home may add a 280 px right panel -- */
+/* S35: from 900 px every screen with the main navigation is one centred column of 720 px. The doubled
+   attribute outranks the widths single screens used to set. A lesson and Sky Shield keep their own. */
+@media (min-width: 900px) {
+  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route][data-route] .main { max-width: calc(720px + 2 * 24px); margin-inline: auto; padding-inline: 24px; }
+  .shell[data-route="letters"] .main .letters { max-width: none; }
+}
+
+/* the link back to a screen's tab (js/ui/back.js), above the title */
+.back-link {
+  display: inline-flex; align-items: center; gap: 4px; width: fit-content; min-height: 44px; margin: -8px 0 0 -6px; padding: 0 10px 0 0;
+  color: var(--primary); font-weight: 600; text-decoration: none; border-radius: 8px;
+}
+.back-link .icon { width: 20px; height: 20px; }
+.back-link:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* S39: "not found" and "not open yet", one card on every screen (js/ui/back.js notFound) */
+.not-found {
+  max-width: 28rem; margin: 20vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow-wrap: break-word;
+}
+.not-found p { margin: 0; color: var(--ink-2); }
+.not-found .screen-title { margin: 0; text-wrap: balance; }
+.not-found-kolam { width: 64px; height: 64px; }
+@media (max-height: 540px) { .not-found { margin-top: 16px; } }
+
+/* S39: the kolam floor under a short page on a wide window (back.js kolamGround). The page fills the window and the floor
+   takes what is left of it; under 120 px it is not shown. */
+.kolam-ground { display: none; }
+@media (min-width: 48em) and (min-height: 600px) {
+  .has-ground { display: flex; flex-direction: column; min-height: calc(100vh - 32px); min-height: calc(100dvh - 32px); }
+  .kolam-ground { display: flex; align-items: flex-end; flex: 1 1 0; min-height: 0; container-type: size; margin-top: 8px; pointer-events: none; }
+  .kolam-ground > svg { display: none; width: 100%; width: round(down, 100%, 120px); height: 100%; height: round(down, 100%, 120px); margin-inline: auto; opacity: .5;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, var(--ink) 60%); mask-image: linear-gradient(to bottom, transparent, var(--ink) 60%); }
+  @container (min-height: 120px) { .kolam-ground > svg { display: block; } }
+}
+/* the room round the page: its own padding, and under 1100 px the 64 px bar at the bottom, so the floor never adds a scroll */
+@media (min-width: 48em) and (min-height: 600px) { .shell[data-layout="nav"] .has-ground { min-height: calc(100vh - 96px); min-height: calc(100dvh - 96px - env(safe-area-inset-bottom, 0px)); } }
+@media (min-width: 1100px) and (min-height: 600px) { .shell .has-ground, .shell[data-layout="nav"] .has-ground { min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); } }
+
+/* -- 1100 px and wider: left rail (220 px) with wordmark -- */
 
 @media (min-width: 1100px) {
   .shell {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) auto;
+    grid-template-columns: 220px minmax(0, 1fr);
     align-items: start;
     padding-bottom: 0;
   }
@@ -341,11 +378,7 @@ body { min-height: 100vh; min-height: 100dvh; }
     border-radius: 0 3px 3px 0;
   }
   .nav-dot { position: static; margin-inline-start: auto; flex: none; }
-  .main { grid-column: 2; padding: 32px 24px; max-width: calc(640px + 2 * 24px); }
-  /* design 3 #11: every tab page is one 640 px column with the same left edge (40 px from the rail), with or
-     without Home's side panel; the lesson (focus layout) and Sky Shield keep their own centred column */
-  .shell:not([data-layout="focus"]):not([data-route="game"]) .main { max-width: calc(640px + 40px + 24px); margin-inline: 0 auto; padding-inline: 40px 24px; }
-  .side { grid-column: 3; width: 280px; padding: 32px 24px 32px 0; position: sticky; top: 0; }
+  .main { grid-column: 2; padding: 32px 24px; }
   .shell[data-layout="focus"] { display: block; }
   /* design 4 #10: the rail's background and edge run the full length of a long page (the rail itself stays sticky) */
   .shell:not([data-layout="focus"]) { background: linear-gradient(to right, var(--surface) 0 219px, var(--line) 219px 220px, transparent 220px) no-repeat; }
@@ -357,7 +390,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 /* -- screen states (DESIGN 7 "Banners and states") -- */
 
 .screen-title {
-  font-size: var(--en-h1);
+  font-size: min(var(--en-h1), calc((100vw - 32px) / 7.2));   /* S38: "Conversations" fits a small phone at 200 % text */
   line-height: var(--en-h1-lh);
   font-weight: 600;
   margin: 8px 0 16px;
@@ -447,6 +480,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 @media (min-width: 820px) { .dt-card { padding: 24px; } }
 .dt-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--dt-cell, 4rem)), 1fr)); }
 .dt-cells-hero { --dt-cell: 7.5rem; }
+@media (min-width: 820px) { .dt-cells-hero { --dt-cell: 12rem; } }   /* the widest syllable is 188 px there */
 .dt-cells-xl, .dt-cells-xl-400 { --dt-cell: 5rem; }
 .dt-cells-lg { --dt-cell: 4.5rem; }
 .dt-cell { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
@@ -467,3 +501,17 @@ body { min-height: 100vh; min-height: 100dvh; }
 .te.dt-lg[data-long] { font-size: var(--te-md); line-height: var(--te-md-lh); }
 .te.dt-md[data-long], .te.dt-md-600[data-long] { font-size: var(--te-sm); line-height: var(--te-sm-lh); }
 .dt .rom, .dt .en, .dt-line { overflow-wrap: anywhere; }   /* Latin only; .te keeps overflow-wrap: normal */
+
+/* -- Progress, last 14 days (S38): two rows of seven when a date has no room beside the next one. A container
+   query counts in the real text size, so large text gets there on a wide phone too. (Progress has no
+   stylesheet of its own; its other rules are in review.css.) -- */
+.stats .st-last14 { container-type: inline-size; }
+/* four totals stand two by two on a phone, never three and one */
+@container (max-width: 24rem) { .stats .st-last14 .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 12rem) { .stats .st-last14 .st-grid { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 17rem) {
+  .stats .st-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 4px; }
+  .stats .st-last14 .st-days .st-day .st-day-label { visibility: visible; font-size: .75rem; }
+}
+/* S38: the "could not load" line keeps clear of what follows it */
+.stats .part-missing, .talk-list .part-missing { margin-bottom: 16px; }

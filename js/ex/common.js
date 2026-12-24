@@ -22,15 +22,24 @@ import { mulberry32 } from '../exgen.js';
 // ---- styles (one stylesheet for the exercise screens, loaded once) ---------------------------
 
 let styled = false;
+/** A stylesheet added once; the promise ends when it is in (or after 3 s), so a screen is never drawn bare. */
+export function addStyles(url) {
+  const { href } = url;
+  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return Promise.resolve();
+  return new Promise(res => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.addEventListener('load', res, { once: true });
+    link.addEventListener('error', res, { once: true });
+    setTimeout(res, 3000);
+    document.head.append(link);
+  });
+}
+
 export function ensureStyles() {
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
-  const href = new URL('../../css/ex.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  if (typeof document === 'undefined') return null;
+  return (styled = styled || addStyles(new URL('../../css/ex.css', import.meta.url)));
 }
 
 // ---- DOM -----------------------------------------------------------------------------------
@@ -66,8 +75,10 @@ const ICONS = {
   bubbles: `<path d="M4 5h11v8H9l-3 3v-3H4z" ${S}/><path d="M17 9h3v8h-2v3l-3-3h-4v-2" ${S}/>`,
   cpu: `<rect x="6" y="6" width="12" height="12" rx="2" ${S}/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" ${S}/><path d="M9.5 12l1.8 1.8 3.2-3.4" ${S}/>`,
   question: `<path d="M12 3.5L21.5 20h-19z" ${S}/><path d="M10 10.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M12 16.8v.2" ${S}/>`,
+  ask: `<circle cx="12" cy="12" r="8.5" ${S}/><path d="M10 10a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.4M12 16v.2" ${S}/>`,   // the "not checked yet" mark
   polite: `<circle cx="8" cy="8" r="2.5" ${S}/><circle cx="16" cy="8" r="2.5" ${S}/><path d="M3.5 19c0-3 2-5 4.5-5s4.5 2 4.5 5M11.5 19c0-3 2-5 4.5-5s4.5 2 4.5 5" ${S}/>`,
   familiar: `<circle cx="12" cy="8" r="3" ${S}/><path d="M6 20c0-3.5 2.7-6 6-6s6 2.5 6 6" ${S}/>`,
+  down: `<path d="M6 9.5l6 6 6-6" ${S}/>`,
   back: `<path d="M15 5l-7 7 7 7" ${S}/>`,
   pen: `<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" ${S}/><path d="M13.5 7l3 3" ${S}/>`,
   'space-bar': `<path d="M4 10v4h16v-4" ${S}/>`,
@@ -94,7 +105,7 @@ export function makeCtx(ctx = {}) {
   }
   taught = taught instanceof Set ? taught : new Set(taught);
   const item = typeof ctx.item === 'function' ? ctx.item : () => null;
-  return { ...ctx, settings, taught, item };
+  return { ...ctx, settings, taught, item, cards: ctx.cards || store.get('cards') || {} };
 }
 
 // ---- romanization (S10 "Romanization") -------------------------------------------------------
@@ -105,14 +116,40 @@ export function readable(w, cx) {
   return needs.every(id => id !== '?' && cx.taught.has(id));
 }
 
-/** 'show' | 'tap' | 'none' for one W. */
-export function romMode(w, cx) {
-  const r = cx.settings.rom || 'auto';
-  if (!w || !w.rom || !String(w.rom).trim()) return 'none';
-  if (r === 'on') return 'show';
-  if (r === 'off') return 'none';
-  return readable(w, cx) ? 'tap' : 'show';
+/**
+ * S35 (UX-02): has the learner got this item right in two different runs, with no lapse since? A lapsed card
+ * leaves the Review state (2) until it is right again.
+ */
+export function knownTwice(id, cx) {
+  const c = id && cx.cards ? cx.cards[id] : null;
+  const f = c && c.fsrs;
+  return !!f && (Number(f.reps) || 0) >= 2 && f.state === 2;
 }
+
+/**
+ * S35 (UX-02), the one romanization rule: 'show' | 'tap' | 'none' for a whole line, never half of it.
+ * words: one W or a list. `auto` shows it always, except on a question (opts.question): there it waits for a tap
+ * when every word is readable and the item (opts.id) is known. "I can already read Telugu" keeps it behind a tap.
+ */
+export function romLine(words, cx, opts = {}) {
+  const list = (Array.isArray(words) ? words : [words]).filter(w => w && w.rom && String(w.rom).trim());
+  const r = cx.settings.rom || 'auto';
+  if (!list.length || r === 'off') return 'none';
+  if (r === 'on') return 'show';
+  if (cx.settings.reads) return 'tap';
+  if (!opts.question) return 'show';
+  return knownTwice(opts.id, cx) && list.every(w => readable(w, cx)) ? 'tap' : 'show';
+}
+
+/** One decision for a group of lines (the choices, the tiles, the match cards): when one has to show it, all do. */
+export function romGroup(lines, cx) {
+  const m = lines.map(([src, id]) => romLine(Array.isArray(src.tokens) && src.tokens.length ? src.tokens : src, cx,
+    { question: true, id: id || src.itemId || src.id }));
+  return m.includes('show') ? 'show' : m.includes('tap') ? 'tap' : 'none';
+}
+
+/** The same rule for one W. */
+export const romMode = (w, cx, opts = {}) => romLine(w, cx, opts);
 
 function romEl(w, mode, size, text = w.rom) {
   if (mode === 'none') return null;
@@ -135,11 +172,20 @@ export function romWithEnd(te, rom) {
   return end && rom && !TRAIL.test(String(rom).trim()) ? `${rom}${end[0]}` : rom;
 }
 
+/** The words of a line as one word-like piece: the text with plain spaces, the romanization in the same order. */
+function oneLine(words) {
+  const roms = words.filter(w => w.rom && String(w.rom).trim()).map(w => romWithEnd(w.show, w.rom));
+  return { show: words.map(w => w.show).join(' '), rom: roms.join(' ') };
+}
+
 /**
- * Telugu words with romanization under each word (S10: the rule is per W).
+ * A Telugu line with its romanization; romLine decides for the whole line. S38 V14: the words keep normal word
+ * spaces and the romanization is one line under them. Only a line that waits for a tap ('tap') has a column per
+ * word, so that the help stands under its own word.
  * src: T {te, tokens} | W {te, rom, needs} | item. size: xl | lg | md | sm.
- * In auto mode, a readable word's romanization is hidden until the line is tapped
- * (opts.tapReveal false: the caller reveals it, e.g. a tile that is tapped anyway).
+ * opts.question: the line is part of a question (opts.id: its item, else src.itemId or src.id).
+ * opts.mode: the caller has decided for a whole group of lines (the choices, the tiles).
+ * A hidden romanization shows when the line is tapped (opts.tapReveal false: the caller reveals it).
  */
 export function teWords(src, cx, size = 'md', opts = {}) {
   const text = String(src.te ?? '');
@@ -150,14 +196,15 @@ export function teWords(src, cx, size = 'md', opts = {}) {
     words = words.map((w, i) => ({ ...w, show: shown[i] }));
   } else if (words.length && TRAIL.test(text.trim())) {
     const p = text.trim().match(TRAIL)[0];
-    words = words.map((w, i) => ({ ...w, show: i === words.length - 1 ? w.te + p : w.te }));
+    words = words.map((w, i) => ({ ...w, show: i === words.length - 1 && !TRAIL.test(String(w.te)) ? w.te + p : w.te }));
   } else {
     words = words.map(w => ({ ...w, show: w.te }));
   }
-  let tap = false;
+  const line = opts.mode || romLine(words, cx, { question: opts.question, id: opts.id || src.itemId || src.id });
+  const tap = line === 'tap';
+  if (!tap && words.length > 1) words = [oneLine(words)];
   for (const w of words) {
-    const mode = romMode(w, cx);
-    if (mode === 'tap') tap = true;
+    const mode = w.rom && String(w.rom).trim() ? line : 'none';
     // design 2 #9: the romanization keeps the word's closing mark ("bāgunnārā?" under "బాగున్నారా?")
     const end = String(w.show || '').match(TRAIL);
     const romText = end && w.rom && !TRAIL.test(String(w.rom)) ? `${w.rom}${end[0]}` : w.rom;
@@ -224,9 +271,14 @@ export function playWithMsg(it, cx, msg, opts = {}) {
     .catch(() => { msg.fail(); });
 }
 
-const ROW = '.ex-prompt-te, .stack-row, .intro-main';
+const ROW = '.ex-prompt-te, .stack-row, .card-main';
 
-/** Play and slow buttons for an item (or anything with `audio`). */
+const AGAIN_MS = 3000;
+
+/**
+ * The sound of an item (or anything with `audio`). On a card about one item: play, and a second button "Slow".
+ * opts.one (S35, UX-23), for a row in a list or a sheet: one button; a second tap within 3 seconds plays slowly.
+ */
 export function audioButtons(it, cx, opts = {}) {
   const wrap = h('span', { class: 'audio-pair' });
   if (!hasAudio(it)) {
@@ -275,18 +327,29 @@ export function audioButtons(it, cx, opts = {}) {
       .catch(() => { btn.setAttribute('data-error', ''); wrap.fail(); })
       .finally(() => btn.removeAttribute('data-playing'));
   };
-  const main = h('button', { type: 'button', class: 'audio-btn', 'aria-label': opts.label || 'Play' },
+  const name = opts.label || 'Play';
+  const main = h('button', { type: 'button', class: 'audio-btn', 'aria-label': opts.one ? `${name}. Tap again to hear it slowly` : name },
     icon('play', 'i-play'), icon('bars', 'i-bars'));
-  main.addEventListener('click', e => { e.stopPropagation(); play(!!cx.settings.slow, main); });
+  let last = -Infinity;
+  main.addEventListener('click', e => {
+    e.stopPropagation();
+    const now = performance.now();
+    const again = !!opts.one && now - last < AGAIN_MS;
+    last = again ? -Infinity : now;   // a third tap is normal speed again
+    play(again || !!cx.settings.slow, main);
+  });
   let timer = 0;
   main.addEventListener('pointerdown', () => { timer = setTimeout(() => { timer = -1; play(true, main); }, 550); });
   const clear = () => { if (timer > 0) clearTimeout(timer); };
   main.addEventListener('pointerup', clear);
   main.addEventListener('pointerleave', clear);
-  const slow = h('button', { type: 'button', class: 'audio-btn audio-slow', 'aria-label': 'Play slowly' },
-    icon('slow', 'i-play'), icon('bars', 'i-bars'));
-  slow.addEventListener('click', e => { e.stopPropagation(); play(true, slow); });
-  wrap.append(main, slow, msg);
+  const slow = opts.one ? null : h('button', { type: 'button', class: 'audio-btn audio-slow', 'aria-label': 'Slow: play slowly' },
+    h('span', { class: 'i-play', text: 'Slow' }), icon('bars', 'i-bars'));
+  if (slow) slow.addEventListener('click', e => { e.stopPropagation(); play(true, slow); });
+  if (opts.one) wrap.classList.add('audio-one');
+  wrap.append(main);
+  if (slow) wrap.append(slow);
+  wrap.append(msg);
   wrap.playNow = () => play(!!cx.settings.slow, main);
   wrap.__item = it;
   return wrap;
@@ -382,6 +445,35 @@ export function confidenceLabel(conf, source = null, opts = {}) {
   return h('span', { class: 'conf-wrap' }, btn, help);
 }
 
+/** S35 (UX-15): what the small mark says when tapped, and the sheet's "More"; '' for a confirmed one. */
+export function confidenceText(conf, source = null) {
+  if (!CONF[conf] || conf === 'native' || conf === 'reviewed') return '';
+  const from = conf === 'attested'
+    ? (source && source.kind === 'tatoeba' ? 'It comes from Tatoeba, a public collection of sentences.' : 'It comes from a textbook.')
+    : conf === 'low' ? 'It may contain mistakes.' : 'AI tools have checked it.';
+  return `Not checked by a native speaker yet. ${from}`;
+}
+
+/**
+ * S35 (UX-15): the one small mark on cards, sheets and drawing steps for Telugu that no native speaker has
+ * confirmed. Nothing when one has. A tap says so and names the source; the full label stays in Notes and the
+ * Phrasebook. The two parts are laid out by the row they sit in (.conf-mark-wrap is display: contents).
+ */
+export function confidenceMark(conf, source = null) {
+  if (!CONF[conf] || conf === 'native' || conf === 'reviewed') return null;
+  const help = h('span', { class: 'conf-help conf-mark-help', hidden: true, id: `conf-help-${++confSeq}`,
+    text: confidenceText(conf, source) });
+  const btn = h('button', { type: 'button', class: 'conf-mark', 'data-confidence': conf,
+    'aria-label': 'Not checked by a native speaker yet', 'aria-expanded': 'false', 'aria-controls': help.id }, icon('ask'));
+  const set = open => { help.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(help.hidden); });
+  btn.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || help.hidden) return;
+    e.preventDefault(); e.stopPropagation(); set(false);
+  });
+  return h('span', { class: 'conf-mark-wrap' }, btn, help);
+}
+
 // ---- prompts ----------------------------------------------------------------------------------
 
 /** English prompt with its politeness chip above it. */
@@ -396,7 +488,114 @@ export function tePrompt(t, cx, opts = {}) {
   const it = cx.item(t.itemId);
   const size = opts.size || (String(t.te).trim().includes(' ') ? 'lg' : 'xl');
   return h('div', { class: 'ex-prompt ex-prompt-te', 'data-card': '' },
-    audioButtons(it, cx), h('div', { class: 'stack' }, teWords(t, cx, size)));
+    h('div', { class: 'stack' }, teWords(t, cx, size, { question: true })), audioButtons(it, cx));
+}
+
+/** S38 V9: the middle of a card about one item: Telugu, romanization, English, then its buttons, on one axis. */
+export function cardMain(it, cx, size, cls = '') {
+  const pair = audioButtons(it, cx);
+  return { pair, node: h('div', { class: `card-main${cls ? ` ${cls}` : ''}` },
+    h('div', { class: 'stack' }, teWords(it, cx, size), h('p', { class: 'en en-lg', text: it.en })), pair) };
+}
+
+/**
+ * S38 V7: a step that goes on under the action bar says so: "More below" in the bar while `target` is out of sight.
+ * It scrolls to `target`; it takes its own row in the bar, so it covers nothing. Returns a function that ends it.
+ */
+export function moreBelow(bar, target) {
+  const btn = h('button', { type: 'button', class: 'btn btn-quiet more-below', hidden: true },
+    h('span', { text: 'More below' }), icon('down'));
+  bar.prepend(btn);
+  btn.addEventListener('click', () => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.style.scrollMarginBottom = `${bar.offsetHeight + 12}px`;   // clear of the bar
+    target.scrollIntoView({ block: 'end', behavior: calm ? 'instant' : 'smooth' });
+    const next = target.querySelector('button');   // the pill goes away: focus moves on to what it showed
+    (next || bar.lastElementChild).focus({ preventScroll: true });
+  });
+  // judged by a fixed line (the bar without the pill), so showing the pill cannot switch it off again
+  const look = () => {
+    if (!target.isConnected) return;
+    const edge = bar.getBoundingClientRect().bottom - bar.lastElementChild.offsetHeight - 24;
+    btn.hidden = target.getBoundingClientRect().top + 72 < edge;
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(look) : null;
+  if (ro) ro.observe(target.parentElement);
+  requestAnimationFrame(look);
+  addEventListener('scroll', look, { passive: true });
+  addEventListener('resize', look);
+  return () => { if (ro) ro.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look); };
+}
+
+/** S39 L7: an end page at rest (nothing scrolled yet). Its button bar is sticky, so on a small screen it stands over the
+ *  page. Nothing may be cut by it: the drawing gets smaller first, then the gaps share what is left, until the bar's edge
+ *  falls between two blocks (or two rows of a list); "More below" says that the page goes on.
+ *  box: the page, its blocks as children; bar: its sticky button bar. Returns the cleanup. */
+export function endAtRest(box, bar) {
+  const pill = h('button', { type: 'button', class: 'btn btn-quiet more-below end-more' }, h('span', { text: 'More below' }), icon('down'));
+  let touched = false, queued = 0;
+  const left = () => document.documentElement.scrollHeight - innerHeight - scrollY;
+  const cue = () => {
+    // the page is longer by the pill's own row while it shows: counted, so it cannot switch itself on and off
+    const on = pill.isConnected ? left() > pill.offsetHeight + 28 : left() > 32;
+    if (on) {
+      pill.style.bottom = `${bar.offsetHeight}px`;   // stands on the bar, which keeps its own first button
+      if (bar.previousElementSibling !== pill) bar.before(pill);
+      return;
+    }
+    const had = document.activeElement === pill;
+    pill.remove();
+    if (had) bar.querySelector('button').focus({ preventScroll: true });
+  };
+  const blocks = () => [...box.children].filter(c => c !== bar && c !== pill && c.getBoundingClientRect().height > 0);
+  // the smallest pieces the edge may not cut: a card whole, unless it is taller than most of the room; a list by its rows
+  const pieces = (el, room, share) => {
+    const r = el.getBoundingClientRect(), kids = [...el.children].filter(k => k.getBoundingClientRect().height > 0);
+    if (r.height <= room * share || el.closest('button, svg')) return [r];
+    if (kids.length) return kids.flatMap(k => pieces(k, room, share));
+    const lines = document.createRange();
+    lines.selectNodeContents(el);
+    return [...lines.getClientRects()];
+  };
+  const fit = () => {
+    queued = 0;
+    if (!box.isConnected) return;
+    if (scrollY > 2) touched = true;   // on the move: nothing shifts under the reader any more
+    if (touched) { cue(); return; }
+    let best = null;
+    const set = (step, push) => {
+      box.dataset.rest = String(step);
+      blocks().forEach((b, i) => { b.style.marginTop = push && i && i <= push.n ? `${push.px}px` : ''; });
+      cue();
+    };
+    // last try: a card may go on under the bar, its rows still whole, rather than wide holes above it
+    for (const [step, share] of [[0, 0.7], [1, 0.7], [2, 0.7], [0, 0], [2, 0]]) {
+      if (!share && best.px <= 36) break;
+      set(step, null);
+      const edge = (pill.isConnected ? pill : bar).getBoundingClientRect().top, room = edge - box.getBoundingClientRect().top;
+      const all = blocks();
+      let cut = null;
+      all.forEach((b, i) => pieces(b, room, share).forEach(r => {
+        if (r.top < edge - 0.5 && r.bottom > edge - 7.5 && (!cut || r.top < cut.top)) cut = { top: r.top, i };
+      }));
+      const px = cut && cut.i ? Math.ceil((edge - cut.top) / cut.i) : 0;
+      if (!best || px < best.px) best = { step, px, n: cut ? cut.i : 0 };
+      if (px <= 12) break;
+    }
+    set(best.step, best.px ? best : null);
+  };
+  const ask = () => { if (!queued) queued = requestAnimationFrame(fit); };
+  pill.addEventListener('click', () => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollBy({ top: Math.max(120, bar.getBoundingClientRect().top - 72), behavior: calm ? 'instant' : 'smooth' });
+  });
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(ask) : null;   // cards that load later
+  if (ro) ro.observe(box);
+  ask();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
+  return () => { cancelAnimationFrame(queued); if (ro) ro.disconnect(); removeEventListener('scroll', ask); removeEventListener('resize', ask); };
 }
 
 /** The "listen" prompt: a big play button; the text stays hidden until answered. */
@@ -412,7 +611,8 @@ export function listenPrompt(itemId, cx, opts = {}) {
   box.reveal = () => {
     pair.noSkip = true; // answered: nothing left to skip
     for (const b of (pair.msg || pair).querySelectorAll('.audio-skip')) b.remove();
-    if (!it) return;
+    // S39 L3: in a lesson the sheet gives the answer, once; the question card stays as it was
+    if (!it || cx.verdict === false) return;
     hidden.replaceChildren(teWords(it, cx, String(it.te).trim().includes(' ') ? 'lg' : 'xl', { tapReveal: true }),
       h('p', { class: 'en', text: it.en }));
     hidden.hidden = false;
@@ -463,6 +663,17 @@ export function showVerdict(root, bar, result, cx, extra = [], opts = {}) {
   }
 }
 
+/** The clip of a built letter or syllable in letters.json ({te, rom, audio, confidence}), or null: the letter lessons'
+ *  syllables, the built forms, then the letters' own clips (S38 F2: a consonant by itself, a joined letter). */
+export function builtClip(L, te) {
+  const nfc = x => String(x || '').normalize('NFC'), want = nfc(te);
+  if (!L || !want) return null;
+  const own = (L.letters || []).filter(l => l && (l.type === 'consonant' || l.type === 'cluster'))
+    .map(l => ({ te: l.type === 'cluster' ? l.glyph : l.say || l.glyph, rom: l.rom, audio: l.audio, confidence: l.confidence }));
+  const all = [...(L.lessons || []).flatMap(ls => ls.syllables || []), ...Object.values(L.built || {}).flatMap(c => Object.values(c || {})), ...own];
+  return all.find(s => s && s.audio && nfc(s.te) === want) || null;
+}
+
 /** "Correct answer" caption + an item as a te-stack (for close and wrong). */
 export function correctAnswer(it, cx, expected = null) {
   let src = it;
@@ -477,7 +688,7 @@ export function correctAnswer(it, cx, expected = null) {
   if (!src) return null;
   return h('div', { class: 'ex-answer' },
     h('p', { class: 'caption', text: 'Correct answer' }),
-    h('div', { class: 'stack-row' }, audioButtons(it, cx),
+    h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
       h('div', { class: 'stack' }, teWords(src, cx, 'lg', { tapReveal: true }), it ? h('p', { class: 'en', text: it.en }) : null)));
 }
 
@@ -570,6 +781,20 @@ export function seededShuffle(list, key) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+/**
+ * S32 rule 25 (LRN-22): the order to show n choices or tiles in. As given at first; on the nth retry of a step
+ * shuffled again, never as before, and `keep` (the answer) never in its old place. Values and indexes stay as they are.
+ */
+export function showOrder(n, key, retry = 0, keep = -1) {
+  const base = Array.from({ length: n }, (_, i) => i);
+  if (!retry || n < 2) return base;
+  const prev = showOrder(n, key, retry - 1, keep);
+  const o = seededShuffle(base, `${key ?? ''}:retry:${retry}`);
+  const same = () => (keep >= 0 ? o.indexOf(keep) === prev.indexOf(keep) : o.every((v, i) => v === prev[i]));
+  for (let k = 0; k < n && same(); k++) o.push(o.shift());
+  return o;
 }
 
 export const hasTelugu = s => /[ఀ-౿]/.test(String(s ?? ''));

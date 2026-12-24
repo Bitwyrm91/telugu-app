@@ -4,7 +4,8 @@
 //                                    where getUserMedia is missing, and in old browsers)
 //   hasMic()      -> Promise<bool>   false when the browser lists no audio input (or can't record)
 //   start({maxMs, onLimit}) -> Promise  asks for the microphone and starts recording; rejects with an
-//                                    Error whose `reason` is 'unsupported' | 'denied' | 'nomic' | 'busy';
+//                                    Error whose `reason` is 'unsupported' | 'denied' | 'nomic' | 'inuse'
+//                                    (another program has it) | 'busy' (this page is recording);
 //                                    onLimit(blob) gets the recording when maxMs ends it
 //   stop()        -> Promise<Blob>   stops and returns the recording (an empty Blob if none ran)
 //   cancel()                         stops without keeping anything
@@ -67,6 +68,7 @@ export async function start(opts = {}) {
     const n = e && e.name;
     if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') throw fail('nomic', e);
     if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') throw fail('denied', e);
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') throw fail('inuse', e);
     throw fail('nomic', e);
   }
   if (rec) { release(stream); throw fail('busy'); }

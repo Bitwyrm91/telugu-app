@@ -1,0 +1,34 @@
+/* data.css: saved progress (S37 "data"): the copy reminder in Today, the not-saved card, earlier copies */
+/* the same row as the ones above it in the card */
+.today-save { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; padding-block: 4px; border-top: 1px solid var(--line); }
+.today-save .today-text { flex: 1 1 9rem; }
+.today-save-btn { flex: none; }
+/* on a narrow screen the link goes under the words, in line with them (icon 40 + gap 12 - its own 4) */
+@media (max-width: 359px) { .today-save .today-text { flex-basis: calc(100% - 52px); } .today-save .today-save-btn { margin-inline-start: 48px; } }
+@media (max-width: 14.99875em) { .today-save .today-save-btn { margin-inline-start: -4px; } }
+.data-link {
+  min-height: 44px; min-width: 44px; padding: 0 4px; margin: 0; background: none; border: 0; border-radius: 8px;
+  color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.data-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.data-view { display: grid; gap: 12px; }
+.data-view > * { margin: 0; }
+.data-view h2 { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.data-view p { margin: 0; overflow-wrap: break-word; }
+.data-soft { color: var(--ink-2); }
+.data-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.data-say:empty { display: none; }
+.data-confirm { display: grid; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+
+.unsaved { padding: 16px; border: 2px solid var(--wrong); border-radius: 20px; background: var(--surface); }
+.unsaved .screen-title { margin: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); }
+
+.copies { list-style: none; margin: 0; padding: 0; }
+.copy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.copy-text { min-width: 0; flex: 1 1 10em; }
+.copy-day { display: block; font-weight: 600; }
+.copy .data-confirm { flex: 1 1 100%; }
+.unsent { margin: 0 0 16px; color: var(--ink-2); }
+.set-import-status:has(.data-confirm) { align-self: stretch; justify-self: stretch; width: 100%; box-sizing: border-box; }
+.import-text { margin: 0; }

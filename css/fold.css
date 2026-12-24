@@ -1,0 +1,20 @@
+/* fold.css: one fold row (S35: Letters, Unit notes, Settings). Loaded by js/ui/one-play.js. Tokens only. */
+.fold { border-top: 1px solid var(--line); }
+.fold:last-child { border-bottom: 1px solid var(--line); }
+.fold-h { margin: 0; font: inherit; }
+.fold-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0;
+  border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer;
+  font: inherit; font-size: var(--en-body); line-height: var(--en-body-lh); font-weight: 600; text-align: left;
+}
+.fold-btn:hover { background: var(--surface-2); }
+.fold-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.fold-title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.fold-note { flex: none; color: var(--ink-2); font-size: var(--en-small); font-weight: 400; }
+.fold-btn::after {
+  content: ""; flex: none; width: 9px; height: 9px; margin: 0 8px 4px 4px;
+  border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg);
+}
+.fold-btn[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.fold-body { padding: 4px 0 24px; }
+.fold-body[hidden] { display: none; }

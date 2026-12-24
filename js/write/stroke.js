@@ -10,7 +10,11 @@ export const HINTS = {
   other: 'Go the other way.',
   close: 'Stay closer to the line.',
   stop: 'Stop at the end of the line.',
+  dot: 'Tap the dot in the middle.',
+  dotSmall: 'Make it a small dot: one tap.',
 };
+// S36: a stored stroke this short is a dot (tha, ttha). A tap does it: near enough, small enough, no direction.
+export const DOT = { len: 50, near: 110, nearFree: 150, size: 150 };
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -43,6 +47,18 @@ export function resample(pts, n = N_POINTS) {
   }
   out.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
   return out;
+}
+
+/** S36: is this stored stroke a dot (done with a tap)? */
+export const isDot = expected => Array.isArray(expected) && expected.length > 0 && pathLength(expected) < DOT.len;
+
+function checkDot(expected, pts, free) {
+  if (!pts.length) return { ok: false, hint: null, ignored: true, detail: { LP: 0 } };
+  const box = a => a.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+  const e = box(expected), b = box(pts);
+  const d = Math.hypot((b[0] + b[2] - e[0] - e[2]) / 2, (b[1] + b[3] - e[1] - e[3]) / 2), size = Math.max(b[2] - b[0], b[3] - b[1]);
+  const near = d <= (free ? DOT.nearFree : DOT.near), ok = near && size <= DOT.size;
+  return { ok, hint: ok ? null : near ? HINTS.dotSmall : HINTS.dot, ignored: false, detail: { dot: true, d, size, LP: pathLength(pts), LE: pathLength(expected) } };
 }
 
 export function distToSegment(p, a, b) {
@@ -160,20 +176,32 @@ export const TUNING = { shortLE: 400, tolShortMin: 105, allowMin: 40, allowShort
   // S17 (37 letters): a tiny stroke
   // (under tinyLE) has its upper length limit measured against at least Rfloor units, so finger wobble on a
   // 120-unit upright is not "too long".
-  tinyLE: 200, Rfloor: 250,
+  // S36 (WRT-16): the lower strokes at their true 60-93 units (under tickLE) can be moved by alignTick units, and must go
+  // alongMin of the way from start to end (less for the shortest): both their ends are within reach of any point of them.
+  tinyLE: 200, Rfloor: 250, tickLE: 110, alignTick: 50, alongMin: 0.55,
   // S17 relaxed class: strokes where a strictness case (a squiggle, an overshoot, ink pulled onto another
   // part of a self-crossing stroke, a second stroke drawn over this one, wobble 60 on a small ring) cannot be
   // told from a good stroke by this check. There the check is guidance only and the writing stage is passed
   // by the shape grader. tests/e15/test_e15_check.py computes this list and asserts it is exactly this one.
-  relaxed: ['cha#1', 'da#1', 'ee#1', 'i#1', 'sign-ai#1', 'sign-ii#1', 'sign-ri#1', 'ta#1', 'u#2', 'uu#3', 'uu#4', 'ddha#3', 'gha#4', 'ha#2', 'jha#4', 'kha#3', 'lla#2', 'nna#2', 'nya#3', 'pha#3', 'sa#2', 'sha#1', 'ttha#1', 'ya#2', 'chha#3'] };
+  relaxed: ['cha#1', 'da#1', 'ee#1', 'gha#4', 'ha#2', 'i#1', 'jha#4', 'kha#3', 'lla#2', 'nna#2', 'nya#3', 'sa#2', 'sha#1', 'sign-ai#1', 'sign-ii#1', 'sign-ri#1', 'ta#1', 'ttha#1', 'u#2', 'uu#3', 'uu#4', 'ya#2'] };
 
 /** S17: is stroke `index` (0-based) of letter `id` in the relaxed class (check = guidance only)? */
 export function isRelaxed(id, index) {
   return TUNING.relaxed.includes(`${id}#${index + 1}`);
 }
 
+/** How far the points go along the way from a to b, start to end (least squares over the point number): 1 = all the way, under 0 = backwards. */
+function along(P, a, b) {
+  const h = (P.length - 1) / 2;
+  let t = 0;
+  P.forEach((p, i) => { t += (i - h) * (p[0] * (b[0] - a[0]) + p[1] * (b[1] - a[1])); });
+  const n = P.length, L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1;
+  return 12 * t / (n * (n + 1) * L2);
+}
+
 /**
  * The stroke check (R1). expected and learner are box-unit point lists; stage 'trace' | 'free'.
+ * A dot (isDot) takes a tap: learner may be one point.
  * -> {ok, hint, ignored, detail}; ignored (a stray tap, under MIN_LEN) is neither pass nor fail.
  */
 export function checkStroke(expected, learner, stage = 'trace', over = {}) {   // over: test-only parameter overrides
@@ -181,9 +209,11 @@ export function checkStroke(expected, learner, stage = 'trace', over = {}) {   /
   // 1. clamp to the box; the learner's length on a 25-unit resample
   const L = (Array.isArray(learner) ? learner : []).filter(p => p && isFinite(p[0]) && isFinite(p[1]))
     .map(p => [clampN(+p[0], 0, BOX), clampN(+p[1], 0, BOX)]);
+  if (isDot(expected)) return checkDot(expected, L, free);
   const Ld = decimate(L, 25);
   const LP = pathLength(Ld);
-  if (L.length < 2 || LP < MIN_LEN) return { ok: false, hint: null, ignored: true, detail: { LP } };
+  // S36: the small lower strokes are stored at their true 60-90 units, so a good one can be under MIN_LEN
+  if (L.length < 2 || LP < Math.min(MIN_LEN, 0.6 * pathLength(expected))) return { ok: false, hint: null, ignored: true, detail: { LP } };
   // 2. resampling
   const LE = pathLength(expected);
   const n = clampN(Math.round(LE / 10), 16, 300);
@@ -198,7 +228,7 @@ export function checkStroke(expected, learner, stage = 'trace', over = {}) {   /
   const short = LE < K.shortLE;   // below finger precision: wider floors, more room for wobble
   const small = short || D < K.smallD;   // a small ring (the sunna) gets the wider floor too
   const tol0 = clampN(0.35 * D, small ? K.tolShortMin : 75, Math.max(120, small ? K.tolShortMin : 0));
-  const tol = tol0 * (free ? 1.4 : 1);
+  const tol = tol0 * (free && LE >= K.tickLE ? 1.4 : 1);   // S36: a 60-90 unit lower stroke gets no more room than when tracing
   const allow = clampN((K.allowK ?? 0.12) * LE, short ? K.allowShortMin : K.allowMin, 220);
   const k = { tol, startTol: Math.min(tol0, 120), allow, slack: 0.5 * tol, endR: tol0 };
   const Cmin = short ? K.CminShort : free ? 0.70 : 0.75, Fmin = free ? K.FminFree : 0.80;
@@ -209,12 +239,12 @@ export function checkStroke(expected, learner, stage = 'trace', over = {}) {   /
   const cE = mid(E), cP = mid(P);
   let ax = cE[0] - cP[0], ay = cE[1] - cP[1];
   let cap = free ? K.alignFree : K.alignTrace;
-  if (short) cap = Math.min(cap, K.alignShort * LE);   // revision 4: a tick is not moved by more than half its length
+  if (short) cap = Math.min(cap, Math.max(K.alignShort * LE, K.alignTick));   // revision 4: a tick is not moved by more than half its length (S36: or alignTick)
   const ad = Math.hypot(ax, ay);
   if (ad > cap) { ax *= cap / ad; ay *= cap / ad; }
   const Pa = P.map(p => [p[0] + ax, p[1] + ay]);
   // revision 3: a closed stroke (a ring) must keep its distance from the centre: no spiral into the middle
-  const closed = Math.hypot(E[0][0] - E[n - 1][0], E[0][1] - E[n - 1][1]) <= 80;
+  const closed = LE > 160 && Math.hypot(E[0][0] - E[n - 1][0], E[0][1] - E[n - 1][1]) <= 80;
   const meanR = pts => { let t = 0; for (const p of pts) t += Math.hypot(p[0] - cE[0], p[1] - cE[1]); return t / pts.length; };
   const rE = meanR(E) || 1;
   const rad = closed ? meanR(Pa) / rE : 1;
@@ -235,7 +265,9 @@ export function checkStroke(expected, learner, stage = 'trace', over = {}) {   /
   const movedOk = R >= K.alignMinR;
   const allowA = short ? K.alignAllowShort : allow, CminA = short ? K.alignCShort : Cmin;
   const moved = movedOk && passes(fwdA, CminA) && fwdA.s <= allowA && fwdA.e <= allowA && fwdA.F >= K.alignF && fwd.tail <= tailMax;
-  const ok = (passes(fwd, Cmin) || moved) && Rok && radOk;
+  // S36: both ends of a 60-90 unit lower stroke are within reach of either end of the line, so its direction is looked at by itself
+  const way = LE < K.tickLE ? along(P, E[0], E[n - 1]) : 1, back = way < 0;
+  const ok = (passes(fwd, Cmin) || moved) && Rok && radOk && way >= Math.min(K.alongMin, LE / 160);
   const detail = { ...fwd, R, LP, LE, D, tol, allow, slack: k.slack, Cmin, Fmin, Rhi, short, n, m, closed, rad, inner, endRad, tailMax, align: Math.min(ad, cap), aligned: fwdA };
   if (ok) return { ok: true, hint: null, ignored: false, detail };
   // 9. the hint: the first that applies
@@ -243,7 +275,7 @@ export function checkStroke(expected, learner, stage = 'trace', over = {}) {   /
   const rev = evaluate(Er, P, k);
   detail.rev = rev;
   let hint;
-  if (isRev(rev) || isRev(evaluate(Er, Pa, k))) hint = HINTS.other;
+  if (back || isRev(rev) || isRev(evaluate(Er, Pa, k))) hint = HINTS.other;
   else if (!radOk) hint = HINTS.close;
   else {
     // a whole stroke in the wrong place whose moved line starts at the dot is not a start problem

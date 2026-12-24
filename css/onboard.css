@@ -1,10 +1,12 @@
 /* onboard.css: onboarding screens (task E10; DESIGN 4, 5, 7). Tokens only; no raw colours. */
 
 .ob { display: flex; flex-direction: column; gap: 16px; padding-block: 8px 24px; }
+/* phones: the button sits at the bottom, under the thumb, as in a lesson */
+@media (max-width: 819.98px) { .ob { min-height: calc(100dvh - 32px); box-sizing: border-box; } .ob-actions { margin-top: auto; } }
 .ob [hidden] { display: none !important; }
 .ob p { margin: 0; }
 
-/* top row: back, step dots, "2 of 4" */
+/* top row: back, step dots, "1 of 2" */
 .ob-top { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .ob-back, .ob-back-space { width: 48px; height: 48px; flex: none; }
 .ob-back {
@@ -19,21 +21,21 @@
 
 .ob-title { margin: 0; }
 .ob-title:focus { outline: none; } /* a heading focused for screen readers, not a control */
-.ob-lead { color: var(--ink-2); }
 .ob-body { display: flex; flex-direction: column; gap: 12px; }
 
-/* screen 1 */
-.ob-card {
-  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px;
+/* screen 1: one phrase to hear (icons as the Phrasebook's play button) */
+.ob-p { color: var(--ink-2); font-size: var(--en-body); line-height: var(--en-body-lh); }
+.ob-hear {
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px; border-radius: 16px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
 }
-.ob-quiet { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
-.ob-labels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ob-label-row { display: flex; flex-direction: column; gap: 0; padding-block: 4px; border-top: 1px solid var(--line); }
-.ob-label-row:first-child { border-top: 0; }
-.ob-label-pill .conf { min-height: 48px; padding-inline: 0; cursor: default; font-weight: 500; }
-.ob-label-pill .conf:disabled { opacity: 1; }
-.ob-label-help { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.ob-hear:hover, .ob-hear[data-playing] { border-color: var(--primary); }
+.ob-hear:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ob-hear-icon { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); }
+.ob-hear .i-bars, .ob-hear .i-again { display: none; }
+.ob-hear[data-again]:not([data-playing]) .i-play, .ob-hear[data-playing] .i-play { display: none; }
+.ob-hear[data-again]:not([data-playing]) .i-again, .ob-hear[data-playing] .i-bars { display: block; }
 
 /* choice tiles (DESIGN 7 "Choice tile") */
 .ob-choices { display: flex; flex-direction: column; gap: 12px; }
@@ -60,41 +62,18 @@
   .ob-radio { display: none; }
 }
 
-/* S27 G: screen 1 "More" fold; screen 3 example meanings and the ñ line (moved from app.css, S28) */
-.ob-more { margin-top: 4px; }
-.ob-more > summary {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 4px;
-  color: var(--primary); font-weight: 600; cursor: pointer; list-style: none; border-radius: 8px;
-}
-.ob-more > summary::-webkit-details-marker { display: none; }
-.ob-more > summary::after {
-  content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: rotate(45deg) translateY(-2px);
-}
-.ob-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
-.ob-more > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-.ob-more[open] > * + * { margin-top: 8px; }
-.ob-en { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
-.ob-nasal { margin-top: 12px; color: var(--ink-2); }
-
-/* screen 3: one row per mark */
-.ob-mark-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.ob-mark-row {
-  display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px;
-  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(0 0 0 / .06);
-}
-.ob-mark.rom { font-size: 1.5rem; line-height: 1.3; font-weight: 500; color: var(--ink); }
-.ob-mark-text { color: var(--ink); overflow-wrap: break-word; }
-.ob-example { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ob-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+/* S38 W: at 200 % text the words go under the play circle, not out of the card */
+.ob-hear { flex-wrap: wrap; }
+.ob-hear .ob-stack { flex: 1 1 8.5rem; }
+.ob-en { color: var(--ink); }
 .ob .te.ob-te { font-size: var(--te-lg); line-height: var(--te-lg-lh); color: var(--ink); }
-.ob .te.ob-te[data-long] { font-size: var(--te-md); line-height: var(--te-md-lh); }
-.ob .rom.ob-rom { font-size: var(--rom-lg); color: var(--ink-2); overflow-wrap: break-word; }
+.ob .rom.ob-rom { font-size: var(--rom-lg); color: var(--ink-2); overflow-wrap: anywhere; }
 
 /* bottom action bar (DESIGN 5) */
 .ob-actions {
   position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 8px;
-  margin-top: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--bg);
 }
 .ob-actions .btn-main { width: 100%; }
@@ -106,16 +85,13 @@ html:has(.ob-actions) { scroll-padding-bottom: calc(108px + env(safe-area-inset-
   background: linear-gradient(to bottom, transparent, var(--bg));
 }
 
-@media (min-width: 820px) {
-  .ob-card, .ob-mark-row { padding: 24px; }
-}
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ob-card, :root:not([data-theme="light"]) .ob-mark-row { box-shadow: none; }
+  :root:not([data-theme="light"]) .ob-hear { box-shadow: none; }
 }
-:root[data-theme="dark"] .ob-card, :root[data-theme="dark"] .ob-mark-row { box-shadow: none; }
+:root[data-theme="dark"] .ob-hear { box-shadow: none; }
 
 /* design 3 #10: the app's Telugu mark (te.js brandMark): a muggu beside large letterforms, theme tokens only.
-   design 5: prefix ob-brand, so .ob-mark (the screen-3 row symbol, .ob-mark.rom) no longer picks these rules up */
+   Prefix ob-brand. */
 .ob-brand-mark { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding-block: 8px; }
 .ob-brand-mark-svg { width: 88px; height: 88px; flex: none; }
 .ob-brand-mark-line { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; }

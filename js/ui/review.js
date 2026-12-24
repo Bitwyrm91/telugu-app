@@ -7,48 +7,52 @@
 // A review resume ({lessonId: 'review', kind, ids, seed, results}) reopens that run; it is dropped
 // when one of its ids is no longer in the compiled content.
 // Which cards a run takes: reviewpick.js (pure).
+// S39: #/review?go=1 (Home's button) starts the run at once, #/review?go=mistakes the mistakes; the start screen is
+// for the menu, and is what is shown when there is nothing to start.
 
 import * as store from '../store.js';
 import * as content from '../content.js';
 import * as session from '../session.js';
-import { dueText } from '../streak.js';
-import { SESSION_MAX, dueIds, anywayIds, mistakeIds, nextDue, anyCards as hasCards } from '../reviewpick.js';
+import { dueText, localDate, addDays } from '../streak.js';
+import { SESSION_MAX, dueIds, dueCount, trickyIds, anywayIds, mistakeIds, nextDue, learntOn, anyCards as hasCards } from '../reviewpick.js';
+import { countWords } from '../today.js';
 import { renderReview } from './lesson.js';
+import { loadFailed, partMissing, retryPart } from './load-failed.js';   // S37, S38 V3
 import { teNode } from './te.js';
-import { h, ensureStyles, makeCtx, audioButtons, teWords, icon } from '../ex/common.js';
+import { h, ensureStyles, addStyles, makeCtx, audioButtons, teWords, icon } from '../ex/common.js';
 
-let styled = false;
+let styled = null;
 function reviewStyles() {
-  ensureStyles();
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
-  const href = new URL('../../css/review.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  return (styled = styled || Promise.all([ensureStyles(), addStyles(new URL('../../css/review.css', import.meta.url))]));
 }
 
 // ---- the screen -------------------------------------------------------------------------------
 
 export async function render(el, route) {
-  reviewStyles();
+  await reviewStyles();
   let runCleanup = null;
+  let left = false;
+  // leaving the screen; also what "Try again" put in this place
+  const leave = () => { left = true; cleanup(); };
+  const redraw = async () => { const c = await render(el, route); if (left) { if (typeof c === 'function') c(); } else runCleanup = c; };
   const cleanup = () => { if (typeof runCleanup === 'function') { try { runCleanup(); } catch { /* gone */ } } runCleanup = null; };
 
   let index, units, letters;
   try {
     index = await content.loadIndex();
-    units = (await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)))).filter(Boolean);
+    units = await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)));
     letters = await content.loadLetters().catch(() => null);
   } catch {
-    el.replaceChildren(h('section', { class: 'state-error', role: 'alert' },
-      h('h1', { class: 'screen-title', text: 'Review' }),
-      h('p', { text: 'Review could not be loaded. Check your connection and try again.' }),
-      h('a', { class: 'btn btn-quiet', href: '#/', text: 'Go to Learn' })));
-    return cleanup;
+    el.replaceChildren(loadFailed(async () => {
+      await redraw();
+      const b = el.querySelector('.load-retry');
+      if (b) b.focus();   // still not loaded: the focus stays on the button
+    }, { title: 'Review' }));
+    return leave;
   }
+  // S38 V3: a file that did not arrive: its words are not gone, so nothing is counted and nothing is thrown away
+  const missing = units.some(u => !u) || !letters;
+  units = units.filter(Boolean);
   const ids = content.contentIds(units, letters);
   const items = new Map();
   for (const u of units) for (const it of u.items || []) items.set(it.id, it);
@@ -57,37 +61,79 @@ export async function render(el, route) {
   async function startRun(kind, list) {
     const shell = document.getElementById('shell');
     if (shell) shell.dataset.layout = 'focus';   // inside a run: no navigation (DESIGN 5)
+    cleanup();   // the run before it ("Do 15 more")
     el.replaceChildren();
     window.scrollTo(0, 0);
-    runCleanup = await renderReview(el, { kind, ids: list.slice() });
+    runCleanup = await renderReview(el, { kind, ids: list.slice(), run: startRun });
   }
 
   // A saved review run comes back first (S11: rebuilt from its ids and seed, never from what is due now).
-  const saved = store.get('resume');
-  if (saved && saved.lessonId === 'review' && Array.isArray(saved.results)) {
+  const saved = session.savedRun('review');
+  const waits = missing && !!(saved && Array.isArray(saved.results) && saved.results.length);
+  if (saved && Array.isArray(saved.results) && !missing) {
     if (Array.isArray(saved.ids) && saved.ids.length && saved.ids.every(id => ids.has(id))) {
       await startRun(saved.kind || 'due', saved.ids);
-      return cleanup;
+      return leave;
     }
-    session.clearResume();   // a card left the content: the saved run is dropped
+    session.clearResume('review');   // a card left the content: the saved run is dropped
+  }
+
+  // S32 rule 26: "Go again on the ones you missed", from the end of a lesson
+  const again = String((route && route.query && route.query.again) || '').split(',').filter(id => ids.has(id)).slice(0, SESSION_MAX);
+  if (again.length && !waits) {
+    history.replaceState(history.state, '', '#/review');   // a reload after the run lands on Review, not in it again
+    await startRun('again', again);
+    return leave;
   }
 
   const cards = store.get('cards');
   const now = new Date();
   const due = dueIds(cards, ids, now);
+  const total = dueCount(cards, ids, now);
   const anyCards = hasCards(cards, ids);
 
-  const page = h('section', { class: 'review', 'data-due': String(due.length) },
+  // S39: one tap from Home. With a file missing the screen says so first.
+  const go = String((route && route.query && route.query.go) || '');
+  if (go) history.replaceState(history.state, '', '#/review');   // a reload after the run lands on Review
+  if (go && !missing) {
+    const newest = go === 'mistakes' ? mistakeIds(store.get('mistakes') || {}, ids).slice(0, SESSION_MAX) : [];
+    const [kind, take] = newest.length ? ['mistakes', newest] : due.length ? ['due', due] : ['anyway', anywayIds(cards, ids)];
+    if (take.length) {
+      await startRun(kind, take);
+      return leave;
+    }
+  }
+
+  const page = h('section', { class: 'review', 'data-due': String(due.length), 'data-total': missing ? '' : String(total.total) },
     h('h1', { class: 'screen-title', text: 'Review' }));
+  if (missing) {
+    const part = partMissing(retryPart(() => Promise.all([content.loadLetters(), ...(index.units || []).map(u => content.loadUnit(u.id))]), redraw));
+    if (part) page.append(part);
+  }
 
   // ---- due / nothing due ----
-  if (due.length) {
+  if (waits) {
+    page.append(h('section', { class: 'rv-card rv-waits', 'aria-labelledby': 'rv-waits-h' },
+      h('h2', { class: 'rv-h', id: 'rv-waits-h', text: 'Your half-done review is saved' }),
+      h('p', { class: 'rv-sub', text: 'It goes on when everything has loaded.' })));
+  } else if (missing) {
+    if (due.length) {
+      const start = h('button', { type: 'button', class: 'btn btn-main rv-start', text: 'Start review' });
+      start.addEventListener('click', () => startRun('due', due));
+      page.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
+        h('h2', { class: 'rv-h', id: 'rv-due-h', text: 'Some of your review is here' }),
+        h('p', { class: 'rv-sub', text: 'You can start with what has loaded. The rest is safe.' }), start));
+    }
+  } else if (due.length) {
     const start = h('button', { type: 'button', class: 'btn btn-main rv-start', text: 'Start review' });
     start.addEventListener('click', () => startRun('due', due));
     page.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
-      h('h2', { class: 'rv-h', id: 'rv-due-h' }, h('span', { class: 'rv-count', text: String(due.length) }),
-        h('span', { text: due.length === 1 ? ' card to review' : ' cards to review' })),
-      h('p', { class: 'rv-sub', text: 'Words and letters you learned, back at the right time so they stick.' }),
+      h('h2', { class: 'rv-h', id: 'rv-due-h' }, h('span', { class: 'rv-count', text: String(total.total) }),
+        h('span', { text: ` ${countWords(total).replace(/^\d+ /, '')} to review` })),
+      // S32 rule 28: the true number, and how much of it is this review
+      total.total > due.length ? h('p', { class: 'rv-sub', text: `${due.length} now, ${total.total - due.length} more after that.` })
+        // S39: said only when it is so for every one of them
+        : learntOn(cards, due) === addDays(localDate(now), -1) ? h('p', { class: 'rv-sub', text: 'You learned these yesterday.' }) : null,
       start));
   } else if (anyCards) {
     const when = nextDue(cards, ids);
@@ -95,8 +141,8 @@ export async function render(el, route) {
     anyway.addEventListener('click', () => startRun('anyway', anywayIds(cards, ids)));
     page.append(h('section', { class: 'rv-card rv-none', 'aria-labelledby': 'rv-none-h' },
       h('h2', { class: 'rv-h', id: 'rv-none-h', text: 'Nothing to review right now' }),
-      when ? h('p', { class: 'rv-next', text: `Next card due ${dueText(when, now)}.` }) : null,
-      h('p', { class: 'rv-sub', text: 'Practise anyway runs your 10 weakest cards. It counts like any review.' }),
+      when ? h('p', { class: 'rv-next', text: `Next review ${dueText(when, now)}.` }) : null,
+      h('p', { class: 'rv-sub', text: 'You can still practise the 10 you know least.' }),
       anyway));
   } else {
     page.append(h('section', { class: 'rv-card rv-empty', 'aria-labelledby': 'rv-empty-h' },
@@ -107,21 +153,33 @@ export async function render(el, route) {
 
   // ---- mistakes ----
   const mistakes = store.get('mistakes') || {};
-  const list = mistakeIds(mistakes, ids);
+  // S32 rule 14: the ones that keep slipping, in a list of their own; they are not shown twice
+  const tricky = trickyIds(cards, ids).filter(id => id.startsWith('L:') ? letterById.has(id.slice(2)) : items.has(id));
+  const list = mistakeIds(mistakes, ids).filter(id => !tricky.includes(id));
   const cx = makeCtx({ item: x => items.get(x) || null });
-  const rows = list.map(id => mistakeRow(id, mistakes[id], cx)).filter(Boolean);
+  const rows = list.map(id => mistakeRow(id, missed(mistakes[id].n), cx)).filter(Boolean);
+  const canRun = !waits;   // a new run would replace the half-done one
+  if (tricky.length) {
+    const go = h('button', { type: 'button', class: 'btn btn-secondary rv-tricky-go',
+      text: tricky.length > SESSION_MAX ? `Practise the first ${SESSION_MAX}` : 'Practise these' });
+    go.addEventListener('click', () => startRun('tricky', tricky.slice(0, SESSION_MAX)));
+    page.append(h('section', { class: 'rv-mistakes rv-tricky', 'aria-labelledby': 'rv-t-h', 'data-n': String(tricky.length) },
+      h('h2', { class: 'rv-h2', id: 'rv-t-h', text: 'Tricky words' }),
+      h('p', { class: 'rv-sub', text: 'These keep slipping. You see the card first, then the question.' }), canRun ? go : null,
+      h('ul', { class: 'rv-list' }, tricky.map(id => mistakeRow(id, `Forgotten ${Number(cards[id].lapses) || 0} times`, cx)))));
+  }
   const sec = h('section', { class: 'rv-mistakes', 'aria-labelledby': 'rv-m-h', 'data-n': String(rows.length) },
     h('h2', { class: 'rv-h2', id: 'rv-m-h', text: 'Your mistakes' }));
   if (rows.length) {
     const practise = h('button', { type: 'button', class: 'btn btn-secondary rv-practise',
       text: rows.length > SESSION_MAX ? `Practise the newest ${SESSION_MAX}` : 'Practise these' });
     practise.addEventListener('click', () => startRun('mistakes', list.slice(0, SESSION_MAX)));
-    sec.append(h('p', { class: 'rv-sub', text: 'Cards you missed, newest first. A right answer on the first try takes one off.' }),
-      practise, h('ul', { class: 'rv-list' }, rows));
+    sec.append(h('p', { class: 'rv-sub', text: 'Newest first. Get one right on the first try and it leaves this list.' }),
+      canRun ? practise : null, h('ul', { class: 'rv-list' }, rows));
   } else {
     sec.append(h('p', { class: 'rv-sub rv-m-empty', text: 'No mistakes waiting. Words you miss in lessons and reviews show up here.' }));
   }
-  page.append(sec);
+  if (rows.length || !missing) page.append(sec);
   el.replaceChildren(page);
   // S27 B: #/review?show=mistakes (the lesson summary's "Words to revisit") lands on the mistakes list
   if (route && route.query && route.query.show === 'mistakes') {
@@ -136,30 +194,30 @@ export async function render(el, route) {
       try { if (target) target.focus({ preventScroll: true }); } catch { /* ignore */ }
     }, 0);
   }
-  return cleanup;
+  return leave;
 
   function missed(n) {
     const k = Number(n) || 1;
     return k === 1 ? 'Missed once' : `Missed ${k} times`;
   }
 
-  function mistakeRow(id, m, cx) {
+  function mistakeRow(id, says, cx) {
     if (id.startsWith('L:')) {
       const l = letterById.get(id.slice(2));
       if (!l) return null;
       const onCarrier = l.type === 'sign' || l.type === 'mark' || l.type === 'final';
       return h('li', { class: 'rv-item rv-letter', 'data-card': '', 'data-id': id },
-        h('div', { class: 'stack-row' }, audioButtons(l, cx, { label: `Play ${l.rom || 'letter'}` }),
+        h('div', { class: 'stack-row' }, audioButtons(l, cx, { one: true, label: `Play ${l.rom || 'letter'}` }),
           h('div', { class: 'stack' }, teNode(onCarrier ? (l.say || l.glyph) : (l.glyph || l.say), { class: 'te-md' }),
             l.rom && cx.settings.rom !== 'off' ? h('span', { class: 'rom', text: l.rom }) : null,   // the letter's name
             h('p', { class: 'en', text: 'Letter' }))),
-        h('p', { class: 'rv-missed' }, icon('cross', 'rv-missed-icon'), h('span', { text: missed(m.n) })));
+        h('p', { class: 'rv-missed' }, icon('cross', 'rv-missed-icon'), h('span', { text: says })));
     }
     const it = items.get(id);
     if (!it) return null;
     return h('li', { class: 'rv-item', 'data-card': '', 'data-id': id },
-      h('div', { class: 'stack-row' }, audioButtons(it, cx),
+      h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
         h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: it.en }))),
-      h('p', { class: 'rv-missed' }, icon('cross', 'rv-missed-icon'), h('span', { text: missed(m.n) })));
+      h('p', { class: 'rv-missed' }, icon('cross', 'rv-missed-icon'), h('span', { text: says })));
   }
 }

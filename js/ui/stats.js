@@ -1,13 +1,21 @@
-// ui/stats.js: the stats screen (SPECS S11 F3). Route: #/stats.
+// ui/stats.js: the Progress screen (SPECS S11 F3, S33.5, S35). Route: #/stats, reached from Home.
 //
 //   render(el, route) -> cleanup
-// Every number comes from streak.stats() over the store and the compiled content (pure, tested in
-// tests/js/f3.streak.test.js). Empty state: the same layout with zeros and one line to lesson 1.
+// First what the learner can say now (the `can` line of every finished lesson, with its sound), then the
+// numbers. The numbers come from streak.stats() (pure, tested in tests/js/f3.streak.test.js); a number
+// that is still nothing is left out.
 
 import * as store from '../store.js';
 import * as content from '../content.js';
 import * as streak from '../streak.js';
-import { h, ensureStyles, icon } from '../ex/common.js';
+import { goalText, goalMore } from '../today.js';
+import { shortEn } from '../phrases.js';
+import { dueCount } from '../reviewpick.js';
+import { backLink } from './back.js';
+import { partMissing, retryPart } from './load-failed.js';
+import { h, ensureStyles, icon, makeCtx, teWords, audioButtons } from '../ex/common.js';
+
+const SAY_FIRST = 3;   // how many "can say" lines show before "Show all"
 
 let styled = false;
 function statsStyles() {
@@ -45,49 +53,99 @@ export function contentStatsIds(units, letters) {
   return { lessons, letters: lettersIn, cards };
 }
 
+/** The phrase that shows a lesson's `can` line: its `show` phrase, else tonight's when it is more than one word, else a sentence. */
+const example = (l, items) => {
+  const own = items.get(l.tonight), many = (it) => it && /\s/.test(it.te.trim());
+  return items.get(l.show) || (many(own) ? own : (l.practice || []).map((id) => items.get(id)).find(many) || own || items.get((l.items || [])[0]) || null);
+};
+
+/**
+ * What the learner can say now, newest lesson first: [{id, can, item}]. A lesson without a `can` line gives
+ * no row. item = the phrase that shows it (example()).
+ */
+export function canSay(units, progress) {
+  const done = (progress && progress.lessons) || {};
+  const out = [];
+  for (const u of units) {
+    const items = new Map([...(u.items || []), ...(u.sentences || [])].map(x => [x.id, x]));
+    for (const l of u.lessons || []) {
+      if (!l.can || !(done[l.id] && done[l.id].done)) continue;
+      const can = String(l.can).trim();
+      out.push({ id: l.id, can: can[0].toUpperCase() + can.slice(1), item: example(l, items) });
+    }
+  }
+  return out.reverse();
+}
+
 const DAY_FMT = { weekday: 'short', day: 'numeric', month: 'short' };
 function dateOf(d) { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, 12); }
 
+function saySection(list) {
+  const cx = makeCtx({});
+  const row = (x, i) => h('li', { class: 'st-say-row', 'data-lesson': x.id, hidden: i >= SAY_FIRST ? '' : null },
+    h('div', { class: 'st-say-text' },
+      h('p', { class: 'st-say-can', text: x.can }),
+      x.item ? teWords(x.item, cx, 'sm') : null,
+      x.item ? h('p', { class: 'st-say-en', text: shortEn(x.item.en) }) : null),
+    x.item ? audioButtons(x.item, cx, { one: true, label: `Play ${x.item.en}` }) : null);
+  const ul = h('ul', { class: 'st-say-list' }, list.map(row));
+  const more = list.length > SAY_FIRST
+    ? h('button', { type: 'button', class: 'btn btn-quiet st-say-more', text: `Show all ${list.length}` }) : null;
+  if (more) more.addEventListener('click', () => {
+    const hid = [...ul.querySelectorAll('[hidden]')];
+    for (const li of hid) li.hidden = false;
+    more.remove();
+    const b = hid[0].querySelector('button');   // focus goes to the first new row, never to the page
+    if (b) b.focus();
+  });
+  return h('section', { class: 'st-card st-say', 'aria-labelledby': 'st-s-h' },
+    h('h2', { class: 'st-h2', id: 'st-s-h', text: 'What you can say now' }), ul, more);
+}
+
 export async function render(el) {
   statsStyles();
-  let index, units, letters;
-  try {
-    index = await content.loadIndex();
-    units = (await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)))).filter(Boolean);
-    letters = await content.loadLetters().catch(() => null);
-  } catch {
-    el.replaceChildren(h('section', { class: 'state-error', role: 'alert' },
-      h('h1', { class: 'screen-title', text: 'Your progress' }),
-      h('p', { text: 'Your progress could not be loaded. Check your connection and try again.' }),
-      h('a', { class: 'btn btn-quiet', href: '#/', text: 'Go to Learn' })));
-    return;
-  }
+  const index = await content.loadIndex();   // S37/S38: a failed load is main.js's shared view with "Try again"
+  const metas = index.units || [];
+  const units = (await Promise.all(metas.map(u => content.loadUnit(u.id).catch(() => null)))).filter(Boolean);
+  const letters = await content.loadLetters().catch(() => null);
+  // S38: a file is missing: said at the top, and the numbers counted from it are left out, not shown too low
+  const whole = units.length === metas.length && !!letters;
   const ids = contentStatsIds(units, letters);
   const today = streak.localDate(new Date());
-  const st = streak.stats({ streak: store.get('streak'), progress: store.get('progress'), cards: store.get('cards'),
+  const progress = store.get('progress');
+  const st = streak.stats({ streak: store.get('streak'), progress, cards: store.get('cards'),
     goal: (store.get('settings') || {}).goal, ids, today });
 
   const tile = (cls, num, label) => h('li', { class: `st-tile ${cls}` },
     h('span', { class: 'st-num', text: num }), h('span', { class: 'st-label', text: label }));
   const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const bar = (cls, label, a, b) => h('li', { class: `st-bar-row ${cls}` },
+    h('div', { class: 'st-bar-head' }, h('span', { text: label }), h('span', { text: `${a} of ${b}` })),
+    h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${b ? Math.round((a / b) * 100) : 0}%` })));
+  const course = h('section', { class: 'st-card st-course', 'aria-labelledby': 'st-c-h' },
+    h('h2', { class: 'st-h2', id: 'st-c-h', text: 'Course' }),
+    h('ul', { class: 'st-bars' },
+      bar('st-lessons', 'Lessons done', st.lessons.done, st.lessons.total),
+      bar('st-letters', 'Letters seen', st.letters.seen, st.letters.total)));
 
   const page = h('section', { class: 'stats', 'data-empty': String(st.empty) },
-    h('h1', { class: 'screen-title', text: 'Your progress' }));
+    backLink('#/', 'Learn'), h('h1', { class: 'screen-title', text: 'Progress' }));
+  el.replaceChildren(page);
+  const pm = whole ? null : partMissing(retryPart(
+    () => Promise.all([...metas.map(u => content.loadUnit(u.id)), content.loadLetters()]), () => render(el)));
+  if (pm) page.append(pm);
 
   if (st.empty) {
     const first = (index.units && index.units[0] && index.units[0].lessons && index.units[0].lessons[0]) || null;
-    page.append(h('p', { class: 'st-empty-line' }, 'Nothing done yet. ',
-      first ? h('a', { href: `#/lesson/${encodeURIComponent(first.id)}`, class: 'st-start', text: 'Start with lesson 1' })
-        : h('a', { href: '#/', class: 'st-start', text: 'Start with lesson 1' }), '.'));
+    page.append(
+      h('p', { class: 'st-empty-line', text: 'What you can say will be listed here after your first lesson.' }),
+      h('p', {}, h('a', { href: first ? `#/lesson/${encodeURIComponent(first.id)}` : '#/', class: 'btn btn-main st-start', text: 'Start your first lesson' })),
+      whole ? course : '');
+    return;
   }
 
-  page.append(h('ul', { class: 'st-grid', 'aria-label': 'Totals' },
-    tile('st-current', days(st.current), 'Current streak'),
-    tile('st-longest', days(st.longest), 'Longest streak'),
-    tile('st-goal', `${st.goal.done} of ${st.goal.goal}`, st.goal.goal === 1 ? 'Session today' : 'Sessions today'),
-    tile('st-xp-today', String(st.xpToday), 'XP today'),
-    tile('st-xp-total', String(st.xpTotal), 'XP in total'),
-    tile('st-time', fmtTime(st.secs), 'Time spent')));
+  const say = canSay(units, progress);
+  if (say.length) page.append(saySection(say));
 
   // last 14 days: a mark per day (a tick when done, an empty ring when not), date as text
   const marks = st.days.map(d => {
@@ -98,27 +156,28 @@ export async function render(el) {
       h('span', { class: 'st-day-label', 'aria-hidden': 'true', text: String(dt.getDate()) }),
       h('span', { class: 'visually-hidden', text: `${said}${d.date === today ? ' (today)' : ''}: ${d.done ? 'done' : 'not done'}` }));
   });
+  const goal = goalText(st.goal);
+  const more = goalMore(st.goal, ((store.get('streak') || {}).cards || {})[today],
+    whole ? dueCount(store.get('cards'), content.contentIds(units, letters), new Date()).total : Infinity);
   page.append(h('section', { class: 'st-card st-last14', 'aria-labelledby': 'st-14-h' },
-    h('h2', { class: 'st-h2', id: 'st-14-h', text: 'Last 14 days' }),
+    h('div', { class: 'st-head' }, h('h2', { class: 'st-h2', id: 'st-14-h', text: 'Last 14 days' }),
+      h('p', { class: 'st-goal', 'data-met': st.goal.done >= st.goal.goal ? '' : null, text: goal })),
+    more ? h('p', { class: 'st-goal-more', text: more }) : null,
     h('ol', { class: 'st-days' }, marks),
-    h('p', { class: 'st-legend', text: 'A tick marks a day with at least one finished lesson or review.' })));
+    h('ul', { class: 'st-grid', 'aria-label': 'Totals' },
+      // S38: the run may start again, the days practised never fall
+      st.current ? tile('st-current', days(st.current), 'Streak') : null,
+      st.practised ? tile('st-practised', days(st.practised), 'Days practised') : null,
+      st.longest > st.current ? tile('st-longest', days(st.longest), 'Longest streak') : null,
+      st.secs >= 60 ? tile('st-time', fmtTime(st.secs), 'Time spent') : null,
+      st.xpTotal ? tile('st-xp-total', String(st.xpTotal), 'XP') : null)));
 
-  const bar = (cls, label, a, b) => h('li', { class: `st-bar-row ${cls}` },
-    h('div', { class: 'st-bar-head' }, h('span', { text: label }), h('span', { text: `${a} of ${b}` })),
-    h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${b ? Math.round((a / b) * 100) : 0}%` })));
-  page.append(h('section', { class: 'st-card st-course', 'aria-labelledby': 'st-c-h' },
-    h('h2', { class: 'st-h2', id: 'st-c-h', text: 'Course' }),
-    h('ul', { class: 'st-bars' },
-      bar('st-lessons', 'Lessons done', st.lessons.done, st.lessons.total),
-      bar('st-letters', 'Letters seen', st.letters.seen, st.letters.total))));
+  if (!whole) return;
+  page.append(course);
 
+  const known = [['st-known', st.cards.known, 'Known'], ['st-learning', st.cards.learning, 'Learning'], ['st-new', st.cards.new, 'New']];
   page.append(h('section', { class: 'st-card st-cards', 'aria-labelledby': 'st-k-h' },
     h('h2', { class: 'st-h2', id: 'st-k-h', text: 'Words and letters' }),
-    h('ul', { class: 'st-grid st-grid-cards' },
-      tile('st-new', String(st.cards.new), 'New'),
-      tile('st-learning', String(st.cards.learning), 'Learning'),
-      tile('st-known', String(st.cards.known), 'Known')),
-    h('p', { class: 'st-legend', text: 'Known: remembered well enough to come back in three weeks or more.' })));
-
-  el.replaceChildren(page);
+    h('ul', { class: 'st-grid st-grid-cards' }, known.map(([cls, n, label]) => (n ? tile(cls, String(n), label) : null))),
+    st.cards.known ? h('p', { class: 'st-legend', text: 'Known: you remember it for three weeks or more.' }) : null));
 }

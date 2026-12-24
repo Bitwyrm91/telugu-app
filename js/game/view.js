@@ -4,21 +4,24 @@
 //
 //   render(el, route) -> cleanup
 //
-// Screens: mode picker -> run (canvas sky + DOM target labels + launcher buttons) -> end screen.
+// Screens: start (one Play button; every mode under "Change mode") -> run (canvas sky + DOM target labels + launcher buttons) -> end screen.
 // Telugu goes in only through teNode (DESIGN 3). Tests drive a run through el.__game.
 
 import * as store from '../store.js';
 import * as content from '../content.js';
 import * as audio from '../audio.js';
 import { teNode } from '../ui/te.js';
-import { h, icon, confidenceLabel, ensureStyles } from '../ex/common.js';
+import { h, icon, confidenceMark, ensureStyles } from '../ex/common.js';
+import { applyMistakes } from '../session.js';
+import * as srs from '../srs.js';
+import { backLink, kolamGround } from '../ui/back.js';
+import { fold, sheetReady } from '../ui/one-play.js';
 import * as core from './core.js';
 import * as arcade from './arcade.js';
 import * as sfx from './sfx.js';
 import * as music from './music.js';
-import { BUILD } from './shared.js';
-import { gameStyles, gicon, gameStore, saveGame, scoreKey, readColors, drawSky, drawCity, drawVignette, RunBase, reducedMotion } from './shared.js';
-import { ArcadeRun } from './arcade-view.js';
+import { gameStyles, gicon, gameStore, saveGame, scoreKey, leanPool, readColors, drawSky, drawCity, drawVignette, RunBase, reducedMotion } from './shared.js';
+import { ArcadeRun, bigText, rootPx, sizeKey, stepDown } from './arcade-view.js';
 import * as sprites from './sprites.js';
 import { Fx, TEXT, endScene } from './fx.js';
 
@@ -30,28 +33,30 @@ const TYPES = [
   { id: 'classic', title: 'Classic', how: 'Tap the matching answer. Tap a letter to hear it and aim at it.' },
 ];
 
+// true for both ways to play
 const MODE_TEXT = {
-  classic: {
-    l2s: 'A Telugu letter falls. Fire the launcher with its sound.',
-    s2l: 'You hear a sound. Fire the launcher with its letter.',
-    w2m: 'A Telugu word falls. Fire the launcher with its meaning.',
-    m2w: 'A meaning falls. Fire the launcher with the Telugu word.',
-    lw: 'You hear a word. Fire the launcher with that word.',
-  },
-  arcade: {
-    l2s: 'Reload by picking the sound of a Telugu letter.',
-    s2l: 'Reload by picking the letter you hear.',
-    w2m: 'Reload by picking the meaning of a Telugu word.',
-    m2w: 'Reload by picking the Telugu word for a meaning.',
-    lw: 'Reload by picking the word you hear.',
-  },
+  l2s: 'See a letter, pick its sound.',
+  s2l: 'Hear a sound, pick its letter.',
+  w2m: 'See a word, pick its meaning.',
+  m2w: 'See a meaning, pick the Telugu word.',
+  lw: 'Hear a word, pick it from three.',
 };
+// what "Play" starts the first time: words as soon as there are enough of them, letters until then
+const FIRST = ['w2m', 'l2s', 's2l'];
+
+/** One full-width button with the room of the end screen's button row. */
+function wideRow(btn) {
+  const row = h('div', { class: 'game-end-actions' }, btn);
+  row.style.gridTemplateColumns = '1fr';
+  return row;
+}
 
 // ---- the screen ---------------------------------------------------------------------------------
 
 export async function render(el) {
   gameStyles();
   ensureStyles();
+  const folds = sheetReady('fold.css');
   const [letters, index] = await Promise.all([
     content.loadLetters().catch(() => null),
     content.loadIndex().catch(() => null),
@@ -59,6 +64,8 @@ export async function render(el) {
   const units = index ? await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null))) : [];
   const progress = store.get('progress');
   const pools = { ...core.letterPool(letters, progress), ...core.wordPool(units, progress) };
+
+  await folds;
 
   sfx.setMuted(!!gameStore().mute);
   const undoDuck = sfx.attach(audio.element());
@@ -90,10 +97,24 @@ export async function render(el) {
     if (run) { run.stop(); run = null; }
   }
 
+  // S39 S7: a window with room for two columns (game.css has the same line)
+  const roomy = () => { try { return matchMedia('(min-width: 48em) and (min-height: 600px)').matches; } catch { return false; } };
+  // S39 S8: a switch with the look of the ones in Settings: the words, then the track
+  const option = (input, title, note) => {
+    input.setAttribute('role', 'switch');
+    input.setAttribute('aria-describedby', `${input.id}-n`);
+    return h('label', { class: 'game-option', for: input.id },
+      h('span', { class: 'game-option-text' }, h('span', { class: 'game-option-title', text: title }),
+        h('span', { class: 'game-option-note', id: `${input.id}-n`, text: note })),
+      input, h('span', { class: 'game-track', 'aria-hidden': 'true' }, h('span', { class: 'game-thumb' })));
+  };
+
   function showModes() {
     stopRun();
     const g = gameStore();
     let type = g.last && g.last.type === 'classic' ? 'classic' : 'arcade';
+    const can = m => !!core.MODES[m] && core.modeStatus(m, pools).ok;
+    const pick = g.last && can(g.last.mode) ? g.last.mode : FIRST.find(can);
     const relaxed = h('input', { type: 'checkbox', id: 'game-relaxed', class: 'game-check' });
     relaxed.checked = !!(g.last && g.last.relaxed);
     const sound = h('input', { type: 'checkbox', id: 'game-sound', class: 'game-check' });
@@ -150,37 +171,45 @@ export async function render(el) {
       for (const { mode, st, desc, meta } of cards) {
         const k = scoreKey(type, mode);
         const best = now.best[k], runs = now.runs[k];
-        desc.textContent = MODE_TEXT[type][mode];
+        desc.textContent = MODE_TEXT[mode];
         meta.textContent = st.ok
           ? (runs ? `Best ${best || 0} · ${runs} ${runs === 1 ? 'run' : 'runs'}` : 'Not played yet')
           : st.reason;
       }
+      if (!pick) return;
+      const best = now.best[scoreKey(type, pick)];
+      chosen.replaceChildren(
+        h('strong', { text: core.MODES[pick].title }), ` · ${TYPES.find(t => t.id === type).title}`,
+        ...(best ? [` · Best ${best}`] : []), h('br'), MODE_TEXT[pick]);
     }
+    const chosen = h('p', { class: 'game-chosen', id: 'game-chosen', 'data-pick': pick || null });
+    const playBtn = h('button', { type: 'button', class: 'btn btn-main game-go', 'data-play-now': '', 'aria-describedby': 'game-chosen',
+      text: 'Play', onclick: () => startRun(pick, { relaxed: relaxed.checked, game: type }) });
 
-    const screen = h('section', { class: 'game-modes', 'data-game-screen': 'modes' },
-      h('h1', { class: 'screen-title', text: 'Sky Shield' }),
-      h('p', { class: 'game-intro', text: 'Meteors fall toward the towns. Stop them with what you know.' }),
+    // UX-19: one button; the ways to play, the modes and the switches wait in the fold
+    const more = fold({ title: 'Change mode', id: 'game-more', cls: 'game-more', open: !pick || roomy() },
       h('fieldset', { class: 'game-types' },
         h('legend', { class: 'game-group', text: 'Way to play' }),
         h('div', { class: 'game-type-list' }, ...types)),
+      h('h3', { class: 'game-group', text: 'Letters' }),
       pools.fallback ? h('p', { class: 'game-note', 'data-fallback': '' }, icon('info'),
-        h('span', { text: 'Using the first 8 letters. Finish letter lessons to play the letters you have met.' })) : null,
-      h('h2', { class: 'game-group', text: 'Letters' }),
+        h('span', { text: `Learn ${core.RULES.minMet} letters to play with your own. Until then you play with the first ${pools.letters.length}.` })) : null,
       h('ul', { class: 'game-mode-list' }, card('l2s'), card('s2l')),
-      h('h2', { class: 'game-group', text: 'Words' }),
+      h('h3', { class: 'game-group', text: 'Words' }),
       h('ul', { class: 'game-mode-list' }, card('w2m'), card('m2w'), card('lw')),
       h('div', { class: 'game-options' },
-        h('label', { class: 'game-option', for: 'game-relaxed' }, relaxed,
-          h('span', {}, h('span', { class: 'game-option-title', text: 'Relaxed' }),
-            h('span', { class: 'game-option-note', text: 'Towns take no damage' }))),
-        h('label', { class: 'game-option', for: 'game-sound' }, sound,
-          h('span', {}, h('span', { class: 'game-option-title', text: 'Sound effects' }),
-            h('span', { class: 'game-option-note', text: 'Speech always plays' }))),
-        h('label', { class: 'game-option', for: 'game-music' }, tune,
-          h('span', {}, h('span', { class: 'game-option-title', text: 'Music' }),
-            h('span', { class: 'game-option-note', text: 'Quieter while a letter is spoken' })))),
-      h('a', { class: 'btn btn-quiet game-back', href: '#/' }, icon('back'), 'Back to Learn'),
-      h('p', { class: 'game-build', 'data-build': '', text: `Version ${BUILD}` }));
+        option(relaxed, 'Relaxed', 'Towns take no damage'),
+        option(sound, 'Sound effects', 'Speech always plays'),
+        option(tune, 'Music', 'Quieter while a letter is spoken')));
+    // S39 S7: from 48em the modes stand open beside the start, and a kolam floor takes what is left of the window
+    const screen = h('section', { class: 'game-modes has-ground', 'data-game-screen': 'modes' },
+      backLink('#/practice', 'Practice'),
+      h('div', { class: 'game-cols' },
+        h('div', { class: 'game-lead' },
+          h('h1', { class: 'screen-title', text: 'Sky Shield' }),
+          h('p', { class: 'game-intro', text: 'Meteors fall toward the towns. Stop them with what you know.' }),
+          ...(pick ? [chosen, wideRow(playBtn)] : []), kolamGround()),
+        more));
     refresh();
     el.replaceChildren(screen);
     const head = screen.querySelector('h1');
@@ -198,13 +227,15 @@ export async function render(el) {
       onEnd: () => { if (run && run.state === state) showEnd(mode, state, type); },
       onQuit: () => showModes(),
     };
+    const words = leanPool(pools.words, { mode, mistakes: store.get('mistakes'),
+      due: srs.due(store.get('cards'), new Date()), rand: core.makeRng(seed ^ 0x5eed) });
     let state;
     if (type === 'arcade') {
-      state = arcade.createArcade({ letters: pools.letters, words: pools.words, mode, seed, relaxed });
+      state = arcade.createArcade({ letters: pools.letters, words, mode, seed, relaxed });
       run = new ArcadeRun(el, state, hooks);
     } else {
       state = core.createRun({
-        letters: pools.letters, words: pools.words, sentences: pools.sentences, mode, seed, relaxed,
+        letters: pools.letters, words, sentences: pools.sentences, mode, seed, relaxed,
       });
       run = new Run(el, state, hooks);
     }
@@ -236,7 +267,7 @@ export async function render(el) {
         icon('play'), h('span', { class: 'visually-hidden', text: 'Play' }));
       play.addEventListener('click', () => { audio.play(e).catch(err => { play.dataset.failed = 'true'; play.title = 'The sound could not play'; return err; }); });
       if (!e.audio) play.disabled = true;
-      const conf = e.confidence === 'low' ? confidenceLabel('low') : null;
+      const conf = e.confidence === 'low' ? confidenceMark('low', e.source) : null;
       list.append(h('li', { class: 'game-missed-row', 'data-id': e.id },
         h('span', { class: 'game-missed-text', 'data-card': '' },
           teNode(e.te, { class: e.kind === 'letter' ? 'game-missed-te is-letter' : 'game-missed-te' }),
@@ -248,12 +279,24 @@ export async function render(el) {
     const stat = (k, v, attr) => h('div', { class: 'game-end-stat', [attr]: String(v) },
       h('span', { class: 'game-end-v', text: String(v) }), h('span', { class: 'game-end-k', text: k }));
     const isBest = state.score > prev && state.score > 0;
+    // the words join the mistakes list when the learner asks for them, once per run
+    let sent = false;
+    const practise = missed.length ? h('a', { class: 'btn btn-secondary game-practise', href: '#/review?go=mistakes', 'data-practise': '' },
+      'Practise these in Review') : null;
+    if (practise) {
+      practise.addEventListener('click', () => {
+        if (sent) return;
+        sent = true;
+        store.set('mistakes', applyMistakes(store.get('mistakes'), Object.fromEntries(missed.map(e => [e.id, 'wrong']))));
+      });
+    }
     const missedTitle = type === 'arcade' ? 'Answered wrong' : 'Missed';
     const typeTitle = TYPES.find(t => t.id === type).title;
     const screen = h('section', { class: 'game-end', 'data-game-screen': 'end', 'data-won': String(won), 'data-game': type },
       h('h1', { class: 'screen-title', text: won ? 'All waves cleared' : 'The towns have fallen' }),
       h('p', { class: 'game-end-mode', text: `${typeTitle} · ${core.MODES[mode].title}${state.relaxed ? ' · Relaxed' : ''}` }),
-      h('div', { class: 'game-end-stats' },
+      // the tiles wrap at 200 % text on a small phone instead of running off the side
+      h('div', { class: 'game-end-stats', style: 'grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr))' },
         stat('Score', state.score, 'data-score'),
         stat('Best streak', state.bestStreak, 'data-best-streak'),
         stat('Waves cleared', `${state.wavesCleared} of ${waves}`, 'data-waves')),
@@ -261,9 +304,10 @@ export async function render(el) {
         isBest ? h('strong', { text: 'New best score. ' }) : null, `Best for this mode: ${g.best[key]}`),
       h('h2', { class: 'game-group', text: missed.length ? `${missedTitle} (${missed.length})` : missedTitle }),
       missed.length ? list : h('p', { class: 'game-none', text: type === 'arcade' ? 'No wrong answers. Well played.' : 'Nothing missed. Well played.' }),
+      practise ? wideRow(practise) : null,
       h('div', { class: 'game-end-actions' },
         h('button', { type: 'button', class: 'btn btn-main', 'data-again': '', onclick: () => startRun(mode, { relaxed: state.relaxed, game: type }) }, 'Play again'),
-        h('a', { class: 'btn btn-secondary', href: '#/', 'data-done': '' }, 'Done')));
+        h('a', { class: 'btn btn-secondary', href: '#/practice', 'data-done': '' }, 'Done')));
     // a strip of night sky over the result: fireworks after a win, embers drifting down after a loss
     const sky = h('canvas', { class: 'game-end-sky', 'aria-hidden': 'true', 'data-end-sky': '' });
     screen.prepend(sky);
@@ -571,7 +615,19 @@ class Run extends RunBase {
       if (jammed || text == null) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       b.style.setProperty('--jam', String(jam / core.RULES.jam));
     });
+    const changed = want.some((t, i) => this.labels[i] !== t) || this.labels.length !== want.length;
     this.labels = want.slice();
+    if (changed) this.fit();
+  }
+
+  // S38 V5: the words on the launchers are as large as they fit; with large text half of the run stays sky
+  fit() {
+    if (!this.field.clientHeight) return;
+    this.fitKey = sizeKey();
+    const big = bigText();
+    this.screen.classList.toggle('is-large', big);
+    stepDown(this.pad, '--fs-a', [...this.pad.querySelectorAll('.game-lab')],
+      () => !big || this.field.clientHeight >= this.screen.clientHeight * 0.5);
   }
 
   addChip(e) {
@@ -601,6 +657,18 @@ class Run extends RunBase {
     this.layer.append(chip);
     this.chips.set(e.tid, chip);
     this.place(chip, s.targets.find(t => t.tid === e.tid));
+    if (bigText()) this.parted();
+  }
+
+  // Large words must not lie over each other in the sky: they give way together, down to about the normal size.
+  parted() {
+    const all = [...this.chips].map(([tid, c]) => [c, this.state.targets.find(t => t.tid === tid)]);
+    const apart = () => {
+      for (const [c, t] of all) this.place(c, t);
+      const at = all.map(([c]) => c.getBoundingClientRect());
+      return at.every((a, i) => at.slice(i + 1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+    };
+    stepDown(this.layer, '--fs-c', [], apart, 1, 14 / rootPx());
   }
 
   fillBoss(chip) {
@@ -711,6 +779,7 @@ class Run extends RunBase {
   }
 
   resize() {
+    if (this.fitKey !== sizeKey()) this.fit();
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const W = this.field.clientWidth, H = this.field.clientHeight;
     if (!W || !H) return;

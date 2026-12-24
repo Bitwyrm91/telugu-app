@@ -79,8 +79,10 @@ export function go(hash) {
 }
 
 /** guard(next, current) -> false keeps the current screen (e.g. "leave the lesson?").
- *  One guard at a time; setGuard(null) removes it. A screen sets it and clears it itself. */
+ *  One guard at a time; setGuard(null) removes it. A screen sets it and clears it itself:
+ *  dropGuard(fn) removes only its own, never the one of a screen opened since. */
 export function setGuard(fn) { guard = typeof fn === 'function' ? fn : null; }
+export function dropGuard(fn) { if (guard === fn) guard = null; }
 
 let redirect = null;
 

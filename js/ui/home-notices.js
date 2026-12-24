@@ -1,17 +1,16 @@
-// ui/home-notices.js: what F5/F7 add to Home (SPECS S12).
+// ui/home-notices.js: what F5/F7 and S37 add to Home (SPECS S12, S37).
 //
-//   homeExtras(el, index)
-// Under the header strip: "Update ready: reload" (when a new version waits). Below the path (design 3 #9),
-// slim: the save-progress reminder. On each unit header: "Download audio (n MB)".
+//   homeExtras(el)
+// Under the Today card: "Update ready: reload" (when a new version waits) and, after damaged progress was put
+// back, what happened. Inside the card, after the rows: one quiet row to save a copy (never the filled button).
 
 import * as store from '../store.js';
 import { h, icon } from '../ex/common.js';
 import { updateReady, applyUpdate } from '../pwa.js';
-import { saveProgress } from './save-file.js';
-import { downloadRow } from './download.js';
+import { saveProgress, saidAfter } from './save-file.js';
+import { dayName } from './data-views.js';
 
-const WEEK = 7 * 24 * 3600 * 1000;
-let notNow = false;   // "Not now": hidden until the app starts again
+const TWO_WEEKS = 14 * 864e5;
 
 export function updateLine(cls = '') {
   const b = h('button', { type: 'button', class: 'btn btn-quiet update-reload', text: 'Reload' });
@@ -20,52 +19,57 @@ export function updateLine(cls = '') {
     icon('info'), h('span', { class: 'update-text', text: 'Update ready:' }), ' ', b);   // a11y phase 4: a space, so it reads "Update ready: Reload"
 }
 
-export function reminderDue() {
-  if (notNow) return false;
+/** S37 ENG-05: after 3 lessons with no copy; then every 14 days, when there is something new to save. */
+export function reminderDue(now = Date.now()) {
   const meta = store.get('meta') || {};
-  if (meta.persisted === true) return false;
-  const t = Date.parse(meta.exported);
-  if (Number.isFinite(t) && Date.now() - t <= WEEK) return false;
-  const lessons = (store.get('progress') || {}).lessons || {};
-  return Object.values(lessons).some(l => l && l.done);
+  const lessons = Object.values((store.get('progress') || {}).lessons || {}).filter(l => l && l.done).length;
+  const at = Math.max(...[meta.exported, meta.downloaded].map(x => Date.parse(x) || 0));
+  if (!at) return lessons >= 3;
+  if (now - at < TWO_WEEKS) return false;
+  const xp = Object.values((store.get('streak') || {}).xp || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+  return lessons > 0 && (meta.copyLessons === undefined || lessons !== meta.copyLessons || xp !== meta.copyXp);
 }
 
-function reminder(onGone) {
-  const save = h('button', { type: 'button', class: 'btn btn-secondary save-remind-save', text: 'Save a copy' });
-  const later = h('button', { type: 'button', class: 'btn btn-quiet save-remind-later', text: 'Not now' });
-  const card = h('section', { class: 'save-remind', 'aria-labelledby': 'save-remind-title', 'data-save-remind': '' },
-    h('h2', { class: 'save-remind-title', id: 'save-remind-title', text: 'Save a copy of your progress' }),
-    h('p', { class: 'save-remind-text',
-      text: 'Your progress lives only in this browser, which can clear it. A saved file keeps it safe.' }),
-    h('div', { class: 'save-remind-actions' }, save, later));
-  save.addEventListener('click', () => { saveProgress(); card.remove(); onGone(); });
-  later.addEventListener('click', () => { notNow = true; card.remove(); onGone(); });
-  return card;
+function reminder() {
+  const btn = h('button', { type: 'button', class: 'data-link today-save-btn', text: 'Save a copy' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const say = h('span', { class: 'today-text', role: 'status', text: touch ? 'Your progress is only on this phone.' : 'Your progress is only in this browser.' });
+  const mark = h('span', { class: 'today-icon' });
+  mark.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const row = h('div', { class: 'today-save', 'data-save-remind': '' }, mark, say, ' ', btn);
+  btn.addEventListener('click', async () => {
+    const out = await saveProgress();
+    if (out === 'cancelled') return;
+    say.textContent = saidAfter[out];   // the button stays, so the focus does too; the next visit has no row
+    btn.textContent = 'Save again';
+  });
+  return row;
 }
 
-export function homeExtras(el, index) {
-  const anchor = el.querySelector('.home-strip') || el.querySelector('.home-head');
-  if (anchor) {
-    const box = h('div', { class: 'home-notices' });
-    const focusTitle = () => { const t = el.querySelector('.screen-title'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } };
-    if (updateReady()) box.append(updateLine());
-    anchor.after(box);
-    // design 3 #9: the reminder never pushes the path down: a slim card after it
-    const path = el.querySelector('.home-path');
-    if (reminderDue()) {
-      if (path) path.after(h('div', { class: 'home-notices home-notices-end' }, reminder(focusTitle)));
-      else box.append(reminder(focusTitle));
-    }
-    const onUpdate = () => {
-      if (!box.isConnected) { document.removeEventListener('sw-update', onUpdate); return; }
-      if (!box.querySelector('[data-update]')) box.prepend(updateLine());
-    };
-    document.addEventListener('sw-update', onUpdate);
-  }
-  const units = (index && index.units) || [];
-  for (const card of el.querySelectorAll('.path-unit > .unit-card[data-unit]')) {
-    const u = units.find(x => x.id === card.dataset.unit);
-    const row = u && downloadRow(u.id, u.audio);
-    if (row) { card.classList.add('has-dl'); card.append(row); }
-  }
+function damaged(onGone) {
+  const r = store.get('repaired');
+  if (!r) return null;
+  const said = r.from ? `Some progress was damaged. We went back to ${dayName(r.from)}.`
+    : 'Some progress was damaged and could not be read.';
+  const ok = h('button', { type: 'button', class: 'btn btn-quiet damaged-ok', text: 'OK' });
+  const box = h('div', { class: 'update-line damaged', role: 'status', 'data-damaged': '' }, icon('info'), h('span', { class: 'update-text', text: said }), ' ', ok);
+  ok.addEventListener('click', () => { store.set('repaired', null); box.remove(); onGone(); });
+  return box;
+}
+
+export function homeExtras(el) {
+  const today = el.querySelector('.today'), anchor = today || el.querySelector('.home-head');
+  if (!anchor) return;
+  const box = h('div', { class: 'home-notices' });
+  const focusTitle = () => { const t = el.querySelector('.screen-title') || document.querySelector('#main .screen-title'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } };
+  const hurt = damaged(focusTitle);
+  if (hurt) box.append(hurt);
+  if (updateReady()) box.append(updateLine());
+  anchor.after(box);
+  if (today && reminderDue()) today.insertBefore(reminder(), today.querySelector(':scope > .home-strip'));   // null: at the end
+  const onUpdate = () => {
+    if (!box.isConnected) { document.removeEventListener('sw-update', onUpdate); return; }
+    if (!box.querySelector('[data-update]')) box.append(updateLine());
+  };
+  document.addEventListener('sw-update', onUpdate);
 }

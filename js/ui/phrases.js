@@ -1,26 +1,33 @@
-// ui/phrases.js: the phrasebook (SPECS S24 part 1). Route #/phrases (no entry point yet).
+// ui/phrases.js: the phrasebook (SPECS S24 part 1, S33 item 6, S35). Route #/phrases.
 //
 //   render(el, route) -> cleanup
+//   #/phrases             every phrase: finished lessons first, the rest under "Not learnt yet"
+//   #/phrases?view=house  "At their house": five very large phrases, one tap each
 // Read-only over the compiled content: find a line fast and hear it. Writes nothing to the store
 // except progress.stars ({id: {on, at}}).
-// Layout: title; a sticky bar (search field, the three view chips, the count line); the list, one
-// <section> per unit with one <ul> per lesson; each row = the row button (opens it, aria-expanded)
-// + its play button; an open row's panel is built when it opens (one open at a time) and comes
-// right after the row's buttons. "Show large" is a modal <dialog> (Escape, Close and browser Back
-// close it; focus goes back to the button that opened it).
+// Layout: back link, title, the "At their house" link; a sticky bar (search, count, "Starred" switch);
+// the list, one <section> per unit with one <ul> per lesson; each row = the row button (opens it,
+// aria-expanded) + its play button (a second tap within 3 seconds plays slowly); an open row's panel is
+// built when it opens (one open at a time). "Show large" is a modal <dialog> (Escape, Close and browser
+// Back close it; focus goes back to the button that opened it).
+// The sound spelling is always shown here, for words the learner can read too (S35, UX-02).
 // Filtering only toggles `hidden` on rows built once; the time of the last filter is written to
 // the screen's data-filter-ms (tests).
-// Test hooks: [data-phrases] (data-view, data-filter-ms), [data-pb-count], [data-view-chip=learnt|all|starred],
-// [data-pb-empty] (data-kind none-learnt | none-starred | no-match), li[data-item] (data-learnt),
-// [data-pb-panel], [data-act=play|slower|other|star|large|close|clear], dialog[data-pb-large].
+// Test hooks: [data-phrases] (data-view, data-filter-ms), [data-pb-count], [data-pb-starred], [data-pb-part=learnt|rest],
+// [data-pb-empty] (data-kind none-starred | no-match), li[data-item] (data-learnt), [data-pb-panel],
+// [data-act=play|slower|other|star|large|close|clear], dialog[data-pb-large], [data-house], [data-house-item].
 // Telugu goes in only through teNode (directly or via ex/common.js teWords).
 
 import * as content from '../content.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { teNode, fitTe } from './te.js';
-import { h, ensureStyles, makeCtx, romMode, revealRom, teWords, hasAudio, audioMsg, confidenceLabel, icon, romWithEnd } from '../ex/common.js';
-import { buildList, parseQuery, filter, countText, isStarred, registerWords } from '../phrases.js';
+import { h, ensureStyles, romMode, teWords, hasAudio, audioMsg, confidenceLabel, icon, romWithEnd } from '../ex/common.js';
+import { buildList, parts, parseQuery, filter, viewOf, countText, isStarred, registerWords, HOUSE, houseItems, shortEn } from '../phrases.js';
+import { wholeCx, tapPlay, playIcons } from './one-play.js';
+import { backLink } from './back.js';
+import { partMissing, retryPart } from './load-failed.js';
+import { keepClips } from './download.js';
 
 // ---- styles ------------------------------------------------------------------------------------
 
@@ -47,6 +54,8 @@ const MORE = {
   chevron: `<path d="M6 9l6 6 6-6" ${S}/>`,
   large: `<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" ${S}/>`,
   close: `<path d="M6 6l12 12M18 6L6 18" ${S}/>`,
+  home: `<path d="M4 11l8-7 8 7v8.5h-5.5v-5h-5v5H4z" ${S}/>`,
+  next: `<path d="M9 5l7 7-7 7" ${S}/>`,
   voice: `<circle cx="8" cy="8" r="3" ${S}/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5" ${S}/><path d="M16 7.5c1.2.9 1.2 3.1 0 4M18.5 5.5c2.4 2 2.4 6 0 8" ${S}/>`,
 };
 function ic(name, cls = '') {
@@ -60,8 +69,6 @@ function ic(name, cls = '') {
   return s;
 }
 
-const VIEWS = [['learnt', 'Learnt'], ['all', 'All'], ['starred', 'Starred']];
-
 function unitNumber(id, fallback) {
   const m = /^u0*(\d+)$/.exec(String(id));
   return m ? Number(m[1]) : fallback;
@@ -69,42 +76,112 @@ function unitNumber(id, fallback) {
 
 const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+// ---- "At their house" (S33 item 6) ----------------------------------------------------------------
+
+const voiceFile = (it, v) => { const a = it.audio || {}; return a[v] || a.f || a.m; };
+
+async function renderHouse(el) {
+  const cssReady = phraseStyles();
+  // Only the units these five come from are loaded, so it opens fast at the door.
+  const ids = [...new Set(HOUSE.map(id => id.split('.')[0]))];
+  const units = await Promise.all(ids.map(id => content.loadUnit(id)));   // S38: a failed load is main.js's shared view with "Try again"
+  await cssReady;
+  const cx = wholeCx();
+  const items = houseItems(units);
+  const page = h('section', { class: 'ex pb pb-house', 'data-phrases': '', 'data-house': '', 'data-view': 'house' },
+    backLink('#/phrases', 'Phrasebook'),
+    h('h1', { class: 'screen-title pb-title', text: 'At their house' }));
+  if (!items.length) {
+    page.append(h('div', { class: 'pb-empty state-empty' }, h('p', { text: 'These phrases are not in the app yet.' })));
+    el.append(page);
+    return undefined;
+  }
+  const msg = audioMsg();
+  page.append(h('p', { class: 'pb-house-how', text: 'Tap to play. Tap again for slow.' }), msg);
+  const list = h('ul', { class: 'pb-house-list' });
+  for (const it of items) {
+    const mode = romMode(it, cx);
+    const b = h('button', { type: 'button', class: 'pb-house-card', 'data-house-item': it.id, 'data-card': '', disabled: !hasAudio(it) },
+      h('span', { class: 'pb-house-text' },
+        teNode(it.te, { class: 'pb-house-te' }),
+        mode === 'none' ? null : h('span', { class: 'rom pb-house-rom', text: romWithEnd(it.te, it.rom) }),
+        h('span', { class: 'en pb-house-en', text: shortEn(it.en) })),
+      h('span', { class: 'visually-hidden', text: hasAudio(it) ? '. Tap again to hear it slowly' : '. No audio yet' }),
+      h('span', { class: 'pb-house-icon', 'aria-hidden': 'true' }, ...(hasAudio(it) ? playIcons() : [icon('noaudio')])));
+    b.addEventListener('click', () => tapPlay(b, it, cx, { onOk: msg.ok, onFail: () => msg.fail() }));
+    list.append(h('li', {}, b));
+  }
+  page.append(list);
+  el.append(page);
+  const v = cx.settings.voice === 'm' ? 'm' : 'f';
+  audio.preload(items.map(it => ({ audio: { f: voiceFile(it, v) } })));
+  // the five clips are kept on the device (small), so the screen works without a signal next time
+  keepClips(items.flatMap(it => (cx.settings.voice === 'alt' ? ['f', 'm'] : [v]).map(x => voiceFile(it, x))).filter(Boolean).map(f => content.audioUrl(f)));
+  return () => audio.stop();
+}
+
 // ---- the screen --------------------------------------------------------------------------------
 
 export async function render(el, route) {
+  const asked = viewOf(route && route.query && route.query.view);
+  if (asked === 'house') return renderHouse(el);
+  let leave = null;
+  const draw = async () => {
+    if (leave) leave();
+    el.replaceChildren();
+    leave = await renderBook(el, route, asked, draw);
+  };
+  await draw();
+  return () => { if (leave) leave(); };
+}
+
+/** S38: "Polite" is not said twice: a meaning that ends in "(polite)", "(respectful)" or "(formal)" needs no chip. */
+const saysRegister = it => (it.register === 'polite' ? /\([^)]*\b(polite|respectful|formal)\b[^)]*\)/i : /\([^)]*\b(everyday|familiar|casual)\b[^)]*\)/i).test(it.en || '');
+
+async function renderBook(el, route, asked, redraw) {
   const cssReady = phraseStyles();
-  let index = null;
-  try { index = await content.loadIndex(); } catch { index = null; }
+  const index = await content.loadIndex();   // S37: a failed load is main.js's shared view with "Try again"
   const metas = (index && Array.isArray(index.units)) ? index.units : [];
-  const units = await Promise.all(metas.map(m => content.loadUnit(m.id).catch(() => null)));
+  let failed = null;
+  const units = await Promise.all(metas.map(m => content.loadUnit(m.id).catch(e => { failed = e; return null; })));
+  if (failed && !units.some(Boolean)) throw failed;   // S38: nothing arrived: the same shared view, never "0 phrases"
+  const pm = failed && partMissing(retryPart(() => Promise.all(metas.map(m => content.loadUnit(m.id))), redraw));
   await cssReady;
 
   const progress = store.get('progress') || {};
   let stars = { ...((progress && progress.stars) || {}) };
   const { groups, entries } = buildList(index, units, progress.lessons || {});
-  const cx = makeCtx({});
-  const anyLearnt = entries.some(e => e.learnt);
-  const firstLesson = groups.length && groups[0].lessons.length ? groups[0].lessons[0] : null;
+  const cx = wholeCx();
+  const shownParts = parts(groups);
 
-  let view = 'learnt';
+  let view = asked;
   const query = route && route.query && typeof route.query.q === 'string' ? route.query.q : '';
 
   // ---- top: title, sticky bar ----
   const input = h('input', { id: 'pb-q', class: 'pb-input', type: 'search', placeholder: 'English or Telugu',
     autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-describedby': 'pb-count' });
   input.value = query;
-  const chips = VIEWS.map(([v, label]) => h('button', { type: 'button', class: 'pb-chip', 'data-view-chip': v,
-    'aria-pressed': String(v === view) }, h('span', { class: 'pb-chip-dot', 'aria-hidden': 'true' }), h('span', { text: label })));
+  // S38: our own clear button; the browser's blue one is hidden in the stylesheet
+  const wipe = h('button', { type: 'button', class: 'pb-wipe', 'aria-label': 'Clear search', 'data-act': 'wipe', hidden: true }, ic('close'));
+  wipe.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
+  const starred = h('input', { type: 'checkbox', role: 'switch', id: 'pb-starred', class: 'pb-switch-input', 'data-pb-starred': '' });
+  starred.checked = view === 'starred';
   const count = h('p', { id: 'pb-count', class: 'pb-count', 'data-pb-count': '', 'aria-live': 'polite' });
   const bar = h('div', { class: 'pb-bar', 'data-pb-bar': '' },
-    h('label', { class: 'pb-label', for: 'pb-q', text: 'Search phrases' }),
-    h('div', { class: 'pb-search' }, ic('search', 'pb-search-icon'), input),
-    h('div', { class: 'pb-chips', role: 'group', 'aria-label': 'Show' }, chips),
-    count);
+    h('label', { class: 'visually-hidden', for: 'pb-q', text: 'Search phrases' }),
+    h('div', { class: 'pb-search' }, ic('search', 'pb-search-icon'), input, wipe),
+    h('div', { class: 'pb-under' }, count,
+      h('label', { class: 'pb-switch', for: 'pb-starred' }, h('span', { text: 'Starred' }), starred,
+        h('span', { class: 'pb-track', 'aria-hidden': 'true' }, h('span', { class: 'pb-thumb' })))));
   const empty = h('div', { class: 'pb-empty state-empty', 'data-pb-empty': '', hidden: true });
   const list = h('div', { class: 'pb-list', 'data-pb-list': '' });
   const page = h('section', { class: 'ex pb', 'data-phrases': '', 'data-view': view },
-    h('h1', { class: 'screen-title pb-title', text: 'Phrasebook' }), bar, empty, list);
+    backLink('#/practice', 'Practice'),
+    h('h1', { class: 'screen-title pb-title', text: 'Phrasebook' }),
+    h('a', { class: 'pb-house-link', href: '#/phrases?view=house' }, ic('home'),
+      h('span', { class: 'pb-house-link-text' }, h('span', { class: 'pb-house-link-title', text: 'At their house' }),
+        h('span', { class: 'pb-house-link-sub', text: 'Five phrases in large print' })), ic('next', 'pb-house-link-go')),
+    pm || null, bar, empty, list);
 
   // ---- rows (built once) ----
   const rows = new Map();     // id -> {e, li, main, play, panel}
@@ -123,19 +200,27 @@ export async function render(el, route) {
   function playRow(r, btn, opts = {}) {
     const it = r.e.item;
     const voice = opts.voice || voiceOf();
-    for (const b of document.querySelectorAll('.audio-btn[data-playing], .pb-act[data-playing]')) b.removeAttribute('data-playing');
+    for (const b of document.querySelectorAll('[data-playing]')) b.removeAttribute('data-playing');
     btn.setAttribute('data-playing', '');
     lastVoice.set(r.e.id, voice);
     const slow = opts.slow ?? !!cx.settings.slow;
-    return audio.play(it, { voice, slow })
-      .then(v => { if (r.msg) r.msg.ok(); if (large && large.row === r) large.msg.ok(); return v; })
-      .catch(() => {
-        if (large && large.row === r && large.dlg.open) { large.msg.fail(); return; }
-        if (open !== r) openRow(r, { focus: false });
-        // the live region is in the page before its text is set, so it is announced
-        setTimeout(() => { if (r.msg && open === r) r.msg.fail(); }, 60);
-      })
+    return audio.play(it, { voice, slow }).then(v => { playedOk(r); return v; }).catch(() => playFailed(r))
       .finally(() => btn.removeAttribute('data-playing'));
+  }
+  function playedOk(r) { if (r.msg) r.msg.ok(); if (large && large.row === r) large.msg.ok(); }
+  function playFailed(r) {
+    if (large && large.row === r && large.dlg.open) { large.msg.fail(); return; }
+    if (open !== r) openRow(r, { focus: false });
+    // the live region is in the page before its text is set, so it is announced
+    setTimeout(() => { if (r.msg && open === r) r.msg.fail(); }, 60);
+  }
+  /** The row's one play button (and the large card's): a second tap within 3 seconds is slow, in the same voice. */
+  function rowTap(r, btn) {
+    const again = btn.hasAttribute('data-again') && lastVoice.get(r.e.id);
+    return tapPlay(btn, r.e.item, cx, {
+      voice: () => { const v = again || voiceOf(); lastVoice.set(r.e.id, v); return v; },
+      onOk: () => playedOk(r), onFail: () => playFailed(r),
+    });
   }
 
   function rowEl(e) {
@@ -143,45 +228,54 @@ export async function render(el, route) {
     const id = `pb-r${++seq}`;
     const r = { e, id, panel: null, msg: null };
     const stack = h('span', { class: 'pb-stack' },
-      teWords(it, cx, 'md', { tapReveal: false }),
+      teWords(it, cx, 'md'),
       h('span', { class: 'en pb-en', text: it.en }),
-      e.learnt ? null : h('span', { class: 'pb-not', text: 'Not learnt yet' }));
+      e.learnt ? null : h('span', { class: 'visually-hidden', text: ', Not learnt yet' }));
     const main = h('button', { type: 'button', class: 'pb-main', id: `${id}-b`, 'data-card': '',
       'aria-expanded': 'false', 'aria-controls': `${id}-p` }, stack, ic('chevron', 'pb-chev'));
     main.addEventListener('click', () => (open === r ? closeRow() : openRow(r, { focus: false })));
     let play;
     if (hasAudio(it)) {
-      play = h('button', { type: 'button', class: 'audio-btn pb-play', 'data-act': 'play', 'aria-label': `Play ${it.en}` },
-        icon('play', 'i-play'), icon('bars', 'i-bars'));
-      play.addEventListener('click', () => playRow(r, play));
+      play = h('button', { type: 'button', class: 'audio-btn pb-play', 'data-act': 'play', 'aria-label': `Play ${it.en}. Tap again to hear it slowly` },
+        ...playIcons());
+      play.addEventListener('click', () => rowTap(r, play));
     } else {
       play = h('button', { type: 'button', class: 'audio-btn pb-play', disabled: true, 'aria-label': `No audio yet for ${it.en}` }, icon('noaudio'));
     }
     const li = h('li', { class: 'pb-row', 'data-item': e.id, 'data-learnt': e.learnt ? '' : null },
-      h('div', { class: 'pb-head' }, main, play));
+      h('div', { class: 'pb-head' }, play, main));   // S39 S8: the sound on the left, as in the unit notes
     Object.assign(r, { li, main, play });
     return r;
   }
 
-  for (const g of groups) {
-    const n = unitNumber(g.id, g.n);
-    const hid = `pb-u-${g.id}`;
-    const sec = h('section', { class: 'pb-unit', 'data-pb-unit': g.id, 'aria-labelledby': hid },
-      h('h2', { class: 'pb-unit-title', id: hid, text: g.title ? `Unit ${n} · ${g.title}` : `Unit ${n}` }));
-    g.el = sec;
-    for (const lg of g.lessons) {
-      const lid = `pb-l-${lg.id.replace(/[^\w-]/g, '_')}`;
-      const ul = h('ul', { class: 'pb-rows', 'aria-labelledby': lid });
-      for (const e of lg.entries) {
-        const r = rowEl(e);
-        rows.set(e.id, r);
-        ul.append(r.li);
+  // S33 item 6: what the learner knows comes first; the part's heading marks the rest
+  const both = shownParts.length > 1;
+  for (const part of shownParts) {
+    const key = part.learnt ? 'learnt' : 'rest';
+    const named = both || !part.learnt;      // everything learnt: a "Learnt" heading would say nothing
+    const [unitTag, lessonTag] = named ? ['h3', 'h4'] : ['h2', 'h3'];
+    part.el = h('div', { class: 'pb-part', 'data-pb-part': key },
+      named ? h('h2', { class: 'pb-part-title', text: part.learnt ? 'Learnt' : 'Not learnt yet' }) : null);
+    for (const g of part.groups) {
+      const n = unitNumber(g.id, g.n);
+      const hid = `pb-u-${key}-${g.id}`;
+      g.el = h('section', { class: 'pb-unit', 'data-pb-unit': g.id, 'aria-labelledby': hid },
+        h(unitTag, { class: 'pb-unit-title', id: hid, text: g.title ? `Unit ${n} · ${g.title}` : `Unit ${n}` }));
+      for (const lg of g.lessons) {
+        const lid = `pb-l-${lg.id.replace(/[^\w-]/g, '_')}`;
+        const ul = h('ul', { class: 'pb-rows', 'aria-labelledby': lid });
+        for (const e of lg.entries) {
+          const r = rowEl(e);
+          rows.set(e.id, r);
+          ul.append(r.li);
+        }
+        lg.el = h('div', { class: 'pb-lesson', 'data-pb-lesson': lg.id },
+          h(lessonTag, { class: 'pb-lesson-title', id: lid, text: lg.title }), ul);
+        g.el.append(lg.el);
       }
-      lg.el = h('div', { class: 'pb-lesson', 'data-pb-lesson': lg.id },
-        h('h3', { class: 'pb-lesson-title', id: lid, text: lg.title }), ul);
-      sec.append(lg.el);
+      part.el.append(g.el);
     }
-    list.append(sec);
+    list.append(part.el);
   }
 
   // ---- the open row ----
@@ -243,7 +337,7 @@ export async function render(el, route) {
       ? h('ul', { class: 'pb-words', 'aria-label': 'Word by word' }, toks.map(t =>
         h('li', { class: 'pb-word' }, teNode(t.te, { class: 'te-sm' }), h('span', { class: 'en pb-hint', text: t.hint || '' }))))
       : null;
-    const reg = registerWords(it.register);
+    const reg = saysRegister(it) ? null : registerWords(it.register);
     const regChip = reg ? h('span', { class: 'chip pb-reg', 'data-register': it.register },
       icon(it.register === 'polite' ? 'polite' : 'familiar'), h('span', { text: reg })) : null;
     const note = it.note ? h('p', { class: 'pb-note', text: it.note }) : null;
@@ -262,7 +356,6 @@ export async function render(el, route) {
     open = r;
     r.main.setAttribute('aria-expanded', 'true');
     r.li.setAttribute('data-open', '');
-    revealRom(r.main);
     if (focus) r.main.focus();
   }
 
@@ -298,9 +391,9 @@ export async function render(el, route) {
     const mode = romMode(it, cx);
     let play;
     if (hasAudio(it)) {
-      play = h('button', { type: 'button', class: 'audio-btn pb-large-play', 'data-act': 'play', 'aria-label': `Play ${it.en}` },
-        icon('play', 'i-play'), icon('bars', 'i-bars'));
-      play.addEventListener('click', () => playRow(r, play));
+      play = h('button', { type: 'button', class: 'audio-btn pb-large-play', 'data-act': 'play', 'aria-label': `Play ${it.en}. Tap again to hear it slowly` },
+        ...playIcons());
+      play.addEventListener('click', () => rowTap(r, play));
     }
     const close = h('button', { type: 'button', class: 'btn btn-secondary pb-large-close', 'data-act': 'close' },
       ic('close'), h('span', { text: 'Close' }));
@@ -349,17 +442,10 @@ export async function render(el, route) {
     empty.hidden = false;
     empty.dataset.kind = kind;
     const kids = [h('p', { text })];
-    if (kind === 'none-learnt' && firstLesson) {
-      kids.push(h('a', { class: 'btn btn-secondary', href: `#/lesson/${encodeURIComponent(firstLesson.id)}` },
-        h('span', { text: firstLesson.title ? `Start “${firstLesson.title}”` : 'Start the first lesson' })));
-    } else if (kind === 'no-match') {
+    if (kind === 'no-match') {
       const clear = h('button', { type: 'button', class: 'btn btn-secondary', 'data-act': 'clear', text: 'Clear search' });
       clear.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
       kids.push(clear);
-    } else if (kind === 'none-starred') {
-      const all = h('button', { type: 'button', class: 'btn btn-quiet', text: 'Show all phrases' });
-      all.addEventListener('click', () => { setView('all'); });
-      kids.push(all);
     }
     empty.replaceChildren(...kids);
   }
@@ -371,38 +457,37 @@ export async function render(el, route) {
     const res = filter(entries, view, q, stars);
     const show = new Set();
     for (const e of res.shown) show.add(e.id);
-    for (const g of groups) {
-      let gAny = false;
-      for (const lg of g.lessons) {
-        let any = false;
-        for (const e of lg.entries) {
-          const vis = show.has(e.id);
-          const r = rows.get(e.id);
-          if (r.li.hidden === vis) r.li.hidden = !vis;
-          if (vis) any = true;
+    for (const part of shownParts) {
+      let pAny = false;
+      for (const g of part.groups) {
+        let gAny = false;
+        for (const lg of g.lessons) {
+          let any = false;
+          for (const e of lg.entries) {
+            const vis = show.has(e.id);
+            const r = rows.get(e.id);
+            if (r.li.hidden === vis) r.li.hidden = !vis;
+            if (vis) any = true;
+          }
+          if (lg.el.hidden === any) lg.el.hidden = !any;
+          if (any) gAny = true;
         }
-        if (lg.el.hidden === any) lg.el.hidden = !any;
-        if (any) gAny = true;
+        if (g.el.hidden === gAny) g.el.hidden = !gAny;
+        if (gAny) pAny = true;
       }
-      if (g.el.hidden === gAny) g.el.hidden = !gAny;
+      if (part.el.hidden === pAny) part.el.hidden = !pAny;
     }
     if (open && open.li.hidden) closeRow();
-    count.textContent = countText(res.shown.length, res.inView.length);
-    if (view === 'learnt' && !anyLearnt) setEmpty('none-learnt', 'Finish your first lesson and its phrases appear here.');
-    else if (view === 'starred' && !res.inView.length) setEmpty('none-starred', 'Star a phrase to keep it here.');
+    wipe.hidden = !text;
+    count.textContent = countText(res.shown.length, res.inView.length) + (failed ? ' loaded' : '');
+    if (view === 'starred' && !res.inView.length) setEmpty('none-starred', 'Star a phrase to keep it here.');
     else if (!res.shown.length && q.length) setEmpty('no-match', `No phrase matches “${text.trim()}”.`);
     else setEmpty(null);
     page.dataset.view = view;
     page.dataset.filterMs = (performance.now() - t0).toFixed(2);
   }
 
-  function setView(v) {
-    view = v;
-    for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.viewChip === v));
-    apply();
-  }
-
-  for (const c of chips) c.addEventListener('click', () => setView(c.dataset.viewChip));
+  starred.addEventListener('change', () => { view = starred.checked ? 'starred' : 'all'; apply(); });
   input.addEventListener('input', apply);
   input.addEventListener('keydown', ev => { if (ev.key === 'Escape' && input.value) { ev.preventDefault(); input.value = ''; apply(); } });
 

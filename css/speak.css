@@ -1,10 +1,6 @@
 /* speak.css: the speak exercise (task E9; DESIGN 5, 7). Tokens only; no raw colours. */
 
 .speak-prompt { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
-.speak-prompt .stack-row { justify-content: center; max-width: 100%; }
-.speak-prompt .stack-row > .stack { flex: 0 1 auto; }
-.speak-prompt .stack { max-width: 100%; }
-.speak-prompt .tew { justify-content: center; }
 .speak-panel { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-bottom: 20px; }
 /* design 3 #5: empty rows take no room (the status stays in the page as a live region) */
 .speak-plays:not(:has(> :not([hidden]))) { display: none; }
@@ -58,3 +54,43 @@
   .speak-panel { gap: 8px; }
   .speak-rec { width: 64px; height: 64px; }
 }
+
+/* ---- say it from memory (SPECS S32 say_recall, S34 item 1) ---- */
+
+.say-card { display: flex; flex-direction: column; gap: 16px; }
+.say-ask { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.say-ask .en-prompt { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
+/* the answer and the line that waits for it share one cell, so showing the answer moves nothing */
+.say-slot { display: grid; align-items: center; width: 100%; border-top: 1px solid var(--line); padding-top: 16px; }
+.say-slot > * { grid-area: 1 / 1; min-width: 0; }
+.say-wait { margin: 0; padding-inline: 8px; text-align: center; color: var(--ink-2); }
+.say-answer { display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: 12px; }
+.say-answer .stack { max-width: 100%; }
+.say-answer .tew { justify-content: center; }
+.say-answer .te, .say-answer .rom, .say-ask .en { text-wrap: balance; }
+.speak-prompt .say-sound { align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; }
+.say-answer:focus { outline: none; }
+.say-answer:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.say-other { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+.say-other .icon { width: 20px; height: 20px; flex: none; }
+
+.say-actions { flex-direction: column; align-items: stretch; gap: 4px; }
+.say-actions .btn { width: 100%; }
+.say-rates { display: flex; flex-direction: column; gap: 8px; }
+.say-rate-q { margin: 0; text-align: center; color: var(--ink-2); }
+.say-rate-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.say-actions .say-rate-btn { flex: 1 1 5.5rem; width: auto; min-width: 0; min-height: 56px; padding-inline: 8px; }
+
+/* The record button while it records: a stop square in a red ring (speak.css still waits for aria-pressed, which
+   went when the button's name began to say it). */
+[data-mic="recording"] .speak-rec { background: var(--surface); color: var(--wrong); border: 4px solid var(--wrong); }
+[data-mic="recording"] .speak-rec .i-stop { display: block; }
+[data-mic="recording"] .speak-rec .i-mic { display: none; }
+
+/* The speak step: three answers in one row, "I said it aloud" where the main button is, "Try again" under the
+   message (WRT-11, WRT-12). */
+.speak-actions .speak-unsure, .speak-actions .speak-said { order: 1; }
+.speak-actions .btn:is(.speak-again, .speak-unsure, .speak-good) { flex: 1 1 5.5rem; min-width: 0; padding-inline: 8px; }
+.speak-actions .speak-said { flex: 1 1 100%; }
+.speak-nomic:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.speak-nomic .speak-nomic-row { margin: 0; width: 100%; }

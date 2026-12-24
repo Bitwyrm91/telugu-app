@@ -37,10 +37,10 @@ export function resample(pts, max = 48, ts = null) {
 }
 
 /** The share sheet with the file attached, where the browser can share files. */
-export async function shareFile(name, text) {
+export async function shareFile(name, text, type = 'application/json') {
   try {
     if (typeof File !== 'function' || !navigator.share || typeof navigator.canShare !== 'function') return 'unsupported';
-    const file = new File([text], name, { type: 'application/json' });
+    const file = new File([text], name, { type });
     if (!navigator.canShare({ files: [file] })) return 'unsupported';
     await navigator.share({ files: [file], title: name });
     return 'shared';
@@ -50,8 +50,8 @@ export async function shareFile(name, text) {
 }
 
 /** Saves the text as a file on the device (no network: an object URL). */
-export function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function download(name, text, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; a.rel = 'noopener';
   a.style.display = 'none';

@@ -1,15 +1,16 @@
 /* practice.css: the Practice tab (S24 Part 2, S27 A). Tokens only. */
 
 .pr-head { margin-bottom: 8px; }
-.pr-list { display: grid; gap: 12px; padding-bottom: 24px; }
-@media (min-width: 1024px) { .pr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* two columns need room: at 640 px a row with "Conversations" and the Ready tag pushed its chevron to the edge */
-@media (min-width: 1024px) { .main:has(.pr-list) { max-width: calc(800px + 2 * 24px); } }
-/* design 3 #11: with the left-aligned desktop column (1100 px and wider) Practice keeps its 800 px width */
-@media (min-width: 1100px) { .shell:not([data-layout="focus"]):not([data-route="game"]) .main:has(.pr-list) { max-width: calc(800px + 40px + 24px); } }
+.pr-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 16px; }
+.pr-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.pr-h2 { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); }
+.pr-later { margin: 0 0 16px; color: var(--ink-2); }
+.pr-new { margin-bottom: 24px; }
+.pr-first { width: 100%; }
+@media (min-width: 720px) { .pr-first { width: auto; min-width: 16rem; } }
 
 .pr-row {
-  display: flex; align-items: center; gap: 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;   /* wraps only when large text needs it */
   min-height: 64px; padding: 12px 14px;
   color: var(--ink); text-decoration: none;
   background: var(--surface);
@@ -18,27 +19,33 @@
 }
 .pr-row:hover { border-color: var(--primary); }
 .pr-row:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.pr-row[data-ready] { border: 2px solid var(--primary); padding: 11px 13px; }
 .pr-icon {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 44px; height: 44px; border-radius: 50%;
   background: var(--primary-bg); color: var(--primary);
 }
 .pr-icon .icon { width: 24px; height: 24px; }
-.pr-text { display: grid; gap: 2px; min-width: min-content; flex: 1 1 auto; }   /* the title never slides under the Ready tag */
-.pr-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.pr-text { display: grid; gap: 2px; min-width: min(100%, 9em); flex: 1 1 0; }   /* the title never slides under the Ready tag */
+.pr-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .pr-state { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: break-word; }
 .pr-tag {
   flex: none; padding: 2px 10px; border-radius: 999px;
-  background: var(--primary); color: var(--on-primary);
+  background: var(--primary-bg); color: var(--primary);
   font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600;
 }
 .pr-chev { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+/* S38 W: large text wraps the row; the chevron then keeps the corner beside the icon, not a line of its own */
+.pr-group { container: prg / inline-size; }
+@media (min-width: 18.75em) {   /* narrower windows place it below */
+  @container prg (max-width: calc(9rem + 122px)) {
+    .pr-row { position: relative; }
+    .pr-chev { position: absolute; inset-block-start: 25px; inset-inline-end: 14px; }
+  }
+}
 
 /* 200 % zoom on a phone: icon off, the text gets the width */
 @media (max-width: 21.24875em) {
   .pr-row { gap: 8px; padding: 10px; }
-  .pr-row[data-ready] { padding: 9px; }
   .pr-icon { display: none; }
   .pr-title { font-size: var(--en-body, 1rem); }
 }
@@ -49,5 +56,7 @@
   .pr-text { flex: 1 1 0; min-width: 0; }
   .pr-title, .pr-state { overflow-wrap: break-word; }
   .pr-tag { order: 3; flex: none; }
+  .pr-chev { display: none; }   /* it touched "Conversations" at 240 px */
 }
-@media (max-width: 14.99875em) { .pr-text { flex-basis: 100%; } .pr-chev { display: none; } }
+@media (max-width: 14.99875em) { .pr-text { flex-basis: 100%; } }
+.screen-title + .pr-group { margin-top: 8px; }

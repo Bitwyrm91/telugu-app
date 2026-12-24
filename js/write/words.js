@@ -77,7 +77,7 @@ export function fromDoc(doc, ctx = {}) {
     const base = Array.isArray(w.base) ? w.base.slice() : [];
     out.push(finish({
       id: w.id, item: { id: w.item || w.id.slice(2), te: w.text, rom: w.rom || '', en: w.gloss || '', audio: w.audio || null },
-      units: w.units.slice(), base, needs: base, lesson: w.lesson, unit: w.unit || String(w.lesson || '').split('.')[0],
+      units: w.units.slice(), base, needs: base, letters: Array.isArray(w.letters) ? w.letters.slice() : base, lesson: w.lesson, unit: w.unit || String(w.lesson || '').split('.')[0],
       also: Array.isArray(w.also) ? w.also.slice() : [], source: w.source || 'item',
     }, ctx));
   }
@@ -89,7 +89,7 @@ export function fromList(list, ctx = {}) {
     const base = baseLetters(x.needs || [], ctx.letters || []);
     return finish({
       id: x.id, item: { id: x.item.id, te: x.item.te, rom: x.item.rom || '', en: x.item.en || '', audio: x.item.audio || null },
-      units: x.units, base, needs: base, lesson: x.lesson || null, unit: x.unit || String(x.item.id || '').split('.')[0],
+      units: x.units, base, needs: base, letters: (x.needs || []).slice(), lesson: x.lesson || null, unit: x.unit || String(x.item.id || '').split('.')[0],
       also: [], source: 'item',
     }, ctx, true);   // wordList only lists words of finished lessons
   });
@@ -145,4 +145,22 @@ export function wordCounts(ids, items, now, isDue, session = 8) {
   const wordsReady = words > NEW_WORDS;
   const fresh = learning + (wordsReady ? 0 : words);
   return { due, fresh, words, wordsReady, run: Math.min(session, due + learning + Math.min(NEW_WORDS, words)) };
+}
+
+/** S36 item 10: one known word made only of letters met, to read. `taught` ids met (array or Set), `fresh` the ids
+ *  just learnt: a word with one of them comes first, then the shorter word. null when there is none. */
+export function readThis(taught, words, fresh = []) {
+  const met = new Set(taught || []), now = new Set(fresh || []);
+  const own = w => (w.letters || []);
+  const ok = (words || []).filter(w => w.lessonDone && w.units.length > 1 && own(w).length && own(w).every(id => met.has(id)));
+  const rank = w => [own(w).some(id => now.has(id)) ? 0 : 1, w.units.length];
+  return ok.map((w, i) => [rank(w), i, w]).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1] - b[1]).map(x => x[2])[0] || null;
+}
+
+/** S36 item 11: the word of a finished lesson to write now: open for writing, never written first, then the least
+ *  practised. `state` {words: pool entries, items: writing records}. null when none is open. */
+export function wordToWrite(lesson, { words = [], items = {} } = {}) {
+  const st = w => (items[w.id] ? items[w.id].stage || 0 : -1);
+  return words.filter(w => w.unlocked && (w.lesson === lesson || (w.also || []).includes(lesson)))
+    .map((w, i) => [st(w), w.units.length, i, w]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(x => x[3])[0] || null;
 }

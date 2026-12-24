@@ -8,7 +8,10 @@
 //       posts every report that is neither sent nor failed to `report` (relative to the app's
 //       own address). 2xx -> sent:true; 400 / 413 / 507 -> failed:true (never tried again);
 //       anything else (static host 404/501, network down) leaves it unsent for the next start.
-//       Never throws and never shows anything: a failed post is silent.
+//       Never throws and never shows anything: a failed post is silent. Posts only from this computer or a
+//       private address (S37 ENG-08): a public copy of the app has nobody to receive them.
+//   canPost() / unsent() / sendText() -> 'shared' | 'copied' | 'cancelled' | 'failed'
+//       sendText hands every unsent report over as plain text (share sheet, else the clipboard)
 
 import * as store from './store.js';
 
@@ -55,6 +58,48 @@ export async function add({ itemId = null, exercise = {}, answer, kind, text = '
 
 let running = null;
 
+/** This computer, or a private address: there the app's own server (tools/serve.py) takes reports. */
+export function canPost(host = typeof location === 'undefined' ? '' : location.hostname) {
+  const x = String(host).toLowerCase().replace(/^\[|\]$/g, '');
+  if (x === 'localhost' || x.endsWith('.localhost') || x.endsWith('.local') || x === '::1' || /^(f[cd]|fe[89ab])[0-9a-f]*:/.test(x)) return true;
+  const m = x.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (!m) return false;
+  const a = Number(m[1]), b = Number(m[2]);
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+}
+
+export function unsent() {
+  return (store.get('reports') || []).filter(r => !r.sent);
+}
+
+/** The unsent reports as text a person can read in a message. */
+export function asText(list = unsent()) {
+  return list.map((r, i) => [
+    `Report ${i + 1}: ${String(r.kind || 'other').replace(/-/g, ' ')}`,
+    r.text ? `"${r.text}"` : null,
+    `Item: ${r.itemId || '-'} (${[r.exercise && r.exercise.lessonId, r.exercise && r.exercise.type].filter(Boolean).join(', ') || '-'})`,
+    r.answer ? `Answer: ${r.answer}` : null,
+    `Date: ${String(r.at || '').slice(0, 10)}`,
+  ].filter(Boolean).join('\n')).join('\n\n');
+}
+
+export async function sendText() {
+  const list = unsent();
+  if (!list.length) return 'shared';
+  const text = asText(list), done = () => markAll(new Set(list.map(r => r.id)));
+  if (typeof navigator.share === 'function') {
+    try { await navigator.share({ title: 'Telugu app reports', text }); done(); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+  }
+  try { await navigator.clipboard.writeText(text); done(); return 'copied'; } catch { return 'failed'; }
+}
+
+function markAll(ids) {
+  const all = store.get('reports') || [];
+  for (const r of all) if (ids.has(r.id)) r.sent = true;
+  store.set('reports', all);
+}
+
 function endpoint() {
   try { return new URL('report', document.baseURI).href; } catch { return 'report'; }
 }
@@ -82,6 +127,7 @@ function mark(id, field) {
 }
 
 export function retry() {
+  if (!canPost()) return Promise.resolve(0);
   if (running) return running.then(() => retry());
   running = (async () => {
     let sent = 0;

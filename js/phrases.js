@@ -1,4 +1,4 @@
-// phrases.js: the phrasebook's pure part (SPECS S24 part 1). No DOM, no store, no imports.
+// phrases.js: the phrasebook's pure part (SPECS S24 part 1, S35). No DOM, no store, no imports.
 //
 //   buildList(index, units, lessonsDone) -> {groups, entries}
 //       every word / phrase / sentence of every unit in index.json, by unit, then by lesson in course
@@ -9,7 +9,11 @@
 //   latinFor(item, loan)            the item's latin_alt spellings (compiled into unit.loan: spelling -> rom)
 //   parseQuery(text) -> [word]      one entry per search word (empty when nothing to search)
 //   matches(entry, query) -> bool   every search word matches English, romanization or Telugu
-//   filter(entries, view, query, stars) -> {inView, shown}   view: 'learnt' | 'all' | 'starred'
+//   filter(entries, view, query, stars) -> {inView, shown}   view: 'all' | 'starred' (anything else = 'all')
+//   viewOf(name)                    'house' | 'starred' | 'all' (an old or unknown name = 'all')
+//   parts(groups)                   [{learnt, groups}]: finished lessons first, then the rest (S33 item 6)
+//   houseItems(units)               the five phrases of "At their house", in order (those that are there)
+//   shortEn(en)                     "goodbye (“I'll go…”)" -> "Goodbye" for the large cards
 //   countText(shown, total)         "12 phrases" / "3 of 12 phrases"
 //   isStarred(stars, id), mergeStars(a, b)  progress.stars = {id: {on, at}}; per id the later `at` wins
 //   registerWords(register)         "Polite" / "Everyday" / null (neutral)
@@ -56,7 +60,9 @@ function entryFor(item, unit, lesson, pos) {
   const enWords = new Set();
   for (const s of en) for (const w of foldEn(s).split(' ')) if (w) enWords.add(w);
   const latin = latinFor(item, unit.loan);
-  const rom = [item.rom, ...latin].map(foldRom).filter(Boolean);
+  // the sound spelling of every other accepted answer finds the phrase too
+  const alts = (Array.isArray(item.alts) ? item.alts : []).map((a) => a && a.rom);
+  const rom = [...new Set([item.rom, ...latin, ...alts].map(foldRom))].filter(Boolean);
   const te = [item.te, ...(Array.isArray(item.te_alt) ? item.te_alt : [])].map(nfc).filter(Boolean);
   return {
     id: item.id, item, unitId: unit.id, lessonId: lesson.id, pos,
@@ -126,13 +132,37 @@ export function isStarred(stars, id) {
   return !!(isObj(stars) && isObj(stars[id]) && stars[id].on === true);
 }
 
-export function inView(entry, view, stars) {
-  if (view === 'all') return true;
-  if (view === 'starred') return isStarred(stars, entry.id);
-  return entry.learnt;
+export function viewOf(name) {
+  return name === 'house' || name === 'starred' ? name : 'all';
 }
 
-/** The entries in the view (chip), and those of them the search keeps. */
+export function inView(entry, view, stars) {
+  return view === 'starred' ? isStarred(stars, entry.id) : true;
+}
+
+/** Finished lessons first, then the rest; each part keeps the course order. A part with nothing is left out. */
+export function parts(groups) {
+  return [true, false].map((learnt) => ({
+    learnt,
+    groups: groups.map((g) => ({ ...g, lessons: g.lessons.filter((l) => l.done === learnt) })).filter((g) => g.lessons.length),
+  })).filter((p) => p.groups.length);
+}
+
+// S33 item 6: what a guest needs when the talk is too fast, and the two words nobody should lack.
+export const HOUSE = ['u01.artham-kaledu', 'u01.malli-cheppandi', 'u01.mellaga', 'u01.dhanyavadalu', 'u01.vellostanu'];
+
+export function houseItems(units) {
+  const byId = new Map();
+  for (const u of Array.isArray(units) ? units : [units]) for (const it of (u && u.items) || []) if (it) byId.set(it.id, it);
+  return HOUSE.map((id) => byId.get(id)).filter(Boolean);
+}
+
+export function shortEn(en) {
+  const s = String(en ?? '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
+
+/** The entries in the view, and those of them the search keeps. */
 export function filter(entries, view, query, stars) {
   const inV = [];
   const shown = [];

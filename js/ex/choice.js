@@ -4,7 +4,7 @@
 import {
   h, ensureStyles, makeCtx, teWords, revealRom, tePrompt, enPrompt, listenPrompt, title,
   actionBar, showVerdict, correctAnswer, numberKeys, radioKeys, icon, autoplay, shortcutOk,
-  hasAudio, audioMsg, playWithMsg, soundOn,
+  hasAudio, audioMsg, playWithMsg, soundOn, romGroup, showOrder,
 } from './common.js';
 
 const TITLES = {
@@ -13,13 +13,14 @@ const TITLES = {
   listen_choice: 'What did you hear?',
 };
 
-export function render(exercise, el, onAnswer, ctx = {}) {
+/** own: {title, prompt} of a step that asks its own question (situation.js, pattern.js). */
+export function render(exercise, el, onAnswer, ctx = {}, own = {}) {
   ensureStyles();
   const cx = makeCtx(ctx);
   const ex = exercise;
   const root = h('section', { class: 'ex ex-choice', 'data-type': ex.type });
 
-  let prompt = null;
+  let prompt = own.prompt || null;
   if (ex.type === 'choice_te_en') prompt = tePrompt(ex.prompt, cx);
   else if (ex.type === 'choice_en_te') prompt = enPrompt(ex.prompt, { cx,   // S26 rules 1, 6
     answer: ((ex.choices || [])[ex.answer] || {}).te });
@@ -29,20 +30,24 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const skip = () => { if (done) return; done = true; onAnswer({ skip: true }); };
   if (ex.type === 'listen_choice') prompt = listenPrompt(ex.audio, cx, { onSkip: skip });
   const { bar, btn } = actionBar();
+  // S35 (UX-02): the romanization shows under every Telugu choice or under none
+  const rom = romGroup((ex.choices || []).filter(c => c && typeof c === 'object').map(c => [c]), cx);
+  // S32 rule 25: a retry shows the choices in a new order; a tile keeps its index in ex.choices (what is graded)
+  const order = showOrder((ex.choices || []).length, ex.id, cx.retry, ex.answer);
   const tiles = (ex.choices || []).map((c, i) => {
     const telugu = c && typeof c === 'object';
     const body = telugu
-      ? h('span', { class: 'choice-body', 'data-card': '' }, teWords(c, cx, 'md', { tapReveal: false }))
+      ? h('span', { class: 'choice-body', 'data-card': '' }, teWords(c, cx, 'md', { tapReveal: false, mode: rom }))
       : h('span', { class: 'choice-body en', text: String(c) });
     const t = h('button', { type: 'button', class: `choice ${telugu ? 'choice-te' : 'choice-en'}`,
       role: 'radio', 'aria-checked': 'false', 'data-index': String(i) },
-      h('span', { class: 'choice-key', 'aria-hidden': 'true', text: String(i + 1) }),
+      h('span', { class: 'choice-key', 'aria-hidden': 'true', text: String(order.indexOf(i) + 1) }),
       body,
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }));
     t.addEventListener('click', () => { const was = chosen; select(i); if (!done && was !== i) sayChoice(i); });
     return t;
   });
-  const list = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Choices' }, tiles);
+  const list = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': 'Choices' }, order.map(i => tiles[i]));
   // S26 rule 4 (S5): a Telugu choice that is a whole item with a clip says itself when tapped
   // (not on a listening step, where hearing the choices would answer it).
   const tapMsg = audioMsg();
@@ -62,7 +67,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       t.classList.toggle('is-selected', k === i);
       t.setAttribute('aria-checked', String(k === i));
     });
-    mark(i);
+    mark(order.indexOf(i));
     revealRom(tiles[i]);
     btn.disabled = false;
   }
@@ -72,19 +77,19 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     btn.disabled = true;
     onAnswer(chosen);
   }
-  const mark = radioKeys(tiles, select, submit, () => done);
+  const mark = radioKeys(order.map(i => tiles[i]), k => select(order[k]), submit, () => done);
   btn.addEventListener('click', submit);
   const offKeys = numberKeys(i => {
     if (i >= tiles.length) return;
-    select(i);
-    if (list.contains(document.activeElement)) tiles[i].focus();
+    select(order[i]);
+    if (list.contains(document.activeElement)) tiles[order[i]].focus();
   }, root);
   const onEnter = e => {
     if (e.key === 'Enter' && !done && chosen >= 0 && shortcutOk(e, root)) { e.preventDefault(); submit(); }
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
+  root.append(title(own.title || TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
   el.replaceChildren(root);
   if (ex.type === 'listen_choice') autoplay(cx.item(ex.audio), cx);
 
@@ -105,7 +110,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
         }
       });
       revealRom(list);
-      if (prompt.reveal) prompt.reveal();
+      if (prompt && prompt.reveal) prompt.reveal();
       const id = ex.itemIds && ex.itemIds[0];
       const extra = result.correct ? [] : [correctAnswer(cx.item(id), cx)];
       showVerdict(root, { bar, btn }, result, cx, extra);

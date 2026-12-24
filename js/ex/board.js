@@ -2,11 +2,11 @@
 // Tap a bank tile to put it on the answer line (it leaves a ghost behind); tap a placed tile to
 // send it back. A `reuse` tile (the space tile) never runs out. Backspace takes the last one back.
 
-import { h, teWords, revealRom, icon, shortcutOk, romMode } from './common.js';
+import { h, teWords, revealRom, icon, shortcutOk, romGroup, showOrder } from './common.js';
 
 /**
  * tiles: [{kind: 'te'|'en'|'space', w (W, for te), text (for en), value}]
- * opts: {cx, onChange(values), label}
+ * opts: {cx, onChange(values), label, id (the exercise's item), key (its id, for the order on a retry)}
  */
 export function tileBoard(tiles, opts) {
   const { cx } = opts;
@@ -16,10 +16,8 @@ export function tileBoard(tiles, opts) {
   const line = h('div', { class: 'answer-line', 'aria-label': opts.label || 'Your answer', role: 'group' });
   const bank = h('div', { class: 'bank', role: 'group', 'aria-label': 'Tiles' });
 
-  // design 2 #10: romanization on every tile or on none. When one tile has to show it (a letter not yet
-  // taught), every tile shows it, so a bare tile never looks like a mistake.
-  const anyShow = tiles.some(t => t.kind === 'te' && t.w && romMode(t.w, cx) === 'show');
-  const tcx = anyShow ? { ...cx, settings: { ...cx.settings, rom: 'on' } } : cx;
+  // design 2 #10, S35: romanization on every tile or on none, so a bare tile never looks like a mistake.
+  const rom = romGroup(tiles.filter(t => t.kind === 'te' && t.w).map(t => [t.w, opts.id]), cx);
 
   function face(t, isPlaced) {
     if (t.kind === 'space') {
@@ -27,7 +25,7 @@ export function tileBoard(tiles, opts) {
         h('span', { class: 'en', text: 'space' }));
     }
     if (t.kind === 'te') {
-      const words = teWords(t.w, tcx, 'md', { tapReveal: false });
+      const words = teWords(t.w, cx, 'md', { tapReveal: false, mode: rom });
       if (isPlaced) revealRom(words);
       return words;
     }
@@ -45,9 +43,9 @@ export function tileBoard(tiles, opts) {
       face(t, false));
     b.addEventListener('click', e => place(i, e.detail === 0)); // detail 0: Enter / Space, not a pointer
     noRepeat(b);
-    bank.append(b);
     return b;
   });
+  bank.append(...showOrder(tiles.length, opts.key, cx.retry).map(i => bankBtns[i]));   // S32 rule 25
 
   // Q3g minor 1: a held Enter / Space on a tile acts once (no auto-repeat clicks)
   function noRepeat(btn) {
@@ -135,7 +133,7 @@ export function tileBoard(tiles, opts) {
     line,
     bank,
     values: () => placed.map(p => tiles[p.i].value),
-    // S26 rule 2: marks[i] false leaves placed tile i unmarked (a wrong bank marks only its off tiles)
+    // S26 rule 2, S38 V11: marks[i] false leaves placed tile i neutral; only an off tile is red, with a cross
     lock(state, marks = null) {
       locked = true;
       for (const b of bankBtns) b.disabled = true;
@@ -144,7 +142,9 @@ export function tileBoard(tiles, opts) {
       if (bankBtns.every(b => b.style.display === 'none')) bank.style.display = 'none';
       placed.forEach((p, i) => {
         p.node.disabled = true;
-        if (state && (!marks || marks[i])) p.node.classList.add(`is-${state}`);
+        if (!state || (marks && !marks[i])) return;
+        p.node.classList.add(`is-${state}`);
+        if (state === 'wrong') p.node.append(h('span', { class: 'tile-mark', 'aria-hidden': 'true' }, icon('cross')));
       });
       line.dataset.state = state || '';
     },

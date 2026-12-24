@@ -9,6 +9,7 @@ import {
   infoRow, autoplay, icon, hasTelugu, shortcutOk,
 } from './common.js';
 import { tileBoard } from './board.js';
+import { split } from '../aksharas.js';
 
 // The S6 Latin scheme, as the learner types it.
 export const SCHEME = [
@@ -39,6 +40,33 @@ function howToType() {
   return h('div', { class: 'howto-wrap' }, btn, panel);
 }
 
+const units = t => split(String(t).normalize('NFC')).map(u => u.replace(/\u200c/g, '')).filter(u => u.trim());
+
+/**
+ * S38 V11: which placed syllable tiles are off (true). The tiles that stand in the right order for the closest
+ * accepted answer are not: one wrong tile in the middle does not turn the others red.
+ */
+export function offTiles(placed, accept) {
+  const got = placed.map(v => units(v).join(''));
+  let best = null;
+  for (const a of accept) {
+    const want = units(typeof a === 'string' ? a : a.te);
+    // longest common run in order (small lists: a word has a handful of syllables)
+    const n = got.length, m = want.length;
+    const L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) L[i][j] = got[i] && got[i] === want[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    }
+    if (best && best.hits >= L[0][0]) continue;
+    const marks = got.map(g => !!g);
+    for (let i = 0, j = 0; i < n && j < m;) {
+      if (got[i] && got[i] === want[j]) { marks[i] = false; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    }
+    best = { hits: L[0][0], marks };
+  }
+  return best ? best.marks : null;
+}
+
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
   const cx = makeCtx(ctx);
@@ -60,7 +88,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     const tiles = (ex.tiles || []).map(w => (/^\s+$/.test(w.te)
       ? { kind: 'space', value: ' ', reuse: true }
       : { kind: 'te', w, value: w.te }));
-    board = tileBoard(tiles, { cx, onChange: vals => { btn.disabled = done || !vals.join('').trim(); } });
+    board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, onChange: vals => { btn.disabled = done || !vals.join('').trim(); } });
     answer = () => board.values().join('');
     body = h('div', { class: 'board' }, board.line, board.bank);
   } else {
@@ -76,7 +104,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     });
     answer = () => input.value;
     body = h('div', { class: 'type-field' },
-      h('label', { class: 'type-label', for: id, text: listen ? 'Type what you hear' : 'Type it in Telugu' }),
+      h('label', { class: 'type-label', for: id, text: listen ? 'What you hear' : 'Your answer' }),
       input, howToType());
   }
 
@@ -97,7 +125,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(listen ? 'Write what you hear' : 'Write this in Telugu'), prompt, body, bar);
+  root.append(title(`${mode === 'tiles' ? 'Build' : 'Type'} ${listen ? 'what you hear' : 'this in Telugu'}`), prompt, body, bar);
   el.replaceChildren(root);
   if (listen) autoplay(cx.item(ex.audio), cx);
   // Q3e minor 5: on a touch phone, focusing the field raises the keyboard before the prompt is
@@ -110,7 +138,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     showResult(result) {
       done = true;
       const st = result.skipped ? '' : result.close ? 'close' : result.correct ? 'right' : 'wrong';
-      if (board) board.lock(st);
+      if (board) board.lock(st, st === 'wrong' ? offTiles(board.values(), ex.accept || []) : null);
       if (input) { input.readOnly = true; input.dataset.state = st; }
       if (prompt.reveal) prompt.reveal();
       const it = cx.item(ex.itemIds && ex.itemIds[0]);

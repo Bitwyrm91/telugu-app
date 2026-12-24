@@ -24,6 +24,8 @@
  "loan": {
   "thanks": "thāṅks",
   "thanx": "thāṅks",
+  "thankyou": "thāṅkyū",
+  "thankyu": "thāṅkyū",
   "sorry": "sārī",
   "telugu": "telugu"
  },
@@ -40,7 +42,13 @@
    "t": "p",
    "spans": [
     {
-     "s": "Telugu has no everyday word for \"please\". A request is made polite by the ending "
+     "s": "Telugu has no everyday word of its own for “please”, though you will hear the English word, "
+    },
+    {
+     "i": "plīz"
+    },
+    {
+     "s": ". A request is made polite by the ending "
     },
     {
      "i": "-aṇḍi"
@@ -52,7 +60,7 @@
      "i": "-aṇḍi"
     },
     {
-     "s": " to short words too. It fuses with some verbs: "
+     "s": " to short replies such as yes, no and okay. It fuses with some verbs: "
     },
     {
      "i": "rā"
@@ -76,7 +84,7 @@
      "i": "-aṇḍī"
     },
     {
-     "s": "; it is the same ending. In a question like \"are you well?\" the respect is in a different ending, "
+     "s": "; it is the same ending. In a question like “are you well?” the respect is in a different ending, "
     },
     {
      "i": "-āru"
@@ -88,7 +96,7 @@
      "i": "mīru"
     },
     {
-     "s": ", the polite \"you\"."
+     "s": ", the polite “you”."
     }
    ]
   },
@@ -117,7 +125,7 @@
       "i": "mīru"
      },
      {
-      "s": " for \"you\"."
+      "s": " for “you”."
      }
     ],
     [
@@ -151,6 +159,29 @@
     ],
     [
      {
+      "s": "Inside a family, yes is often just a quick "
+     },
+     {
+      "i": "ā"
+     },
+     {
+      "s": " said through the nose, or "
+     },
+     {
+      "i": "hā"
+     },
+     {
+      "s": ". Listen for it. To an elder, "
+     },
+     {
+      "i": "avunaṇḍi"
+     },
+     {
+      "s": " is the safe one for you to say."
+     }
+    ],
+    [
+     {
       "s": "The goodbye is fine as it is, and warmer with the ending: "
      },
      {
@@ -162,7 +193,7 @@
     ],
     [
      {
-      "s": "A word for \"please\", "
+      "s": "A word for “please”, "
      },
      {
       "i": "dayachēsi"
@@ -202,7 +233,7 @@
       "i": "śubhōdayam"
      },
      {
-      "s": " for \"good morning\". People at home don't say it: "
+      "s": " for “good morning”. People at home don't say it: "
      },
      {
       "i": "namaskāram"
@@ -229,7 +260,7 @@
    "t": "h",
    "spans": [
     {
-     "s": "\"No\" has more than one word"
+     "s": "“No” has more than one word"
     }
    ]
   },
@@ -243,7 +274,7 @@
      "i": "is"
     },
     {
-     "s": ": \"no, it isn't\", \"no, that's not right\". \"I don't want it\" and \"there isn't any\" are different words, and they come later."
+     "s": ": “no, it isn't”, “no, that's not right”. “I don't want it” and “there isn't any” are different words, and they come later."
     }
    ]
   },
@@ -263,7 +294,7 @@
    "t": "p",
    "spans": [
     {
-     "s": "People avoid a bare \"I'm going\": it sounds final. The usual goodbye, said by the person who is leaving, means \"I'll go and come back\"."
+     "s": "People avoid a bare “I'm going”: it sounds final. The usual goodbye, said by the person who is leaving, means “I'll go and come back”."
     }
    ]
   },
@@ -273,6 +304,84 @@
   }
  ],
  "note_confidence": "checked",
+ "note_forms": {
+  "avunaṇḍi": {
+   "te": "అవునండి",
+   "audio": {
+    "f": "../audio/u01/4e9ebcaad1f3bde8.f.mp3?v=dea0c199",
+    "m": "../audio/u01/1992bf15083a6eb1.m.mp3?v=b8902101"
+   },
+   "id": "u01.avunu"
+  },
+  "dayachēsi": {
+   "te": "దయచేసి",
+   "audio": {
+    "f": "../audio/u01/88eaa4ea16f77d25.f.mp3?v=4a0ddf1b",
+    "m": "../audio/u01/af9bb949a61ace6f.m.mp3?v=b0eb3bc8"
+   }
+  },
+  "kādaṇḍi": {
+   "te": "కాదండి",
+   "audio": {
+    "f": "../audio/u01/fc6205caa5e30732.f.mp3?v=2d6b5ecb",
+    "m": "../audio/u01/66ebce2d70dd5058.m.mp3?v=7b5a99bf"
+   },
+   "id": "u01.kadu"
+  },
+  "mīru": {
+   "te": "మీరు",
+   "audio": {
+    "f": "../audio/u01/bd360f06aff8b626.f.mp3?v=620e5771",
+    "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3?v=86b7e5df"
+   },
+   "id": "u01.miru"
+  },
+  "namaskāram": {
+   "te": "నమస్కారం",
+   "audio": {
+    "f": "../audio/u01/c818b9b43a21ee8c.f.mp3?v=58c41f4e",
+    "m": "../audio/u01/79de0d097f6d4797.m.mp3?v=e552e330"
+   },
+   "id": "u01.namaskaram"
+  },
+  "raṇḍi": {
+   "te": "రండి",
+   "audio": {
+    "f": "../audio/u01/b5375858f0644e1a.f.mp3?v=9891b999",
+    "m": "../audio/u01/40542e1e3359b292.m.mp3?v=3c95c426"
+   },
+   "id": "u01.randi"
+  },
+  "rā": {
+   "te": "రా",
+   "audio": {
+    "f": "../audio/u01/411e514a225df724.f.mp3?v=936729cb",
+    "m": "../audio/u01/4262c5992ed9ad3c.m.mp3?v=70d0d63b"
+   }
+  },
+  "sarēnaṇḍi": {
+   "te": "సరేనండి",
+   "audio": {
+    "f": "../audio/u01/935a863847106ab3.f.mp3?v=215017d6",
+    "m": "../audio/u01/0face9956c2278d0.m.mp3?v=280292b5"
+   },
+   "id": "u01.sare"
+  },
+  "veḷḷostānaṇḍi": {
+   "te": "వెళ్ళొస్తానండి",
+   "audio": {
+    "f": "../audio/u01/2475833125c46151.f.mp3?v=04d7ada4",
+    "m": "../audio/u01/1ce5da590309d0b2.m.mp3?v=b789855d"
+   }
+  },
+  "śubhōdayam": {
+   "te": "శుభోదయం",
+   "audio": {
+    "f": "../audio/u01/a7b6a8a186ea2e24.f.mp3?v=7120aff1",
+    "m": "../audio/u01/72c8ceffcdca377d.m.mp3?v=d723ef18"
+   }
+  }
+ },
  "lessons": [
   {
    "id": "u01.l1",
@@ -289,9 +398,14 @@
     "u01.s2",
     "u01.s3"
    ],
-   "steps": 18,
-   "secs": 250,
-   "skipped": []
+   "steps": 24,
+   "secs": 360,
+   "skipped": [
+    "u01.mari-miru"
+   ],
+   "can": "greet an elder and ask how they are",
+   "tonight": "u01.s2",
+   "show": "u01.s2"
   },
   {
    "id": "u01.l2",
@@ -307,12 +421,15 @@
     "u01.s4",
     "u01.s5"
    ],
-   "steps": 19,
-   "secs": 246,
+   "steps": 24,
+   "secs": 360,
    "skipped": [
     "u01.avunandi",
     "u01.manchidi"
-   ]
+   ],
+   "can": "say yes and okay with respect, and say no",
+   "tonight": "u01.s5",
+   "show": "u01.s5"
   },
   {
    "id": "u01.l3",
@@ -329,12 +446,15 @@
     "u01.s7",
     "u01.s14"
    ],
-   "steps": 20,
-   "secs": 266,
+   "steps": 24,
+   "secs": 360,
    "skipped": [
     "u01.thanks",
     "u01.sorry"
-   ]
+   ],
+   "can": "say thanks, say sorry, and answer “it's okay”",
+   "tonight": "u01.thanks",
+   "show": "u01.s14"
   },
   {
    "id": "u01.l4",
@@ -351,9 +471,12 @@
     "u01.s9",
     "u01.s10"
    ],
-   "steps": 18,
-   "secs": 250,
-   "skipped": []
+   "steps": 24,
+   "secs": 360,
+   "skipped": [],
+   "can": "say you didn't understand and ask to hear it again",
+   "tonight": "u01.telugu-konchem",
+   "show": "u01.s8"
   },
   {
    "id": "u01.l5",
@@ -370,12 +493,14 @@
     "u01.s12",
     "u01.s13"
    ],
-   "steps": 20,
-   "secs": 266,
+   "steps": 24,
+   "secs": 360,
    "skipped": [
-    "u01.malli-kaluddam",
-    "u01.jagratta"
-   ]
+    "u01.malli-kaluddam"
+   ],
+   "can": "welcome someone in, and say goodbye when you leave",
+   "tonight": "u01.vellostanu",
+   "show": "u01.s11"
   }
  ],
  "items": [
@@ -408,6 +533,7 @@
    "similar": [
     "u01.vellostanu"
    ],
+   "contrast": [],
    "rom": "namaskāram",
    "units": [
     {
@@ -483,7 +609,11 @@
         "sign-ee"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/422a60e266b0c4e8.f.mp3?v=9f609ccf",
+      "m": "../audio/u01/2e707eef6e149d2e.m.mp3?v=bfed2e13"
+     }
     }
    ],
    "forms": [],
@@ -496,8 +626,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/c818b9b43a21ee8c.f.mp3",
-    "m": "../audio/u01/79de0d097f6d4797.m.mp3"
+    "f": "../audio/u01/c818b9b43a21ee8c.f.mp3?v=58c41f4e",
+    "m": "../audio/u01/79de0d097f6d4797.m.mp3?v=e552e330"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -545,9 +675,15 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: 'are you well?'. The final -ā turns a statement into a yes/no question. You will also hear elā unnāru? ('how are you?'); it is just as common and is answered the same way.",
+   "note": "Word for word: “are you well?”. The final -ā turns a statement into a yes/no question. You will also hear elā unnāru? (“how are you?”); it is just as common and is answered the same way.",
    "similar": [
     "u01.s1"
+   ],
+   "contrast": [
+    {
+     "id": "u01.bagunnanu",
+     "why": "The ending -ānu is about me; -ārā? asks about you."
+    }
    ],
    "rom": "bāgunnārā?",
    "units": [
@@ -710,7 +846,11 @@
        "rom": "?",
        "needs": []
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/5463f6654a3a4aa0.f.mp3?v=56e7e426",
+      "m": "../audio/u01/17bf986d1a35fbc5.m.mp3?v=79f7afa6"
+     }
     },
     {
      "te": "ఎలా ఉన్నారు?",
@@ -764,7 +904,11 @@
        "rom": "?",
        "needs": []
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/3d0e62bf7ff03484.f.mp3?v=70bb7281",
+      "m": "../audio/u01/81d6adf8c10e56a8.m.mp3?v=acd11f1d"
+     }
     },
     {
      "te": "మీరు ఎలా ఉన్నారు?",
@@ -865,8 +1009,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/e34c9a1f651a8294.f.mp3",
-    "m": "../audio/u01/975d4248e1229aa8.m.mp3"
+    "f": "../audio/u01/e34c9a1f651a8294.f.mp3?v=068bf4b7",
+    "m": "../audio/u01/975d4248e1229aa8.m.mp3?v=2a3777d1"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -910,9 +1054,20 @@
     "kind": "authored"
    },
    "note": "To an elder you can add the respectful ending: bāgunnānaṇḍi.",
-   "similar": [
-    "u01.manchidi",
-    "u01.parvaledu"
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u01.bagunnara",
+     "why": "The ending -ānu is about me; -ārā? asks about you."
+    },
+    {
+     "id": "u01.manchidi",
+     "why": "bāgunnānu is about how I am; mañchidi is about a plan or news."
+    },
+    {
+     "id": "u01.parvaledu",
+     "why": "bāgunnānu: I am fine. parvālēdu: it is no problem."
+    }
    ],
    "rom": "bāgunnānu",
    "units": [
@@ -1136,7 +1291,11 @@
         "sign-i"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/48d2f0c554000f4c.f.mp3?v=68023a3c",
+      "m": "../audio/u01/34dfc4234c382938.m.mp3?v=ee0c488d"
+     }
     },
     {
      "te": "నేను బాగున్నానండి",
@@ -1230,8 +1389,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/c17a02adbce86c7d.f.mp3",
-    "m": "../audio/u01/1ae54d0259408845.m.mp3"
+    "f": "../audio/u01/c17a02adbce86c7d.f.mp3?v=bb006ab3",
+    "m": "../audio/u01/1ae54d0259408845.m.mp3?v=d9418f2f"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -1257,8 +1416,16 @@
     "kind": "basic-telugu",
     "ref": "2-2#1"
    },
-   "note": "Used for one person you respect, and for any group of people. The close-friend 'you' comes later.",
-   "similar": [],
+   "note": "Used for one person you respect, and for any group of people. The close-friend “you” comes later.",
+   "similar": [
+    "u01.mari-miru"
+   ],
+   "contrast": [
+    {
+     "id": "u02.mi",
+     "why": "mīru is “you”; mī is “your”."
+    }
+   ],
    "rom": "mīru",
    "units": [
     {
@@ -1299,8 +1466,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/bd360f06aff8b626.f.mp3",
-    "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3"
+    "f": "../audio/u01/bd360f06aff8b626.f.mp3?v=620e5771",
+    "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3?v=86b7e5df"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -1316,7 +1483,9 @@
     "what about you?",
     "how about you?"
    ],
-   "te_alt": [],
+   "te_alt": [
+    "మీరు?"
+   ],
    "words": [
     "మరి=and, then",
     "మీరు=you (polite)"
@@ -1332,7 +1501,10 @@
     "kind": "authored"
    },
    "note": null,
-   "similar": [],
+   "similar": [
+    "u01.miru"
+   ],
+   "contrast": [],
    "rom": "mari mīru?",
    "units": [
     {
@@ -1400,17 +1572,48 @@
      "hint": "you (polite)"
     }
    ],
-   "alts": [],
+   "alts": [
+    {
+     "te": "మీరు?",
+     "rom": "mīru?",
+     "units": [
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    }
+   ],
    "forms": [],
    "orders": [
     [
      "మరి",
      "మీరు"
+    ],
+    [
+     "మీరు"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/c1d362f573155f95.f.mp3",
-    "m": "../audio/u01/d9ec68cbc2b301e7.m.mp3"
+    "f": "../audio/u01/c1d362f573155f95.f.mp3?v=b89ded88",
+    "m": "../audio/u01/d9ec68cbc2b301e7.m.mp3?v=30829d4f"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -1419,12 +1622,10 @@
    "id": "u01.s1",
    "kind": "sentence",
    "te": "మీరు బాగున్నారా?",
-   "en": "Are you well? (polite)",
+   "en": "How are you? (polite, with the word for \"you\")",
    "en_alt": [
     "are you well",
     "are you well?",
-    "how are you",
-    "how are you?",
     "are you doing well?",
     "are you fine",
     "are you fine?",
@@ -1444,7 +1645,7 @@
    ],
    "te_alt": [
     "బాగున్నారా మీరు?",
-    "బాగున్నారా?"
+    "మీరు ఎలా ఉన్నారు?"
    ],
    "words": [
     "మీరు=you (polite)",
@@ -1465,6 +1666,7 @@
    "similar": [
     "u01.bagunnara"
    ],
+   "contrast": [],
    "rom": "mīru bāgunnārā?",
    "units": [
     {
@@ -1618,23 +1820,55 @@
      ]
     },
     {
-     "te": "బాగున్నారా?",
-     "rom": "bāgunnārā?",
+     "te": "మీరు ఎలా ఉన్నారు?",
+     "rom": "mīru elā unnāru?",
      "units": [
       {
-       "te": "బా",
-       "rom": "bā",
+       "te": "మీ",
+       "rom": "mī",
        "needs": [
-        "ba",
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఎ",
+       "rom": "e",
+       "needs": [
+        "e"
+       ]
+      },
+      {
+       "te": "లా",
+       "rom": "lā",
+       "needs": [
+        "la",
         "sign-aa"
        ]
       },
       {
-       "te": "గు",
-       "rom": "gu",
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఉ",
+       "rom": "u",
        "needs": [
-        "ga",
-        "sign-u"
+        "u"
        ]
       },
       {
@@ -1646,11 +1880,11 @@
        ]
       },
       {
-       "te": "రా",
-       "rom": "rā",
+       "te": "రు",
+       "rom": "ru",
        "needs": [
         "ra",
-        "sign-aa"
+        "sign-u"
        ]
       },
       {
@@ -1672,12 +1906,14 @@
      "మీరు"
     ],
     [
-     "బాగున్నారా"
+     "మీరు",
+     "ఎలా",
+     "ఉన్నారు"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/5463f6654a3a4aa0.f.mp3",
-    "m": "../audio/u01/17bf986d1a35fbc5.m.mp3"
+    "f": "../audio/u01/5463f6654a3a4aa0.f.mp3?v=56e7e426",
+    "m": "../audio/u01/17bf986d1a35fbc5.m.mp3?v=79f7afa6"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -1718,6 +1954,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "namaskāram, bāgunnārā?",
    "units": [
     {
@@ -2244,8 +2481,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/3b70230b7ea9d574.f.mp3",
-    "m": "../audio/u01/65c0593fea8d705f.m.mp3"
+    "f": "../audio/u01/3b70230b7ea9d574.f.mp3?v=1b4f6ecd",
+    "m": "../audio/u01/65c0593fea8d705f.m.mp3?v=9107eb1f"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -2284,7 +2521,13 @@
     "నేను బాగున్నాను, మరి మీరు?",
     "నేను బాగున్నాను, మీరు?",
     "బాగున్నాను, మరి మీరు బాగున్నారా?",
-    "నేను బాగున్నాను, మరి మీరు బాగున్నారా?"
+    "నేను బాగున్నాను, మరి మీరు బాగున్నారా?",
+    "బాగున్నానండి, మరి మీరు?",
+    "బాగున్నానండి, మీరు?",
+    "నేను బాగున్నానండి, మరి మీరు?",
+    "నేను బాగున్నానండి, మీరు?",
+    "బాగున్నానండి, మరి మీరు బాగున్నారా?",
+    "నేను బాగున్నానండి, మరి మీరు బాగున్నారా?"
    ],
    "words": [
     "బాగున్నాను=I'm fine",
@@ -2303,6 +2546,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "bāgunnānu, mari mīru?",
    "units": [
     {
@@ -2967,6 +3211,685 @@
        "needs": []
       }
      ]
+    },
+    {
+     "te": "బాగున్నానండి, మరి మీరు?",
+     "rom": "bāgunnānaṇḍi, mari mīru?",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నానండి, మీరు?",
+     "rom": "bāgunnānaṇḍi, mīru?",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, మరి మీరు?",
+     "rom": "nēnu bāgunnānaṇḍi, mari mīru?",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, మీరు?",
+     "rom": "nēnu bāgunnānaṇḍi, mīru?",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నానండి, మరి మీరు బాగున్నారా?",
+     "rom": "bāgunnānaṇḍi, mari mīru bāgunnārā?",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రా",
+       "rom": "rā",
+       "needs": [
+        "ra",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, మరి మీరు బాగున్నారా?",
+     "rom": "nēnu bāgunnānaṇḍi, mari mīru bāgunnārā?",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మీ",
+       "rom": "mī",
+       "needs": [
+        "ma",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": "రు",
+       "rom": "ru",
+       "needs": [
+        "ra",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రా",
+       "rom": "rā",
+       "needs": [
+        "ra",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "?",
+       "rom": "?",
+       "needs": []
+      }
+     ]
     }
    ],
    "forms": [],
@@ -3003,11 +3926,44 @@
      "మరి",
      "మీరు",
      "బాగున్నారా"
+    ],
+    [
+     "బాగున్నానండి",
+     "మరి",
+     "మీరు"
+    ],
+    [
+     "బాగున్నానండి",
+     "మీరు"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "మరి",
+     "మీరు"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "మీరు"
+    ],
+    [
+     "బాగున్నానండి",
+     "మరి",
+     "మీరు",
+     "బాగున్నారా"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "మరి",
+     "మీరు",
+     "బాగున్నారా"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/0170bc24e2b12689.f.mp3",
-    "m": "../audio/u01/51b4a4518e3e5ea0.m.mp3"
+    "f": "../audio/u01/0170bc24e2b12689.f.mp3?v=2a093e77",
+    "m": "../audio/u01/51b4a4518e3e5ea0.m.mp3?v=09d60b5c"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -3024,7 +3980,8 @@
    ],
    "te_alt": [
     "ఔను",
-    "అవునండి"
+    "అవునండి",
+    "ఔనండి"
    ],
    "words": [],
    "chunks": [],
@@ -3039,9 +3996,16 @@
     "ref": "3-3#18"
    },
    "note": null,
-   "similar": [
-    "u01.avunandi",
-    "u02.avuna"
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u01.avunandi",
+     "why": "Both mean yes. The ending -aṇḍi makes it respectful."
+    },
+    {
+     "id": "u02.avuna",
+     "why": "avunu says yes. avunā? asks “is that so?”."
+    }
    ],
    "rom": "avunu",
    "units": [
@@ -3139,6 +4103,39 @@
         "sign-i"
        ]
       }
+     ],
+     "audio": {
+      "f": "../audio/u01/4e9ebcaad1f3bde8.f.mp3?v=dea0c199",
+      "m": "../audio/u01/1992bf15083a6eb1.m.mp3?v=b8902101"
+     }
+    },
+    {
+     "te": "ఔనండి",
+     "rom": "aunaṇḍi",
+     "units": [
+      {
+       "te": "ఔ",
+       "rom": "au",
+       "needs": [
+        "au"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
      ]
     }
    ],
@@ -3152,11 +4149,14 @@
     ],
     [
      "అవునండి"
+    ],
+    [
+     "ఔనండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/a0509ad66c1c5cee.f.mp3",
-    "m": "../audio/u01/4b5bac492049be21.m.mp3"
+    "f": "../audio/u01/a0509ad66c1c5cee.f.mp3?v=366b58ac",
+    "m": "../audio/u01/4b5bac492049be21.m.mp3?v=64ebbc3b"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -3188,10 +4188,13 @@
    "source": {
     "kind": "authored"
    },
-   "note": "'Yes' with the respectful ending -aṇḍi. This is the one to use with elders.",
-   "similar": [
-    "u01.avunu",
-    "u02.avuna"
+   "note": "“Yes” with the respectful ending -aṇḍi. This is the one to use with elders.",
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u01.avunu",
+     "why": "Both mean yes. The ending -aṇḍi makes it respectful."
+    }
    ],
    "rom": "avunaṇḍi",
    "units": [
@@ -3324,8 +4327,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/4e9ebcaad1f3bde8.f.mp3",
-    "m": "../audio/u01/1992bf15083a6eb1.m.mp3"
+    "f": "../audio/u01/4e9ebcaad1f3bde8.f.mp3?v=dea0c199",
+    "m": "../audio/u01/1992bf15083a6eb1.m.mp3?v=b8902101"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -3357,9 +4360,17 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Only denies what something is. 'I don't want' and 'there isn't' are other words that come later.",
-   "similar": [
-    "u02.kaadaa"
+   "note": "Only denies what something is. “I don't want” and “there isn't” are other words that come later.",
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u02.kaadaa",
+     "why": "kādu says no. kādā? asks “it isn't?”."
+    },
+    {
+     "id": "u02.kuda",
+     "why": "kādu says it is not so. kūḍā means “too”."
+    }
    ],
    "rom": "kādu",
    "units": [
@@ -3422,7 +4433,11 @@
         "sign-i"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/fc6205caa5e30732.f.mp3?v=2d6b5ecb",
+      "m": "../audio/u01/66ebce2d70dd5058.m.mp3?v=7b5a99bf"
+     }
     }
    ],
    "forms": [
@@ -3457,8 +4472,8 @@
       }
      ],
      "audio": {
-      "f": "../audio/u01/fc6205caa5e30732.f.mp3",
-      "m": "../audio/u01/66ebce2d70dd5058.m.mp3"
+      "f": "../audio/u01/fc6205caa5e30732.f.mp3?v=2d6b5ecb",
+      "m": "../audio/u01/66ebce2d70dd5058.m.mp3?v=7b5a99bf"
      },
      "confidence": "checked"
     }
@@ -3472,8 +4487,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/2976442da02896c8.f.mp3",
-    "m": "../audio/u01/b1d91cd7eb240467.m.mp3"
+    "f": "../audio/u01/2976442da02896c8.f.mp3?v=bd089de1",
+    "m": "../audio/u01/b1d91cd7eb240467.m.mp3?v=6b0c8b2d"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -3512,6 +4527,7 @@
     "u01.parvaledu",
     "u01.s5"
    ],
+   "contrast": [],
    "rom": "sarē",
    "units": [
     {
@@ -3578,7 +4594,11 @@
         "sign-i"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/935a863847106ab3.f.mp3?v=215017d6",
+      "m": "../audio/u01/0face9956c2278d0.m.mp3?v=280292b5"
+     }
     }
    ],
    "forms": [
@@ -3620,8 +4640,8 @@
       }
      ],
      "audio": {
-      "f": "../audio/u01/935a863847106ab3.f.mp3",
-      "m": "../audio/u01/0face9956c2278d0.m.mp3"
+      "f": "../audio/u01/935a863847106ab3.f.mp3?v=215017d6",
+      "m": "../audio/u01/0face9956c2278d0.m.mp3?v=280292b5"
      },
      "confidence": "checked"
     }
@@ -3635,8 +4655,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/50290acd742bbda8.f.mp3",
-    "m": "../audio/u01/08de37d643578d58.m.mp3"
+    "f": "../audio/u01/50290acd742bbda8.f.mp3?v=bf767a4b",
+    "m": "../audio/u01/08de37d643578d58.m.mp3?v=23e64f0e"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -3667,12 +4687,17 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Said to approve of a plan or of news: 'good', 'that's fine then'.",
+   "note": "Said to approve of a plan or of news: “good”, “that's fine then”.",
    "similar": [
-    "u01.bagunnanu",
     "u01.parvaledu",
     "u01.s5",
     "u01.sare"
+   ],
+   "contrast": [
+    {
+     "id": "u01.bagunnanu",
+     "why": "bāgunnānu is about how I am; mañchidi is about a plan or news."
+    }
    ],
    "rom": "mañchidi",
    "units": [
@@ -3765,8 +4790,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/1f4b083b58d258d1.f.mp3",
-    "m": "../audio/u01/234ebc54641aab8a.m.mp3"
+    "f": "../audio/u01/1f4b083b58d258d1.f.mp3?v=8b8c08d4",
+    "m": "../audio/u01/234ebc54641aab8a.m.mp3?v=d6016724"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -3792,7 +4817,9 @@
     "అవునండీ, బాగున్నాను",
     "ఔనండి, బాగున్నాను",
     "అవునండి, బాగున్నానండి",
-    "అవునండి, నేను బాగున్నాను"
+    "అవునండి, నేను బాగున్నాను",
+    "ఔనండి, బాగున్నానండి",
+    "అవునండి, నేను బాగున్నానండి"
    ],
    "words": [
     "అవునండి=yes (respectful)",
@@ -3810,6 +4837,7 @@
    },
    "note": "Many people answer with just the second word. The yes is not wrong; it is a little formal.",
    "similar": [],
+   "contrast": [],
    "rom": "avunaṇḍi, bāgunnānu",
    "units": [
     {
@@ -4252,6 +5280,193 @@
        ]
       }
      ]
+    },
+    {
+     "te": "ఔనండి, బాగున్నానండి",
+     "rom": "aunaṇḍi, bāgunnānaṇḍi",
+     "units": [
+      {
+       "te": "ఔ",
+       "rom": "au",
+       "needs": [
+        "au"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "అవునండి, నేను బాగున్నానండి",
+     "rom": "avunaṇḍi, nēnu bāgunnānaṇḍi",
+     "units": [
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "వు",
+       "rom": "vu",
+       "needs": [
+        "va",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -4276,11 +5491,20 @@
      "అవునండి",
      "నేను",
      "బాగున్నాను"
+    ],
+    [
+     "ఔనండి",
+     "బాగున్నానండి"
+    ],
+    [
+     "అవునండి",
+     "నేను",
+     "బాగున్నానండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/fea3d29e573a17e3.f.mp3",
-    "m": "../audio/u01/e3ed1de7cd8c1334.m.mp3"
+    "f": "../audio/u01/fea3d29e573a17e3.f.mp3?v=9796d25f",
+    "m": "../audio/u01/e3ed1de7cd8c1334.m.mp3?v=0e2e4d79"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -4322,6 +5546,7 @@
     "u01.manchidi",
     "u01.sare"
    ],
+   "contrast": [],
    "rom": "sarēnaṇḍi, mañchidi",
    "units": [
     {
@@ -4503,8 +5728,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/bc9da4608ee65730.f.mp3",
-    "m": "../audio/u01/1809a6db7e8b4ef2.m.mp3"
+    "f": "../audio/u01/bc9da4608ee65730.f.mp3?v=347b124d",
+    "m": "../audio/u01/1809a6db7e8b4ef2.m.mp3?v=f37c951a"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -4538,6 +5763,7 @@
    "similar": [
     "u01.thanks"
    ],
+   "contrast": [],
    "rom": "dhanyavādālu",
    "units": [
     {
@@ -4713,8 +5939,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/0b7dc4e0fd58efca.f.mp3",
-    "m": "../audio/u01/ca6f5549ed12a0f5.m.mp3"
+    "f": "../audio/u01/0b7dc4e0fd58efca.f.mp3?v=40a1de54",
+    "m": "../audio/u01/ca6f5549ed12a0f5.m.mp3?v=0fae0a89"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -4729,7 +5955,8 @@
     "thank you"
    ],
    "te_alt": [
-    "థ్యాంక్స్"
+    "థ్యాంక్స్",
+    "థాంక్యూ"
    ],
    "words": [],
    "chunks": [],
@@ -4739,7 +5966,12 @@
    "register": "neutral",
    "literary": {
     "te": "ధన్యవాదాలు",
-    "note": "Writing and formal speech use the Telugu word; everyday speech uses the English one."
+    "note": "Writing and formal speech use the Telugu word; everyday speech uses the English one.",
+    "rom": "dhanyavādālu",
+    "audio": {
+     "f": "../audio/u01/0b7dc4e0fd58efca.f.mp3?v=40a1de54",
+     "m": "../audio/u01/ca6f5549ed12a0f5.m.mp3?v=0fae0a89"
+    }
    },
    "hyd": null,
    "source": {
@@ -4749,6 +5981,7 @@
    "similar": [
     "u01.dhanyavadalu"
    ],
+   "contrast": [],
    "rom": "thāṅks",
    "units": [
     {
@@ -4795,6 +6028,30 @@
        ]
       }
      ]
+    },
+    {
+     "te": "థాంక్యూ",
+     "rom": "thāṅkyū",
+     "units": [
+      {
+       "te": "థాం",
+       "rom": "thāṅ",
+       "needs": [
+        "tha",
+        "sign-aa",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "క్యూ",
+       "rom": "kyū",
+       "needs": [
+        "ka",
+        "cl-yya",
+        "sign-uu"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -4804,11 +6061,14 @@
     ],
     [
      "థ్యాంక్స్"
+    ],
+    [
+     "థాంక్యూ"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/32d12bde830edd86.f.mp3",
-    "m": "../audio/u01/7610aceb4e1c9939.m.mp3"
+    "f": "../audio/u01/32d12bde830edd86.f.mp3?v=51cc5961",
+    "m": "../audio/u01/7610aceb4e1c9939.m.mp3?v=076436ed"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -4839,10 +6099,11 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: 'please forgive'. A formal apology. It is not normally used to get someone's attention.",
+   "note": "Word for word: “please forgive”. A formal apology. It is not normally used to get someone's attention.",
    "similar": [
     "u01.sorry"
    ],
+   "contrast": [],
    "rom": "kṣamiñchaṇḍi",
    "units": [
     {
@@ -4901,8 +6162,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/c0761162403a610d.f.mp3",
-    "m": "../audio/u01/cfe2e2f3ff2815e9.m.mp3"
+    "f": "../audio/u01/c0761162403a610d.f.mp3?v=084bde92",
+    "m": "../audio/u01/cfe2e2f3ff2815e9.m.mp3?v=c7bdbec4"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -4924,7 +6185,12 @@
    "register": "neutral",
    "literary": {
     "te": "క్షమించండి",
-    "note": "Writing and formal speech use the Telugu word; everyday speech uses the English one."
+    "note": "Writing and formal speech use the Telugu word; everyday speech uses the English one.",
+    "rom": "kṣamiñchaṇḍi",
+    "audio": {
+     "f": "../audio/u01/c0761162403a610d.f.mp3?v=084bde92",
+     "m": "../audio/u01/cfe2e2f3ff2815e9.m.mp3?v=c7bdbec4"
+    }
    },
    "hyd": null,
    "source": {
@@ -4934,6 +6200,7 @@
    "similar": [
     "u01.kshaminchandi"
    ],
+   "contrast": [],
    "rom": "sārī",
    "units": [
     {
@@ -4974,8 +6241,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/cdc0c5421dd94394.f.mp3",
-    "m": "../audio/u01/8a7d569df94f0739.m.mp3"
+    "f": "../audio/u01/cdc0c5421dd94394.f.mp3?v=fa487092",
+    "m": "../audio/u01/8a7d569df94f0739.m.mp3?v=7d08345d"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -5004,7 +6271,8 @@
     "పర్వాలేదండి",
     "పరవాలేదండి",
     "ఫర్వాలేదండి",
-    "ఫరవాలేదండి"
+    "ఫరవాలేదండి",
+    "పర్లేదు"
    ],
    "words": [],
    "chunks": [],
@@ -5017,11 +6285,16 @@
    "source": {
     "kind": "authored"
    },
-   "note": "The usual answer to 'sorry' and to 'thanks'. You will see it spelled several ways; all are the same word.",
+   "note": "The usual answer to “sorry” and to “thanks”. You will see it spelled several ways; all are the same word.",
    "similar": [
-    "u01.bagunnanu",
     "u01.manchidi",
     "u01.sare"
+   ],
+   "contrast": [
+    {
+     "id": "u01.bagunnanu",
+     "why": "bāgunnānu: I am fine. parvālēdu: it is no problem."
+    }
    ],
    "rom": "parvālēdu",
    "units": [
@@ -5246,7 +6519,11 @@
         "sign-i"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/f62efa41c7491100.f.mp3?v=40cdd5b6",
+      "m": "../audio/u01/2d86bf26cba7af24.m.mp3?v=4784553b"
+     }
     },
     {
      "te": "పరవాలేదండి",
@@ -5397,6 +6674,36 @@
        ]
       }
      ]
+    },
+    {
+     "te": "పర్లేదు",
+     "rom": "parlēdu",
+     "units": [
+      {
+       "te": "ప",
+       "rom": "pa",
+       "needs": [
+        "pa"
+       ]
+      },
+      {
+       "te": "ర్లే",
+       "rom": "rlē",
+       "needs": [
+        "ra",
+        "cl-lla",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దు",
+       "rom": "du",
+       "needs": [
+        "da",
+        "sign-u"
+       ]
+      }
+     ]
     }
    ],
    "forms": [
@@ -5447,8 +6754,8 @@
       }
      ],
      "audio": {
-      "f": "../audio/u01/f62efa41c7491100.f.mp3",
-      "m": "../audio/u01/2d86bf26cba7af24.m.mp3"
+      "f": "../audio/u01/f62efa41c7491100.f.mp3?v=40cdd5b6",
+      "m": "../audio/u01/2d86bf26cba7af24.m.mp3?v=4784553b"
      },
      "confidence": "checked"
     }
@@ -5477,11 +6784,14 @@
     ],
     [
      "ఫరవాలేదండి"
+    ],
+    [
+     "పర్లేదు"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/e5f7d14e799c0007.f.mp3",
-    "m": "../audio/u01/941bae33ab2204a2.m.mp3"
+    "f": "../audio/u01/e5f7d14e799c0007.f.mp3?v=59f1b65e",
+    "m": "../audio/u01/941bae33ab2204a2.m.mp3?v=2f15fb3b"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -5511,7 +6821,17 @@
    "te_alt": [
     "బాగున్నాను, ధన్యవాదాలు",
     "నేను బాగున్నాను, థాంక్స్",
-    "నేను బాగున్నాను, ధన్యవాదాలు"
+    "నేను బాగున్నాను, ధన్యవాదాలు",
+    "బాగున్నానండి, థాంక్స్",
+    "బాగున్నాను, థ్యాంక్స్",
+    "బాగున్నానండి, ధన్యవాదాలు",
+    "బాగున్నాను, ధన్యవాదాలండి",
+    "నేను బాగున్నానండి, థాంక్స్",
+    "నేను బాగున్నానండి, ధన్యవాదాలు",
+    "నేను బాగున్నాను, ధన్యవాదాలండి",
+    "బాగున్నానండి, థ్యాంక్స్",
+    "బాగున్నానండి, ధన్యవాదాలండి",
+    "నేను బాగున్నానండి, ధన్యవాదాలండి"
    ],
    "words": [
     "బాగున్నాను=I'm fine",
@@ -5531,6 +6851,7 @@
    "similar": [
     "u01.s7"
    ],
+   "contrast": [],
    "rom": "bāgunnānu, thāṅks",
    "units": [
     {
@@ -5887,6 +7208,932 @@
        ]
       }
      ]
+    },
+    {
+     "te": "బాగున్నానండి, థాంక్స్",
+     "rom": "bāgunnānaṇḍi, thāṅks",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థాంక్స్",
+       "rom": "thāṅks",
+       "needs": [
+        "tha",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నాను, థ్యాంక్స్",
+     "rom": "bāgunnānu, thyāṅks",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థ్యాంక్స్",
+       "rom": "thyāṅks",
+       "needs": [
+        "tha",
+        "cl-yya",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నానండి, ధన్యవాదాలు",
+     "rom": "bāgunnānaṇḍi, dhanyavādālu",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నాను, ధన్యవాదాలండి",
+     "rom": "bāgunnānu, dhanyavādālaṇḍi",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లం",
+       "rom": "laṇ",
+       "needs": [
+        "la",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, థాంక్స్",
+     "rom": "nēnu bāgunnānaṇḍi, thāṅks",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థాంక్స్",
+       "rom": "thāṅks",
+       "needs": [
+        "tha",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, ధన్యవాదాలు",
+     "rom": "nēnu bāgunnānaṇḍi, dhanyavādālu",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నాను, ధన్యవాదాలండి",
+     "rom": "nēnu bāgunnānu, dhanyavādālaṇḍi",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లం",
+       "rom": "laṇ",
+       "needs": [
+        "la",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నానండి, థ్యాంక్స్",
+     "rom": "bāgunnānaṇḍi, thyāṅks",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థ్యాంక్స్",
+       "rom": "thyāṅks",
+       "needs": [
+        "tha",
+        "cl-yya",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "బాగున్నానండి, ధన్యవాదాలండి",
+     "rom": "bāgunnānaṇḍi, dhanyavādālaṇḍi",
+     "units": [
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లం",
+       "rom": "laṇ",
+       "needs": [
+        "la",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నేను బాగున్నానండి, ధన్యవాదాలండి",
+     "rom": "nēnu bāgunnānaṇḍi, dhanyavādālaṇḍi",
+     "units": [
+      {
+       "te": "నే",
+       "rom": "nē",
+       "needs": [
+        "na",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "ను",
+       "rom": "nu",
+       "needs": [
+        "na",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "బా",
+       "rom": "bā",
+       "needs": [
+        "ba",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "న్నా",
+       "rom": "nnā",
+       "needs": [
+        "cl-nna",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ధ",
+       "rom": "dha",
+       "needs": [
+        "dha"
+       ]
+      },
+      {
+       "te": "న్య",
+       "rom": "nya",
+       "needs": [
+        "cl-nya"
+       ]
+      },
+      {
+       "te": "వా",
+       "rom": "vā",
+       "needs": [
+        "va",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "దా",
+       "rom": "dā",
+       "needs": [
+        "da",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లం",
+       "rom": "laṇ",
+       "needs": [
+        "la",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -5908,11 +8155,55 @@
      "నేను",
      "బాగున్నాను",
      "ధన్యవాదాలు"
+    ],
+    [
+     "బాగున్నానండి",
+     "థాంక్స్"
+    ],
+    [
+     "బాగున్నాను",
+     "థ్యాంక్స్"
+    ],
+    [
+     "బాగున్నానండి",
+     "ధన్యవాదాలు"
+    ],
+    [
+     "బాగున్నాను",
+     "ధన్యవాదాలండి"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "థాంక్స్"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "ధన్యవాదాలు"
+    ],
+    [
+     "నేను",
+     "బాగున్నాను",
+     "ధన్యవాదాలండి"
+    ],
+    [
+     "బాగున్నానండి",
+     "థ్యాంక్స్"
+    ],
+    [
+     "బాగున్నానండి",
+     "ధన్యవాదాలండి"
+    ],
+    [
+     "నేను",
+     "బాగున్నానండి",
+     "ధన్యవాదాలండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/3e2f4f7c89750b87.f.mp3",
-    "m": "../audio/u01/45b7b5480acd5f76.m.mp3"
+    "f": "../audio/u01/3e2f4f7c89750b87.f.mp3?v=d5bd3b11",
+    "m": "../audio/u01/45b7b5480acd5f76.m.mp3?v=95566818"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -5927,12 +8218,12 @@
     "ok, thank you",
     "all right, thanks",
     "all right, thank you",
-    "ok, thanks",
-    "fine, thanks",
-    "fine, thank you"
+    "ok, thanks"
    ],
    "te_alt": [
-    "సరే, థ్యాంక్స్"
+    "సరే, థ్యాంక్స్",
+    "సరేనండి, థాంక్స్",
+    "సరేనండి, థ్యాంక్స్"
    ],
    "words": [
     "సరే=okay",
@@ -5950,8 +8241,13 @@
    },
    "note": "Bare sarē is for someone your own age or younger. To an elder, say sarēnaṇḍi.",
    "similar": [
-    "u01.s14",
     "u01.s6"
+   ],
+   "contrast": [
+    {
+     "id": "u01.s14",
+     "why": "sarē accepts an offer; parvālēdaṇḍi turns it down."
+    }
    ],
    "rom": "sarē, thāṅks",
    "units": [
@@ -6059,6 +8355,123 @@
        ]
       }
      ]
+    },
+    {
+     "te": "సరేనండి, థాంక్స్",
+     "rom": "sarēnaṇḍi, thāṅks",
+     "units": [
+      {
+       "te": "స",
+       "rom": "sa",
+       "needs": [
+        "sa"
+       ]
+      },
+      {
+       "te": "రే",
+       "rom": "rē",
+       "needs": [
+        "ra",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థాంక్స్",
+       "rom": "thāṅks",
+       "needs": [
+        "tha",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సరేనండి, థ్యాంక్స్",
+     "rom": "sarēnaṇḍi, thyāṅks",
+     "units": [
+      {
+       "te": "స",
+       "rom": "sa",
+       "needs": [
+        "sa"
+       ]
+      },
+      {
+       "te": "రే",
+       "rom": "rē",
+       "needs": [
+        "ra",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "నం",
+       "rom": "naṇ",
+       "needs": [
+        "na",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థ్యాంక్స్",
+       "rom": "thyāṅks",
+       "needs": [
+        "tha",
+        "cl-yya",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -6070,11 +8483,19 @@
     [
      "సరే",
      "థ్యాంక్స్"
+    ],
+    [
+     "సరేనండి",
+     "థాంక్స్"
+    ],
+    [
+     "సరేనండి",
+     "థ్యాంక్స్"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/51aeca84893d9d59.f.mp3",
-    "m": "../audio/u01/ac98aac09976fc60.m.mp3"
+    "f": "../audio/u01/51aeca84893d9d59.f.mp3?v=5e378fe8",
+    "m": "../audio/u01/ac98aac09976fc60.m.mp3?v=847a5e80"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -6106,7 +8527,8 @@
     "పర్వాలేదండీ, థాంక్స్",
     "పరవాలేదండి, థాంక్స్",
     "ఫర్వాలేదండి, థాంక్స్",
-    "ఫరవాలేదండి, థాంక్స్"
+    "ఫరవాలేదండి, థాంక్స్",
+    "పర్వాలేదండి, థ్యాంక్స్"
    ],
    "words": [
     "పర్వాలేదండి=it's okay (respectful)",
@@ -6123,8 +8545,12 @@
     "kind": "authored"
    },
    "note": "parvālēdu with the respectful ending: the final u drops. A polite way to turn down help or an offer.",
-   "similar": [
-    "u01.s7"
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u01.s7",
+     "why": "sarē accepts an offer; parvālēdaṇḍi turns it down."
+    }
    ],
    "rom": "parvālēdaṇḍi, thāṅks",
    "units": [
@@ -6501,6 +8927,74 @@
        ]
       }
      ]
+    },
+    {
+     "te": "పర్వాలేదండి, థ్యాంక్స్",
+     "rom": "parvālēdaṇḍi, thyāṅks",
+     "units": [
+      {
+       "te": "ప",
+       "rom": "pa",
+       "needs": [
+        "pa"
+       ]
+      },
+      {
+       "te": "ర్వా",
+       "rom": "rvā",
+       "needs": [
+        "ra",
+        "cl-vva",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "థ్యాంక్స్",
+       "rom": "thyāṅks",
+       "needs": [
+        "tha",
+        "cl-yya",
+        "sign-aa",
+        "anusvara",
+        "cl-ksa",
+        "virama"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -6524,11 +9018,15 @@
     [
      "ఫరవాలేదండి",
      "థాంక్స్"
+    ],
+    [
+     "పర్వాలేదండి",
+     "థ్యాంక్స్"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/b2edb6888b636158.f.mp3",
-    "m": "../audio/u01/60bcf618e27543cb.m.mp3"
+    "f": "../audio/u01/b2edb6888b636158.f.mp3?v=b4cf5b47",
+    "m": "../audio/u01/60bcf618e27543cb.m.mp3?v=fb7a48f9"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -6564,6 +9062,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "koñchem",
    "units": [
     {
@@ -6691,8 +9190,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/993162394c2f38aa.f.mp3",
-    "m": "../audio/u01/dab241f5cb8f1fd1.m.mp3"
+    "f": "../audio/u01/993162394c2f38aa.f.mp3?v=824516d8",
+    "m": "../audio/u01/dab241f5cb8f1fd1.m.mp3?v=89db1ee9"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -6712,7 +9211,9 @@
     "నాకు కొంచెం తెలుగు వచ్చు",
     "తెలుగు కొంచెం వచ్చు",
     "కొంచెం తెలుగు వచ్చు",
-    "తెలుగు నాకు కొంచెం వచ్చు"
+    "తెలుగు నాకు కొంచెం వచ్చు",
+    "నాకు తెలుగు కాస్త వచ్చు",
+    "నాకు కాస్త తెలుగు వచ్చు"
    ],
    "words": [
     "నాకు=to me",
@@ -6730,8 +9231,9 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: 'to me Telugu a little comes'. Languages and skills 'come to' you in Telugu.",
+   "note": "Word for word: “to me Telugu a little comes”. Languages and skills “come to” you in Telugu.",
    "similar": [],
+   "contrast": [],
    "rom": "nāku telugu koñchem vachchu",
    "units": [
     {
@@ -7204,6 +9706,188 @@
        ]
       }
      ]
+    },
+    {
+     "te": "నాకు తెలుగు కాస్త వచ్చు",
+     "rom": "nāku telugu kāsta vachchu",
+     "units": [
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "తె",
+       "rom": "te",
+       "needs": [
+        "ta",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "స్త",
+       "rom": "sta",
+       "needs": [
+        "cl-sta"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "చ్చు",
+       "rom": "chchu",
+       "needs": [
+        "cl-chcha",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "నాకు కాస్త తెలుగు వచ్చు",
+     "rom": "nāku kāsta telugu vachchu",
+     "units": [
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "స్త",
+       "rom": "sta",
+       "needs": [
+        "cl-sta"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "తె",
+       "rom": "te",
+       "needs": [
+        "ta",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "గు",
+       "rom": "gu",
+       "needs": [
+        "ga",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "వ",
+       "rom": "va",
+       "needs": [
+        "va"
+       ]
+      },
+      {
+       "te": "చ్చు",
+       "rom": "chchu",
+       "needs": [
+        "cl-chcha",
+        "sign-u"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -7235,11 +9919,23 @@
      "నాకు",
      "కొంచెం",
      "వచ్చు"
+    ],
+    [
+     "నాకు",
+     "తెలుగు",
+     "కాస్త",
+     "వచ్చు"
+    ],
+    [
+     "నాకు",
+     "కాస్త",
+     "తెలుగు",
+     "వచ్చు"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/f36e8e01e61f5fb1.f.mp3",
-    "m": "../audio/u01/45c72e55b19516a9.m.mp3"
+    "f": "../audio/u01/f36e8e01e61f5fb1.f.mp3?v=74c0fc50",
+    "m": "../audio/u01/45c72e55b19516a9.m.mp3?v=743414cf"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -7264,7 +9960,9 @@
     "I couldn't understand you"
    ],
    "te_alt": [
-    "అర్థం కాలేదు"
+    "అర్థం కాలేదు",
+    "నాకు అర్థం కాలేదండి",
+    "అర్థం కాలేదండి"
    ],
    "words": [
     "నాకు=to me",
@@ -7281,10 +9979,11 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: 'to me it didn't become meaning': it didn't make sense to me. People often drop the first word.",
+   "note": "Word for word: “to me it didn't become meaning”: it didn't make sense to me. People often drop the first word.",
    "similar": [
     "u01.s8"
    ],
+   "contrast": [],
    "rom": "nāku artham kālēdu",
    "units": [
     {
@@ -7438,6 +10137,147 @@
         "sign-u"
        ]
       }
+     ],
+     "audio": {
+      "f": "../audio/u01/dc5acd63ca493808.f.mp3?v=5ea386be",
+      "m": "../audio/u01/8e143d00b524f7ed.m.mp3?v=84f5d1f9"
+     }
+    },
+    {
+     "te": "నాకు అర్థం కాలేదండి",
+     "rom": "nāku artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "అర్థం కాలేదండి",
+     "rom": "artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
      ]
     }
    ],
@@ -7451,11 +10291,20 @@
     [
      "అర్థం",
      "కాలేదు"
+    ],
+    [
+     "నాకు",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "అర్థం",
+     "కాలేదండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/e68ce3a9232d3d05.f.mp3",
-    "m": "../audio/u01/f0429c5edbead4d4.m.mp3"
+    "f": "../audio/u01/e68ce3a9232d3d05.f.mp3?v=a0460446",
+    "m": "../audio/u01/f0429c5edbead4d4.m.mp3?v=4b770747"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -7493,6 +10342,12 @@
    "note": null,
    "similar": [
     "u01.s10"
+   ],
+   "contrast": [
+    {
+     "id": "u01.malli-cheppandi",
+     "why": "mellagā is “slowly”; maḷḷī is “again”."
+    }
    ],
    "rom": "mellagā cheppaṇḍi",
    "units": [
@@ -7719,8 +10574,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/97207803c7df3038.f.mp3",
-    "m": "../audio/u01/0151e2d40736b790.m.mp3"
+    "f": "../audio/u01/97207803c7df3038.f.mp3?v=56f9464c",
+    "m": "../audio/u01/0151e2d40736b790.m.mp3?v=bfcecef9"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -7770,6 +10625,12 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [
+    {
+     "id": "u01.mellaga",
+     "why": "mellagā is “slowly”; maḷḷī is “again”."
+    }
+   ],
    "rom": "maḷḷī cheppaṇḍi",
    "units": [
     {
@@ -8258,8 +11119,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/4ebafbdc3edf28fe.f.mp3",
-    "m": "../audio/u01/22504e480f3078cb.m.mp3"
+    "f": "../audio/u01/4ebafbdc3edf28fe.f.mp3?v=534a623f",
+    "m": "../audio/u01/22504e480f3078cb.m.mp3?v=05d889fd"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -8295,7 +11156,15 @@
    "te_alt": [
     "సారీ, అర్థం కాలేదు",
     "క్షమించండి, నాకు అర్థం కాలేదు",
-    "క్షమించండి, అర్థం కాలేదు"
+    "క్షమించండి, అర్థం కాలేదు",
+    "సారీ అండి, నాకు అర్థం కాలేదు",
+    "సారీ అండి, అర్థం కాలేదు",
+    "సారీ, నాకు అర్థం కాలేదండి",
+    "సారీ, అర్థం కాలేదండి",
+    "క్షమించండి, నాకు అర్థం కాలేదండి",
+    "క్షమించండి, అర్థం కాలేదండి",
+    "సారీ అండి, నాకు అర్థం కాలేదండి",
+    "సారీ అండి, అర్థం కాలేదండి"
    ],
    "words": [
     "సారీ=sorry",
@@ -8317,6 +11186,7 @@
    "similar": [
     "u01.artham-kaledu"
    ],
+   "contrast": [],
    "rom": "sārī, nāku artham kālēdu",
    "units": [
     {
@@ -8739,6 +11609,862 @@
        ]
       }
      ]
+    },
+    {
+     "te": "సారీ అండి, నాకు అర్థం కాలేదు",
+     "rom": "sārī aṇḍi, nāku artham kālēdu",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అం",
+       "rom": "aṇ",
+       "needs": [
+        "a",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దు",
+       "rom": "du",
+       "needs": [
+        "da",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ అండి, అర్థం కాలేదు",
+     "rom": "sārī aṇḍi, artham kālēdu",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అం",
+       "rom": "aṇ",
+       "needs": [
+        "a",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దు",
+       "rom": "du",
+       "needs": [
+        "da",
+        "sign-u"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ, నాకు అర్థం కాలేదండి",
+     "rom": "sārī, nāku artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ, అర్థం కాలేదండి",
+     "rom": "sārī, artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "క్షమించండి, నాకు అర్థం కాలేదండి",
+     "rom": "kṣamiñchaṇḍi, nāku artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "క్ష",
+       "rom": "kṣa",
+       "needs": [
+        "cl-ksha"
+       ]
+      },
+      {
+       "te": "మిం",
+       "rom": "miñ",
+       "needs": [
+        "ma",
+        "sign-i",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చం",
+       "rom": "chaṇ",
+       "needs": [
+        "cha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "క్షమించండి, అర్థం కాలేదండి",
+     "rom": "kṣamiñchaṇḍi, artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "క్ష",
+       "rom": "kṣa",
+       "needs": [
+        "cl-ksha"
+       ]
+      },
+      {
+       "te": "మిం",
+       "rom": "miñ",
+       "needs": [
+        "ma",
+        "sign-i",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చం",
+       "rom": "chaṇ",
+       "needs": [
+        "cha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ అండి, నాకు అర్థం కాలేదండి",
+     "rom": "sārī aṇḍi, nāku artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అం",
+       "rom": "aṇ",
+       "needs": [
+        "a",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "నా",
+       "rom": "nā",
+       "needs": [
+        "na",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "కు",
+       "rom": "ku",
+       "needs": [
+        "ka",
+        "sign-u"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ అండి, అర్థం కాలేదండి",
+     "rom": "sārī aṇḍi, artham kālēdaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అం",
+       "rom": "aṇ",
+       "needs": [
+        "a",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "అ",
+       "rom": "a",
+       "needs": [
+        "a"
+       ]
+      },
+      {
+       "te": "ర్థం",
+       "rom": "rtham",
+       "needs": [
+        "cl-rtha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కా",
+       "rom": "kā",
+       "needs": [
+        "ka",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "లే",
+       "rom": "lē",
+       "needs": [
+        "la",
+        "sign-ee"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -8764,11 +12490,59 @@
      "క్షమించండి",
      "అర్థం",
      "కాలేదు"
+    ],
+    [
+     "సారీ",
+     "అండి",
+     "నాకు",
+     "అర్థం",
+     "కాలేదు"
+    ],
+    [
+     "సారీ",
+     "అండి",
+     "అర్థం",
+     "కాలేదు"
+    ],
+    [
+     "సారీ",
+     "నాకు",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "సారీ",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "క్షమించండి",
+     "నాకు",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "క్షమించండి",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "సారీ",
+     "అండి",
+     "నాకు",
+     "అర్థం",
+     "కాలేదండి"
+    ],
+    [
+     "సారీ",
+     "అండి",
+     "అర్థం",
+     "కాలేదండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/55987c5f3de3ea50.f.mp3",
-    "m": "../audio/u01/83983baaca231269.m.mp3"
+    "f": "../audio/u01/55987c5f3de3ea50.f.mp3?v=7c623295",
+    "m": "../audio/u01/83983baaca231269.m.mp3?v=2fa7e47d"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -8803,7 +12577,10 @@
    ],
    "te_alt": [
     "క్షమించండి, మళ్లీ చెప్పండి",
-    "క్షమించండి, అది మళ్ళీ చెప్పండి"
+    "క్షమించండి, అది మళ్ళీ చెప్పండి",
+    "సారీ, మళ్ళీ చెప్పండి",
+    "క్షమించండి, ఇంకోసారి చెప్పండి",
+    "సారీ, ఇంకోసారి చెప్పండి"
    ],
    "words": [
     "క్షమించండి=sorry, pardon me",
@@ -8822,6 +12599,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "kṣamiñchaṇḍi, maḷḷī cheppaṇḍi",
    "units": [
     {
@@ -9154,6 +12932,284 @@
        ]
       }
      ]
+    },
+    {
+     "te": "సారీ, మళ్ళీ చెప్పండి",
+     "rom": "sārī, maḷḷī cheppaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "ళ్ళీ",
+       "rom": "ḷḷī",
+       "needs": [
+        "cl-llla",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "చె",
+       "rom": "che",
+       "needs": [
+        "cha",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "ప్పం",
+       "rom": "ppaṇ",
+       "needs": [
+        "cl-ppa",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "క్షమించండి, ఇంకోసారి చెప్పండి",
+     "rom": "kṣamiñchaṇḍi, iṅkōsāri cheppaṇḍi",
+     "units": [
+      {
+       "te": "క్ష",
+       "rom": "kṣa",
+       "needs": [
+        "cl-ksha"
+       ]
+      },
+      {
+       "te": "మిం",
+       "rom": "miñ",
+       "needs": [
+        "ma",
+        "sign-i",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చం",
+       "rom": "chaṇ",
+       "needs": [
+        "cha",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఇం",
+       "rom": "iṅ",
+       "needs": [
+        "i",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "కో",
+       "rom": "kō",
+       "needs": [
+        "ka",
+        "sign-oo"
+       ]
+      },
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "చె",
+       "rom": "che",
+       "needs": [
+        "cha",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "ప్పం",
+       "rom": "ppaṇ",
+       "needs": [
+        "cl-ppa",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "సారీ, ఇంకోసారి చెప్పండి",
+     "rom": "sārī, iṅkōsāri cheppaṇḍi",
+     "units": [
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రీ",
+       "rom": "rī",
+       "needs": [
+        "ra",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "ఇం",
+       "rom": "iṅ",
+       "needs": [
+        "i",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "కో",
+       "rom": "kō",
+       "needs": [
+        "ka",
+        "sign-oo"
+       ]
+      },
+      {
+       "te": "సా",
+       "rom": "sā",
+       "needs": [
+        "sa",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "రి",
+       "rom": "ri",
+       "needs": [
+        "ra",
+        "sign-i"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "చె",
+       "rom": "che",
+       "needs": [
+        "cha",
+        "sign-e"
+       ]
+      },
+      {
+       "te": "ప్పం",
+       "rom": "ppaṇ",
+       "needs": [
+        "cl-ppa",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -9173,11 +13229,26 @@
      "అది",
      "మళ్ళీ",
      "చెప్పండి"
+    ],
+    [
+     "సారీ",
+     "మళ్ళీ",
+     "చెప్పండి"
+    ],
+    [
+     "క్షమించండి",
+     "ఇంకోసారి",
+     "చెప్పండి"
+    ],
+    [
+     "సారీ",
+     "ఇంకోసారి",
+     "చెప్పండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/c565096b304e5971.f.mp3",
-    "m": "../audio/u01/5fce098ed420c6b8.m.mp3"
+    "f": "../audio/u01/c565096b304e5971.f.mp3?v=bfb4b802",
+    "m": "../audio/u01/5fce098ed420c6b8.m.mp3?v=9427ad12"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -9186,13 +13257,14 @@
    "id": "u01.s10",
    "kind": "sentence",
    "te": "కొంచెం మెల్లగా చెప్పండి",
-   "en": "Please say it a little slowly",
+   "en": "Please say it a little more slowly",
    "en_alt": [
+    "please say it a little slowly",
+    "say it a little more slowly",
     "say it a little slowly",
     "please speak a little slowly",
     "please say it a bit slowly",
     "please speak a bit slowly",
-    "please say it a little more slowly",
     "please speak a little more slowly",
     "say it a little slowly please",
     "please say that a little slowly",
@@ -9202,7 +13274,7 @@
    "te_alt": [
     "కొంచెం మెల్లిగా చెప్పండి",
     "కొంచెం నెమ్మదిగా చెప్పండి",
-    "అది కొంచెం మెల్లగా చెప్పండి"
+    "కాస్త మెల్లగా చెప్పండి"
    ],
    "words": [
     "కొంచెం=a little",
@@ -9223,6 +13295,7 @@
    "similar": [
     "u01.mellaga"
    ],
+   "contrast": [],
    "rom": "koñchem mellagā cheppaṇḍi",
    "units": [
     {
@@ -9513,45 +13586,22 @@
      ]
     },
     {
-     "te": "అది కొంచెం మెల్లగా చెప్పండి",
-     "rom": "adi koñchem mellagā cheppaṇḍi",
+     "te": "కాస్త మెల్లగా చెప్పండి",
+     "rom": "kāsta mellagā cheppaṇḍi",
      "units": [
       {
-       "te": "అ",
-       "rom": "a",
-       "needs": [
-        "a"
-       ]
-      },
-      {
-       "te": "ది",
-       "rom": "di",
-       "needs": [
-        "da",
-        "sign-i"
-       ]
-      },
-      {
-       "te": " ",
-       "rom": " ",
-       "needs": []
-      },
-      {
-       "te": "కొం",
-       "rom": "koñ",
+       "te": "కా",
+       "rom": "kā",
        "needs": [
         "ka",
-        "sign-o",
-        "anusvara"
+        "sign-aa"
        ]
       },
       {
-       "te": "చెం",
-       "rom": "chem",
+       "te": "స్త",
+       "rom": "sta",
        "needs": [
-        "cha",
-        "sign-e",
-        "anusvara"
+        "cl-sta"
        ]
       },
       {
@@ -9632,15 +13682,14 @@
      "చెప్పండి"
     ],
     [
-     "అది",
-     "కొంచెం",
+     "కాస్త",
      "మెల్లగా",
      "చెప్పండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/daf292d2e7061b1f.f.mp3",
-    "m": "../audio/u01/40386c7be7cd0451.m.mp3"
+    "f": "../audio/u01/daf292d2e7061b1f.f.mp3?v=3bcd4363",
+    "m": "../audio/u01/40386c7be7cd0451.m.mp3?v=c836f7a7"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -9667,10 +13716,7 @@
     "వెళ్లొస్తాను",
     "వెళ్ళొస్తా",
     "వెళ్లొస్తా",
-    "వెళ్ళొస్తాం",
-    "వెళ్లొస్తాం",
     "వెళ్ళొస్తానండి",
-    "వెళ్ళొస్తామండి",
     "వెళ్ళి వస్తాను",
     "వెళ్ళి వస్తా",
     "వెళ్ళివస్తాను"
@@ -9683,19 +13729,29 @@
    "register": "neutral",
    "literary": {
     "te": "వెళ్ళి వస్తాను",
-    "note": "Written as two words; in speech they run together into one."
+    "note": "Written as two words; in speech they run together into one.",
+    "rom": "veḷḷi vastānu",
+    "audio": {
+     "f": "../audio/u01/dfa8e43ad6b04ea5.f.mp3?v=a4bedb93",
+     "m": "../audio/u01/5a5bfc8ee14c5e2a.m.mp3?v=4b38e336"
+    }
    },
    "hyd": null,
    "source": {
     "kind": "authored"
    },
-   "note": "What the person leaving says. A bare 'I'm going' is avoided because it sounds final. When two or more of you leave together, say veḷḷostām ('we'll go and come back').",
+   "note": "What the person leaving says. A bare “I'm going” is avoided because it sounds final. When two or more of you leave together, say veḷḷostām (“we'll go and come back”).",
    "similar": [
-    "u01.jagratta",
     "u01.malli-kaluddam",
     "u01.namaskaram",
     "u01.s12",
     "u01.s13"
+   ],
+   "contrast": [
+    {
+     "id": "u01.jagratta",
+     "why": "The one leaving says veḷḷostānu; jāgratta is said to them."
+    }
    ],
    "rom": "veḷḷostānu",
    "units": [
@@ -9851,69 +13907,6 @@
      ]
     },
     {
-     "te": "వెళ్ళొస్తాం",
-     "rom": "veḷḷostām",
-     "units": [
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్ళొ",
-       "rom": "ḷḷo",
-       "needs": [
-        "cl-llla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తాం",
-       "rom": "stām",
-       "needs": [
-        "cl-sta",
-        "sign-aa",
-        "anusvara"
-       ]
-      }
-     ]
-    },
-    {
-     "te": "వెళ్లొస్తాం",
-     "rom": "veḷlostām",
-     "units": [
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్లొ",
-       "rom": "ḷlo",
-       "needs": [
-        "lla",
-        "cl-lla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తాం",
-       "rom": "stām",
-       "needs": [
-        "cl-sta",
-        "sign-aa",
-        "anusvara"
-       ]
-      }
-     ]
-    },
-    {
      "te": "వెళ్ళొస్తానండి",
      "rom": "veḷḷostānaṇḍi",
      "units": [
@@ -9957,53 +13950,11 @@
         "sign-i"
        ]
       }
-     ]
-    },
-    {
-     "te": "వెళ్ళొస్తామండి",
-     "rom": "veḷḷostāmaṇḍi",
-     "units": [
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్ళొ",
-       "rom": "ḷḷo",
-       "needs": [
-        "cl-llla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తా",
-       "rom": "stā",
-       "needs": [
-        "cl-sta",
-        "sign-aa"
-       ]
-      },
-      {
-       "te": "మం",
-       "rom": "maṇ",
-       "needs": [
-        "ma",
-        "anusvara"
-       ]
-      },
-      {
-       "te": "డి",
-       "rom": "ḍi",
-       "needs": [
-        "dda",
-        "sign-i"
-       ]
-      }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/2475833125c46151.f.mp3?v=04d7ada4",
+      "m": "../audio/u01/1ce5da590309d0b2.m.mp3?v=b789855d"
+     }
     },
     {
      "te": "వెళ్ళి వస్తాను",
@@ -10053,7 +14004,11 @@
         "sign-u"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/dfa8e43ad6b04ea5.f.mp3?v=a4bedb93",
+      "m": "../audio/u01/5a5bfc8ee14c5e2a.m.mp3?v=4b38e336"
+     }
     },
     {
      "te": "వెళ్ళి వస్తా",
@@ -10158,16 +14113,7 @@
      "వెళ్లొస్తా"
     ],
     [
-     "వెళ్ళొస్తాం"
-    ],
-    [
-     "వెళ్లొస్తాం"
-    ],
-    [
      "వెళ్ళొస్తానండి"
-    ],
-    [
-     "వెళ్ళొస్తామండి"
     ],
     [
      "వెళ్ళి",
@@ -10182,8 +14128,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/ae72df3f22d977e0.f.mp3",
-    "m": "../audio/u01/d6ef556bf1714b9f.m.mp3"
+    "f": "../audio/u01/ae72df3f22d977e0.f.mp3?v=6bb9fb43",
+    "m": "../audio/u01/d6ef556bf1714b9f.m.mp3?v=6f54d991"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -10202,7 +14148,8 @@
    ],
    "te_alt": [
     "మళ్లీ కలుద్దాం",
-    "మళ్ళీ కలుద్దామండి"
+    "మళ్ళీ కలుద్దామండి",
+    "మళ్ళా కలుద్దాం"
    ],
    "words": [
     "మళ్ళీ=again",
@@ -10220,10 +14167,10 @@
    },
    "note": null,
    "similar": [
-    "u01.jagratta",
     "u01.s12",
     "u01.vellostanu"
    ],
+   "contrast": [],
    "rom": "maḷḷī kaluddām",
    "units": [
     {
@@ -10412,6 +14359,56 @@
        ]
       }
      ]
+    },
+    {
+     "te": "మళ్ళా కలుద్దాం",
+     "rom": "maḷḷā kaluddām",
+     "units": [
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "ళ్ళా",
+       "rom": "ḷḷā",
+       "needs": [
+        "cl-llla",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "క",
+       "rom": "ka",
+       "needs": [
+        "ka"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "ద్దాం",
+       "rom": "ddām",
+       "needs": [
+        "cl-dda",
+        "sign-aa",
+        "anusvara"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -10427,11 +14424,15 @@
     [
      "మళ్ళీ",
      "కలుద్దామండి"
+    ],
+    [
+     "మళ్ళా",
+     "కలుద్దాం"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/7692402f9784d9ba.f.mp3",
-    "m": "../audio/u01/731e95ab8c53fa1c.m.mp3"
+    "f": "../audio/u01/7692402f9784d9ba.f.mp3?v=7a5e4567",
+    "m": "../audio/u01/731e95ab8c53fa1c.m.mp3?v=fb127bf0"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -10457,10 +14458,13 @@
    "source": {
     "kind": "authored"
    },
-   "note": "The word means 'care, caution'. Said by itself to someone who is leaving, mostly to someone your own age or younger, and as a warning: 'careful!'.",
-   "similar": [
-    "u01.malli-kaluddam",
-    "u01.vellostanu"
+   "note": "The word means “care, caution”. Said by itself to someone who is leaving, mostly to someone your own age or younger, and as a warning: “careful!”.",
+   "similar": [],
+   "contrast": [
+    {
+     "id": "u01.vellostanu",
+     "why": "The one leaving says veḷḷostānu; jāgratta is said to them."
+    }
    ],
    "rom": "jāgratta",
    "units": [
@@ -10510,8 +14514,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/fd09767a71862824.f.mp3",
-    "m": "../audio/u01/aa73d06b7d87f088.m.mp3"
+    "f": "../audio/u01/fd09767a71862824.f.mp3?v=66c89d37",
+    "m": "../audio/u01/aa73d06b7d87f088.m.mp3?v=625d20e0"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -10543,8 +14547,9 @@
     "kind": "basic-telugu",
     "ref": "2-2#105"
    },
-   "note": "What a host says at the door. Often doubled: 'raṇḍi, raṇḍi'.",
+   "note": "What a host says at the door. Often doubled: “raṇḍi, raṇḍi”.",
    "similar": [],
+   "contrast": [],
    "rom": "raṇḍi",
    "units": [
     {
@@ -10619,7 +14624,11 @@
         "sign-i"
        ]
       }
-     ]
+     ],
+     "audio": {
+      "f": "../audio/u01/06c6a3d426370c78.f.mp3?v=93bdc789",
+      "m": "../audio/u01/135ad978ffc9d641.m.mp3?v=de97380d"
+     }
     }
    ],
    "forms": [],
@@ -10633,8 +14642,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/b5375858f0644e1a.f.mp3",
-    "m": "../audio/u01/40542e1e3359b292.m.mp3"
+    "f": "../audio/u01/b5375858f0644e1a.f.mp3?v=9891b999",
+    "m": "../audio/u01/40542e1e3359b292.m.mp3?v=3c95c426"
    },
    "audio_hyd": {},
    "confidence": "attested"
@@ -10668,6 +14677,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "kūrchōṇḍi",
    "units": [
     {
@@ -10757,8 +14767,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/3a72ab1814b9ea15.f.mp3",
-    "m": "../audio/u01/ed1dd99599a01969.m.mp3"
+    "f": "../audio/u01/3a72ab1814b9ea15.f.mp3?v=3dac1652",
+    "m": "../audio/u01/ed1dd99599a01969.m.mp3?v=c4499e33"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -10810,7 +14820,9 @@
     "come please, please sit down",
     "come please, sit down please"
    ],
-   "te_alt": [],
+   "te_alt": [
+    "రండి, కూచోండి"
+   ],
    "words": [
     "రండి=please come (in)",
     "కూర్చోండి=please sit"
@@ -10827,6 +14839,7 @@
    },
    "note": null,
    "similar": [],
+   "contrast": [],
    "rom": "raṇḍi, kūrchōṇḍi",
    "units": [
     {
@@ -10910,17 +14923,79 @@
      "hint": "please sit"
     }
    ],
-   "alts": [],
+   "alts": [
+    {
+     "te": "రండి, కూచోండి",
+     "rom": "raṇḍi, kūchōṇḍi",
+     "units": [
+      {
+       "te": "రం",
+       "rom": "raṇ",
+       "needs": [
+        "ra",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "కూ",
+       "rom": "kū",
+       "needs": [
+        "ka",
+        "sign-uu"
+       ]
+      },
+      {
+       "te": "చోం",
+       "rom": "chōṇ",
+       "needs": [
+        "cha",
+        "sign-oo",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    }
+   ],
    "forms": [],
    "orders": [
     [
      "రండి",
      "కూర్చోండి"
+    ],
+    [
+     "రండి",
+     "కూచోండి"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/005aa344f3e1521b.f.mp3",
-    "m": "../audio/u01/9ef49dcae87ce0e9.m.mp3"
+    "f": "../audio/u01/005aa344f3e1521b.f.mp3?v=265b1185",
+    "m": "../audio/u01/9ef49dcae87ce0e9.m.mp3?v=9599b017"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -10951,10 +15026,7 @@
    "te_alt": [
     "సరేనండీ, వెళ్ళొస్తాను",
     "సరేనండి, వెళ్లొస్తాను",
-    "సరేనండి, వెళ్ళొస్తా",
     "సరేనండి, వెళ్ళొస్తానండి",
-    "సరేనండి, వెళ్ళొస్తాం",
-    "సరేనండి, వెళ్లొస్తాం",
     "సరేనండి, నేను వెళ్ళొస్తాను"
    ],
    "words": [
@@ -10977,6 +15049,7 @@
     "u01.s13",
     "u01.vellostanu"
    ],
+   "contrast": [],
    "rom": "sarēnaṇḍi, veḷḷostānu",
    "units": [
     {
@@ -11245,77 +15318,6 @@
      ]
     },
     {
-     "te": "సరేనండి, వెళ్ళొస్తా",
-     "rom": "sarēnaṇḍi, veḷḷostā",
-     "units": [
-      {
-       "te": "స",
-       "rom": "sa",
-       "needs": [
-        "sa"
-       ]
-      },
-      {
-       "te": "రే",
-       "rom": "rē",
-       "needs": [
-        "ra",
-        "sign-ee"
-       ]
-      },
-      {
-       "te": "నం",
-       "rom": "naṇ",
-       "needs": [
-        "na",
-        "anusvara"
-       ]
-      },
-      {
-       "te": "డి",
-       "rom": "ḍi",
-       "needs": [
-        "dda",
-        "sign-i"
-       ]
-      },
-      {
-       "te": ",",
-       "rom": ",",
-       "needs": []
-      },
-      {
-       "te": " ",
-       "rom": " ",
-       "needs": []
-      },
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్ళొ",
-       "rom": "ḷḷo",
-       "needs": [
-        "cl-llla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తా",
-       "rom": "stā",
-       "needs": [
-        "cl-sta",
-        "sign-aa"
-       ]
-      }
-     ]
-    },
-    {
      "te": "సరేనండి, వెళ్ళొస్తానండి",
      "rom": "sarēnaṇḍi, veḷḷostānaṇḍi",
      "units": [
@@ -11398,151 +15400,6 @@
        "needs": [
         "dda",
         "sign-i"
-       ]
-      }
-     ]
-    },
-    {
-     "te": "సరేనండి, వెళ్ళొస్తాం",
-     "rom": "sarēnaṇḍi, veḷḷostām",
-     "units": [
-      {
-       "te": "స",
-       "rom": "sa",
-       "needs": [
-        "sa"
-       ]
-      },
-      {
-       "te": "రే",
-       "rom": "rē",
-       "needs": [
-        "ra",
-        "sign-ee"
-       ]
-      },
-      {
-       "te": "నం",
-       "rom": "naṇ",
-       "needs": [
-        "na",
-        "anusvara"
-       ]
-      },
-      {
-       "te": "డి",
-       "rom": "ḍi",
-       "needs": [
-        "dda",
-        "sign-i"
-       ]
-      },
-      {
-       "te": ",",
-       "rom": ",",
-       "needs": []
-      },
-      {
-       "te": " ",
-       "rom": " ",
-       "needs": []
-      },
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్ళొ",
-       "rom": "ḷḷo",
-       "needs": [
-        "cl-llla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తాం",
-       "rom": "stām",
-       "needs": [
-        "cl-sta",
-        "sign-aa",
-        "anusvara"
-       ]
-      }
-     ]
-    },
-    {
-     "te": "సరేనండి, వెళ్లొస్తాం",
-     "rom": "sarēnaṇḍi, veḷlostām",
-     "units": [
-      {
-       "te": "స",
-       "rom": "sa",
-       "needs": [
-        "sa"
-       ]
-      },
-      {
-       "te": "రే",
-       "rom": "rē",
-       "needs": [
-        "ra",
-        "sign-ee"
-       ]
-      },
-      {
-       "te": "నం",
-       "rom": "naṇ",
-       "needs": [
-        "na",
-        "anusvara"
-       ]
-      },
-      {
-       "te": "డి",
-       "rom": "ḍi",
-       "needs": [
-        "dda",
-        "sign-i"
-       ]
-      },
-      {
-       "te": ",",
-       "rom": ",",
-       "needs": []
-      },
-      {
-       "te": " ",
-       "rom": " ",
-       "needs": []
-      },
-      {
-       "te": "వె",
-       "rom": "ve",
-       "needs": [
-        "va",
-        "sign-e"
-       ]
-      },
-      {
-       "te": "ళ్లొ",
-       "rom": "ḷlo",
-       "needs": [
-        "lla",
-        "cl-lla",
-        "sign-o"
-       ]
-      },
-      {
-       "te": "స్తాం",
-       "rom": "stām",
-       "needs": [
-        "cl-sta",
-        "sign-aa",
-        "anusvara"
        ]
       }
      ]
@@ -11664,19 +15521,7 @@
     ],
     [
      "సరేనండి",
-     "వెళ్ళొస్తా"
-    ],
-    [
-     "సరేనండి",
      "వెళ్ళొస్తానండి"
-    ],
-    [
-     "సరేనండి",
-     "వెళ్ళొస్తాం"
-    ],
-    [
-     "సరేనండి",
-     "వెళ్లొస్తాం"
     ],
     [
      "సరేనండి",
@@ -11685,8 +15530,8 @@
     ]
    ],
    "audio": {
-    "f": "../audio/u01/d6d55fe2b3dc7458.f.mp3",
-    "m": "../audio/u01/7e507158f04ef2e7.m.mp3"
+    "f": "../audio/u01/d6d55fe2b3dc7458.f.mp3?v=694e9f11",
+    "m": "../audio/u01/7e507158f04ef2e7.m.mp3?v=4bd2b59d"
    },
    "audio_hyd": {},
    "confidence": "checked"
@@ -11725,7 +15570,10 @@
     "మంచిది, మళ్లీ కలుద్దాం",
     "మంచిది, మళ్ళీ కలుద్దామండి",
     "మంచిది, మళ్లీ కలుద్దామండి",
-    "మంచిది, మళ్ళా కలుద్దాం"
+    "మంచిది, మళ్ళా కలుద్దాం",
+    "మంచిదండి, మళ్ళీ కలుద్దాం",
+    "మంచిదండి, మళ్ళీ కలుద్దామండి",
+    "మంచిదండి, మళ్ళా కలుద్దాం"
    ],
    "words": [
     "మంచిది=good, fine",
@@ -11747,6 +15595,7 @@
     "u01.s12",
     "u01.vellostanu"
    ],
+   "contrast": [],
    "rom": "mañchidi, maḷḷī kaluddām",
    "units": [
     {
@@ -12233,6 +16082,297 @@
        ]
       }
      ]
+    },
+    {
+     "te": "మంచిదండి, మళ్ళీ కలుద్దాం",
+     "rom": "mañchidaṇḍi, maḷḷī kaluddām",
+     "units": [
+      {
+       "te": "మం",
+       "rom": "mañ",
+       "needs": [
+        "ma",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చి",
+       "rom": "chi",
+       "needs": [
+        "cha",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "ళ్ళీ",
+       "rom": "ḷḷī",
+       "needs": [
+        "cl-llla",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "క",
+       "rom": "ka",
+       "needs": [
+        "ka"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "ద్దాం",
+       "rom": "ddām",
+       "needs": [
+        "cl-dda",
+        "sign-aa",
+        "anusvara"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "మంచిదండి, మళ్ళీ కలుద్దామండి",
+     "rom": "mañchidaṇḍi, maḷḷī kaluddāmaṇḍi",
+     "units": [
+      {
+       "te": "మం",
+       "rom": "mañ",
+       "needs": [
+        "ma",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చి",
+       "rom": "chi",
+       "needs": [
+        "cha",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "ళ్ళీ",
+       "rom": "ḷḷī",
+       "needs": [
+        "cl-llla",
+        "sign-ii"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "క",
+       "rom": "ka",
+       "needs": [
+        "ka"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "ద్దా",
+       "rom": "ddā",
+       "needs": [
+        "cl-dda",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": "మం",
+       "rom": "maṇ",
+       "needs": [
+        "ma",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      }
+     ]
+    },
+    {
+     "te": "మంచిదండి, మళ్ళా కలుద్దాం",
+     "rom": "mañchidaṇḍi, maḷḷā kaluddām",
+     "units": [
+      {
+       "te": "మం",
+       "rom": "mañ",
+       "needs": [
+        "ma",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "చి",
+       "rom": "chi",
+       "needs": [
+        "cha",
+        "sign-i"
+       ]
+      },
+      {
+       "te": "దం",
+       "rom": "daṇ",
+       "needs": [
+        "da",
+        "anusvara"
+       ]
+      },
+      {
+       "te": "డి",
+       "rom": "ḍi",
+       "needs": [
+        "dda",
+        "sign-i"
+       ]
+      },
+      {
+       "te": ",",
+       "rom": ",",
+       "needs": []
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "మ",
+       "rom": "ma",
+       "needs": [
+        "ma"
+       ]
+      },
+      {
+       "te": "ళ్ళా",
+       "rom": "ḷḷā",
+       "needs": [
+        "cl-llla",
+        "sign-aa"
+       ]
+      },
+      {
+       "te": " ",
+       "rom": " ",
+       "needs": []
+      },
+      {
+       "te": "క",
+       "rom": "ka",
+       "needs": [
+        "ka"
+       ]
+      },
+      {
+       "te": "లు",
+       "rom": "lu",
+       "needs": [
+        "la",
+        "sign-u"
+       ]
+      },
+      {
+       "te": "ద్దాం",
+       "rom": "ddām",
+       "needs": [
+        "cl-dda",
+        "sign-aa",
+        "anusvara"
+       ]
+      }
+     ]
     }
    ],
    "forms": [],
@@ -12261,16 +16401,111 @@
      "మంచిది",
      "మళ్ళా",
      "కలుద్దాం"
+    ],
+    [
+     "మంచిదండి",
+     "మళ్ళీ",
+     "కలుద్దాం"
+    ],
+    [
+     "మంచిదండి",
+     "మళ్ళీ",
+     "కలుద్దామండి"
+    ],
+    [
+     "మంచిదండి",
+     "మళ్ళా",
+     "కలుద్దాం"
     ]
    ],
    "audio": {
-    "f": "../audio/u01/d6159df3484dc069.f.mp3",
-    "m": "../audio/u01/39c926d99fa69b77.m.mp3"
+    "f": "../audio/u01/d6159df3484dc069.f.mp3?v=454ea88a",
+    "m": "../audio/u01/39c926d99fa69b77.m.mp3?v=80f9fd23"
    },
    "audio_hyd": {},
    "confidence": "checked"
   }
  ],
+ "situations": [
+  {
+   "id": "u01.p1",
+   "after": "u01.l2",
+   "who": "your partner's mother",
+   "ask": "say “yes”",
+   "answer": "u01.avunandi",
+   "others": [
+    "u01.avunu",
+    "u01.sare"
+   ]
+  },
+  {
+   "id": "u01.p2",
+   "after": "u01.l2",
+   "who": "your partner's father",
+   "ask": "say “okay, good”",
+   "answer": "u01.s5",
+   "others": [
+    "u01.sare",
+    "u01.avunu"
+   ]
+  },
+  {
+   "id": "u01.p3",
+   "after": "u01.l3",
+   "who": "a friend your age",
+   "ask": "say thanks",
+   "answer": "u01.thanks",
+   "others": [
+    "u01.dhanyavadalu",
+    "u01.kshaminchandi"
+   ]
+  },
+  {
+   "id": "u01.p4",
+   "after": "u01.l3",
+   "who": "an elder you have just met",
+   "ask": "say thank you, formally",
+   "answer": "u01.dhanyavadalu",
+   "others": [
+    "u01.thanks",
+    "u01.sorry"
+   ]
+  },
+  {
+   "id": "u01.p5",
+   "after": "u01.l3",
+   "who": "a friend your age",
+   "ask": "say sorry",
+   "answer": "u01.sorry",
+   "others": [
+    "u01.kshaminchandi",
+    "u01.dhanyavadalu"
+   ]
+  },
+  {
+   "id": "u01.p6",
+   "after": "u01.l3",
+   "who": "an elder you have just met",
+   "ask": "say sorry, formally",
+   "answer": "u01.kshaminchandi",
+   "others": [
+    "u01.sorry",
+    "u01.thanks"
+   ]
+  },
+  {
+   "id": "u01.p7",
+   "after": "u01.l3",
+   "who": "your partner's mother",
+   "ask": "turn down her offer of help",
+   "answer": "u01.s14",
+   "others": [
+    "u01.parvaledu",
+    "u01.s7"
+   ]
+  }
+ ],
+ "patterns": [],
  "dialogues": [
   {
    "id": "u01.d1",
@@ -12294,8 +16529,8 @@
      "item": "u01.namaskaram",
      "slow": false,
      "wrong": [
-      "u01.mari-miru",
-      "u01.bagunnanu"
+      "u01.bagunnara",
+      "u01.mari-miru"
      ]
     },
     {
@@ -12303,7 +16538,7 @@
      "item": "u01.s2",
      "slow": false,
      "wrong": [
-      "u01.bagunnanu",
+      "u01.s3",
       "u01.mari-miru"
      ]
     },
@@ -12312,8 +16547,8 @@
      "item": "u01.s3",
      "slow": false,
      "wrong": [
-      "u01.namaskaram",
-      "u01.s1"
+      "u01.mari-miru",
+      "u01.namaskaram"
      ]
     },
     {
@@ -12321,18 +16556,20 @@
      "item": "u01.bagunnanu",
      "slow": false,
      "wrong": [
-      "u01.namaskaram",
-      "u01.s1"
+      "u01.bagunnara",
+      "u01.namaskaram"
      ]
     }
    ],
+   "guest": "Guest",
+   "play": "the relative",
    "confidence": "low"
   },
   {
    "id": "u01.d2",
    "title": "A small apology",
    "after": "u01.l3",
-   "setting": "You bump into someone at a family gathering.",
+   "setting": "You bump into another guest at a family gathering.",
    "you": "b",
    "speakers": {
     "a": {
@@ -12350,8 +16587,8 @@
      "item": "u01.sorry",
      "slow": false,
      "wrong": [
-      "u01.avunu",
-      "u01.manchidi"
+      "u01.thanks",
+      "u01.namaskaram"
      ]
     },
     {
@@ -12359,20 +16596,40 @@
      "item": "u01.parvaledu",
      "slow": false,
      "wrong": [
-      "u01.dhanyavadalu",
-      "u01.namaskaram"
+      "u01.sorry",
+      "u01.thanks"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.s2",
+     "slow": false,
+     "wrong": [
+      "u01.s3",
+      "u01.s7"
      ]
     },
     {
      "who": "b",
-     "item": "u01.thanks",
+     "item": "u01.s3",
      "slow": false,
      "wrong": [
-      "u01.kadu",
+      "u01.s6",
       "u01.s2"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.bagunnanu",
+     "slow": false,
+     "wrong": [
+      "u01.bagunnara",
+      "u01.thanks"
      ]
     }
    ],
+   "guest": "Other guest",
+   "play": "the guest",
    "confidence": "low"
   },
   {
@@ -12397,8 +16654,8 @@
      "item": "u01.s1",
      "slow": false,
      "wrong": [
-      "u01.parvaledu",
-      "u01.s6"
+      "u01.s6",
+      "u01.mellaga"
      ]
     },
     {
@@ -12406,8 +16663,8 @@
      "item": "u01.s8",
      "slow": false,
      "wrong": [
-      "u01.namaskaram",
-      "u01.s5"
+      "u01.s9",
+      "u01.s4"
      ]
     },
     {
@@ -12415,8 +16672,8 @@
      "item": "u01.s10",
      "slow": false,
      "wrong": [
-      "u01.s6",
-      "u01.avunandi"
+      "u01.malli-cheppandi",
+      "u01.telugu-konchem"
      ]
     },
     {
@@ -12425,7 +16682,7 @@
      "slow": false,
      "wrong": [
       "u01.kadu",
-      "u01.sorry"
+      "u01.artham-kaledu"
      ]
     },
     {
@@ -12433,8 +16690,8 @@
      "item": "u01.s1",
      "slow": true,
      "wrong": [
-      "u01.s8",
-      "u01.thanks"
+      "u01.mari-miru",
+      "u01.s9"
      ]
     },
     {
@@ -12442,8 +16699,8 @@
      "item": "u01.s4",
      "slow": false,
      "wrong": [
-      "u01.kadu",
-      "u01.s9"
+      "u01.s6",
+      "u01.artham-kaledu"
      ]
     },
     {
@@ -12451,8 +16708,8 @@
      "item": "u01.telugu-konchem",
      "slow": false,
      "wrong": [
-      "u01.s2",
-      "u01.kshaminchandi"
+      "u01.artham-kaledu",
+      "u01.s10"
      ]
     },
     {
@@ -12460,11 +16717,13 @@
      "item": "u01.manchidi",
      "slow": false,
      "wrong": [
-      "u01.kadu",
-      "u01.sorry"
+      "u01.mari-miru",
+      "u01.kadu"
      ]
     }
    ],
+   "guest": "Learner",
+   "play": "the relative",
    "confidence": "low"
   },
   {
@@ -12489,17 +16748,17 @@
      "item": "u01.s11",
      "slow": false,
      "wrong": [
-      "u01.vellostanu",
-      "u01.artham-kaledu"
+      "u01.s2",
+      "u01.malli-kaluddam"
      ]
     },
     {
      "who": "b",
-     "item": "u01.thanks",
+     "item": "u01.namaskaram",
      "slow": false,
      "wrong": [
-      "u01.kadu",
-      "u01.vellostanu"
+      "u01.parvaledu",
+      "u01.mari-miru"
      ]
     },
     {
@@ -12507,20 +16766,31 @@
      "item": "u01.bagunnara",
      "slow": false,
      "wrong": [
-      "u01.jagratta",
-      "u01.malli-kaluddam"
+      "u01.kurchondi",
+      "u01.mari-miru"
      ]
     },
     {
      "who": "b",
-     "item": "u01.s4",
+     "item": "u01.s3",
      "slow": false,
      "wrong": [
-      "u01.s13",
+      "u01.s4",
+      "u01.s14"
+     ]
+    },
+    {
+     "who": "a",
+     "item": "u01.bagunnanu",
+     "slow": false,
+     "wrong": [
+      "u01.bagunnara",
       "u01.kurchondi"
      ]
     }
    ],
+   "guest": "Guest",
+   "play": "the host",
    "confidence": "low"
   },
   {
@@ -12545,8 +16815,8 @@
      "item": "u01.s12",
      "slow": false,
      "wrong": [
-      "u01.s11",
-      "u01.s2"
+      "u01.s7",
+      "u01.s5"
      ]
     },
     {
@@ -12554,8 +16824,8 @@
      "item": "u01.s13",
      "slow": false,
      "wrong": [
-      "u01.s11",
-      "u01.artham-kaledu"
+      "u01.s5",
+      "u01.kurchondi"
      ]
     },
     {
@@ -12563,20 +16833,22 @@
      "item": "u01.jagratta",
      "slow": false,
      "wrong": [
-      "u01.randi",
-      "u01.kadu"
+      "u01.malli-kaluddam",
+      "u01.parvaledu"
      ]
     },
     {
      "who": "b",
-     "item": "u01.s7",
+     "item": "u01.vellostanu",
      "slow": false,
      "wrong": [
-      "u01.kadu",
-      "u01.randi"
+      "u01.jagratta",
+      "u01.s14"
      ]
     }
    ],
+   "guest": "Guest",
+   "play": "the host",
    "confidence": "low"
   }
  ]

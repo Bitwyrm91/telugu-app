@@ -1,6 +1,6 @@
-// ui/notes.js: the grammar note screen (task E12; SPECS S7 "Grammar note", S10 "Grammar note
+// ui/notes.js: the Unit notes screen (task E12; SPECS S7 "Grammar note", S10 "Grammar note
 // screen", "Confidence labels elsewhere"; DESIGN 7).
-// Route: #/notes/<unitId>.
+// Route: #/notes/<unitId>, ?at=<item id or heading> opens the part about it, ?from=<lessonId> (S11 F4).
 //
 //   render(el, route) -> cleanup
 // Draws the unit's compiled `note` block list:
@@ -10,33 +10,32 @@
 // chip; tapping it plays the item and opens (or closes) a small item card under its block.
 // The unit's `note_confidence` label sits under the title. A unit with no note (none written, or
 // left out by the build because it is not in use / marked wrong) shows the empty state.
+// S35 (UX-21): one fold per heading, the first open; blocks before the first heading (or a note with
+// none) are not folded. The sound spelling is always whole here (UX-02); one play button per item.
 // Telugu goes in only through teNode (via ex/common.js teWords); none is typed here.
 
 import * as content from '../content.js';
 import * as store from '../store.js';
 import { teNode } from './te.js';
-import { h, ensureStyles, makeCtx, romMode, audioButtons, confidenceLabel, teWords, icon, hasTelugu } from '../ex/common.js';
+import { h, ensureStyles, romMode, audioButtons, confidenceLabel, teWords, icon, hasTelugu } from '../ex/common.js';
+import { wholeCx, fold, sheetReady } from './one-play.js';
+import { backLink, notFound } from './back.js';
+import { savedRuns } from '../session.js';
 
-let styled = false;
+function toLearn() {
+  const a = backLink('#/', 'Learn');
+  a.classList.add('notes-back');
+  return a;
+}
+
 function noteStyles() {
   ensureStyles(); // ex.css: audio buttons, te sizes, te-words, confidence labels
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
-  const href = new URL('../../css/notes.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  return Promise.all([sheetReady('notes.css'), sheetReady('fold.css')]);
 }
 
 function unitNumber(id) {
   const m = /^u0*(\d+)$/.exec(String(id));
   return m ? Number(m[1]) : null;
-}
-
-function backLink() {
-  return h('a', { class: 'btn btn-quiet notes-back', href: '#/' }, icon('back'), h('span', { text: 'Learn' }));
 }
 
 // S11 F4: "Back to the lesson" when a resume exists for a lesson of this unit (or a review holding
@@ -46,9 +45,10 @@ function lessonBack(unit, route) {
   const inUnit = id => typeof id === 'string' && id.startsWith(unit.id + '.');
   const hrefOf = id => (/\.a\d+$/.test(id) ? '#/letters/' : '#/lesson/') + encodeURIComponent(id);
   let target = null;
-  const r = store.get('resume');
-  if (r && Array.isArray(r.results) && r.results.length) {
-    const own = new Set((unit.items || []).map(it => it.id));
+  const own = new Set((unit.items || []).map(it => it.id));
+  for (const r of savedRuns()) {   // S37: newest first; the first one of this unit
+    if (target) break;
+    if (!Array.isArray(r.results) || !r.results.length) continue;
     if (inUnit(r.lessonId)) target = { id: r.lessonId, href: hrefOf(r.lessonId), text: 'Back to the lesson' };
     else if (r.lessonId === 'review' && Array.isArray(r.ids) && r.ids.some(id => own.has(id))) {
       target = { id: 'review', href: '#/review', text: 'Back to the review' };
@@ -63,49 +63,73 @@ function lessonBack(unit, route) {
   return a;
 }
 
-function emptyState(titleText, msg) {
-  return h('section', { class: 'state-empty notes-empty' },
-    backLink(),
-    h('h1', { class: 'screen-title', text: titleText }),
-    h('p', { text: msg }),
-    h('a', { class: 'btn btn-secondary', href: '#/', text: 'Go to Learn' }));
-}
-
 /** Text that should hold no Telugu (rule 9); any that slips through still goes through teNode. */
 function textNode(text) {
   return hasTelugu(text) ? teNode(text, { class: 'te-sm' }) : document.createTextNode(text);
 }
 
+const plain = s => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Pure: which part of the note `at` names. An item: the part with its card, else the first that uses
+    it. Otherwise a heading, whole or its start (case and punctuation aside). -1 = none. */
+export function partAt(parts, at) {
+  if (!at) return -1;
+  const uses = (blk, id) => (blk.t === 'item' ? blk.id === id
+    : [...(blk.spans || []), ...(blk.items || []).flat()].some(sp => sp && sp.ref === id));
+  for (const cards of [true, false]) {
+    const i = parts.findIndex(p => p.blocks.some(b => (b.t === 'item') === cards && uses(b, at)));
+    if (i >= 0) return i;
+  }
+  const want = plain(at);
+  if (!want) return -1;
+  const exact = parts.findIndex(p => plain(p.title) === want);
+  return exact >= 0 ? exact : parts.findIndex(p => p.title && plain(p.title).startsWith(want));
+}
+
+/** Pure: the note's blocks by heading: [{title, spans, blocks}]; the first may have no heading. */
+export function noteParts(blocks) {
+  const out = [];
+  for (const b of blocks) {
+    if (!b || typeof b !== 'object') continue;
+    if (b.t === 'h') out.push({ title: (b.spans || []).map(x => (x && (x.s ?? x.b ?? x.i)) || '').join(''), spans: b.spans, blocks: [] });
+    else { if (!out.length) out.push({ title: '', spans: null, blocks: [] }); out[out.length - 1].blocks.push(b); }
+  }
+  return out;
+}
+
 export async function render(el, route) {
-  noteStyles();
+  await noteStyles();
   const unitId = route.params.unitId;
   let unit = null;
   try {
     unit = await content.loadUnit(unitId);
-  } catch {
+  } catch (e) {
+    // S37: a unit the course has did not arrive: main.js shows the shared view with "Try again"
+    const ix = await content.loadIndex().catch(() => null);
+    if (e && e.load && (!ix || (ix.units || []).some(u => u.id === unitId))) throw e;
     unit = null;
   }
   if (!unit) {
-    el.append(emptyState('Grammar note', 'This unit could not be found. It may not be in the app yet.'));
+    el.append(notFound({ title: "We can't find those notes" }));
     return;
   }
 
-  const cx = makeCtx({});
+  const cx = wholeCx();
   const byId = new Map((unit.items || []).map(it => [it.id, it]));
   const n = unitNumber(unit.id);
   const blocks = Array.isArray(unit.note) ? unit.note : [];
 
   const head = h('header', { class: 'notes-head' },
-    backLink(),
-    h('p', { class: 'notes-unit', text: n ? `Unit ${n} · grammar note` : 'Grammar note' }),
-    h('h1', { class: 'screen-title notes-title', text: unit.title || 'Grammar note' }));
+    toLearn(),
+    h('h1', { class: 'screen-title notes-title', text: unit.title || 'Unit notes' }),   // S39 S8: the title at the height every screen has it
+    h('p', { class: 'notes-unit', text: n ? `Unit ${n} · Unit notes` : 'Unit notes' }));
   const back = lessonBack(unit, route);
   if (back) head.querySelector('.notes-back').after(back);
 
   if (!blocks.length) {
     el.append(h('section', { class: 'ex notes' }, head,
       h('div', { class: 'state-empty notes-empty' },
-        h('p', { text: 'This unit has no grammar note yet. Its lessons teach whole phrases you can use straight away.' }),
+        h('p', { text: 'This unit has no notes yet. Its lessons teach whole phrases you can use straight away.' }),
         h('a', { class: 'btn btn-secondary', href: '#/', text: 'Go to Learn' }))));
     return;
   }
@@ -116,7 +140,7 @@ export async function render(el, route) {
   // ---- item card (an `item` block, and the card a chip opens) ----
   const itemCard = (it, cls) => h('div', { class: `notes-item ${cls}`, 'data-card': '', 'data-item': it.id },
     h('div', { class: 'stack-row' },
-      audioButtons(it, cx, { label: `Play: ${it.en}` }),
+      audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
       h('div', { class: 'stack notes-stack' },
         teWords(it, cx, 'lg'),
         h('p', { class: 'en', text: it.en }),
@@ -173,30 +197,85 @@ export async function render(el, route) {
     return out;
   };
 
-  const body = h('div', { class: 'notes-body' });
-  for (const blk of blocks) {
-    if (!blk || typeof blk !== 'object') continue;
+  // S39 S5: the words a paragraph or a list row names in Latin letters stand under it in script, each with its clip
+  // (unit.note_forms, made by the build), once in a part and not when the part has the word as a card or a chip.
+  let shown = new Set();
+  const heard = list => {
+    const words = [];
+    for (const sp of list || []) {
+      const key = sp && typeof sp === 'object' && 'i' in sp ? String(sp.i).replace(/^[ .,!]+|[ .,!]+$/g, '') : null;
+      const f = key && (unit.note_forms || {})[key];
+      if (!f || !f.audio || !(f.audio.f || f.audio.m) || shown.has(f.te.replace('?', ''))) continue;
+      shown.add(f.te.replace('?', ''));
+      words.push(h('li', {}, wordButton(f, key)));
+    }
+    return words.length ? h('ul', { class: 'notes-said', 'aria-label': 'Hear these words' }, words) : null;
+  };
+  const wordButton = (f, rom) => {
+    const pair = audioButtons({ id: f.id, te: f.te, rom, audio: f.audio }, cx, { one: true });
+    const b = h('button', { type: 'button', class: 'notes-word', 'aria-label': `${rom}: play` }, icon('play'),
+      h('span', { class: 'notes-word-text' }, teNode(f.te, { class: 'te-sm' }), h('span', { class: 'rom', text: rom })));
+    b.addEventListener('click', () => pair.playNow());
+    return h('span', { class: 'notes-word-box' }, b, pair.msg);
+  };
+
+  const drawBlock = blk => {
     let node = null;
-    if (blk.t === 'h') {
-      node = h('h2', { class: 'notes-h' });
-      node.append(...spans(blk.spans, card => node.after(card)));
-    } else if (blk.t === 'p') {
+    if (blk.t === 'p') {
       node = h('p', { class: 'notes-p' });
-      node.append(...spans(blk.spans, card => node.after(card)));
+      const said = heard(blk.spans);
+      const p = node;
+      if (said) node = h('div', { class: 'notes-with' }, p, said);
+      p.append(...spans(blk.spans, card => p.after(card)));
     } else if (blk.t === 'ul') {
       node = h('ul', { class: 'notes-ul' });
       for (const li of blk.items || []) {
         const liEl = h('li', {});
+        const said = heard(li);
         liEl.append(...spans(li, card => liEl.append(card)));
+        if (said) liEl.append(said);
         node.append(liEl);
       }
     } else if (blk.t === 'item') {
       const it = byId.get(blk.id);
       node = it ? itemCard(it, 'notes-item-block') : h('p', { class: 'notes-p' }, missing());
     }
-    if (node) { node.dataset.block = blk.t; body.append(node); }
-  }
+    if (node) node.dataset.block = blk.t;
+    return node;
+  };
+
+  /** A heading is a button now, so a word in it is shown, not tapped. */
+  // a heading keeps its bold and emphasis; a word chip (a button) can't sit in the fold's button: words only
+  const headNodes = list => ((list || []).some(sp => sp && typeof sp === 'object' && 'ref' in sp) ? headText(list) : spans(list));
+  const headText = list => (list || []).filter(sp => sp && typeof sp === 'object').map(sp => {
+    const it = 'ref' in sp ? byId.get(sp.ref) : null;
+    return it ? teNode(it.te, { class: 'te-sm' }) : textNode(String(sp.s ?? sp.b ?? sp.i ?? ''));
+  });
+
+  const body = h('div', { class: 'notes-body' });
+  const parts = noteParts(blocks);
+  const at = partAt(parts, route.query && route.query.at);
+  const openAt = at >= 0 ? at : parts.findIndex(p => p.spans);
+  let target = null;
+  parts.forEach((p, i) => {
+    shown = new Set(p.blocks.flatMap(b => (b.t === 'item' ? [b.id] : [...(b.spans || []), ...(b.items || []).flat()].map(sp => sp && sp.ref)))
+      .map(id => byId.get(id)).filter(Boolean).map(it => it.te.replace('?', '')));
+    const nodes = p.blocks.map(drawBlock).filter(Boolean);
+    if (!p.spans) { body.append(h('div', { class: 'notes-part' }, nodes)); return; }
+    const f = fold({ title: headNodes(p.spans), cls: 'notes-part', open: i === openAt }, h('div', { class: 'notes-in' }, nodes));
+    f.querySelector('.fold-h').dataset.block = 'h';
+    if (i === at) target = f;
+    body.append(f);
+  });
 
   el.append(h('article', { class: 'ex notes', 'data-unit': unit.id }, head, body));
+  // opened from a lesson: the part asked for is in view, and a screen reader starts at its heading
+  if (target) {
+    setTimeout(() => {
+      if (!target.isConnected) return;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      target.button.focus({ preventScroll: true });
+    }, 0);
+  }
   return () => closeOpen();
 }

@@ -1,9 +1,10 @@
-// sw.js: the offline copy (SPECS S12 F7). No imports; keep it small.
+// sw.js: the offline copy (SPECS S12 and S37). Keep it small.
 // tools/precache.py rewrites the VERSION line on every build, so each new build is a byte change
-// the browser sees. Install fails (the old worker stays in control) if any shell file is missing.
-const VERSION = '039fd0af65b3';
+// the browser sees. The old worker stays until every file is saved; the next try fetches only the rest.
+const VERSION = '89b7a46931d2';
 const SHELL = 'telugu-shell-' + VERSION;
 const AUDIO = 'telugu-audio';
+const STATE = 'telugu-state';   // while installing: how many files there are (pwa.js: "90 of 118")
 const BASE = new URL('./', self.location).href;
 
 self.addEventListener('install', (e) => {
@@ -12,15 +13,44 @@ self.addEventListener('install', (e) => {
     if (!res.ok) throw new Error('precache.json: ' + res.status);
     const list = await res.json();
     if (list.version !== VERSION) throw new Error('half-copied build');
+    await (await caches.open(STATE)).put(BASE + 'installing',
+      new Response(JSON.stringify({ version: VERSION, total: list.shell.length })));
     const cache = await caches.open(SHELL);
-    try {
-      await cache.addAll(list.shell.map((p) => new Request(BASE + p, { cache: 'reload' })));
-    } catch (err) {
-      await caches.delete(SHELL);
-      throw err;
-    }
+    const have = new Set((await cache.keys()).map((r) => r.url));
+    const others = (await caches.keys()).filter((k) => k.startsWith('telugu-shell-') && k !== SHELL);
+    const todo = list.shell.filter((p) => !have.has(BASE + p));
+    let failed = 0;
+    const lane = async () => {
+      while (todo.length) {
+        const p = todo.shift();
+        try { await save(cache, p, list.hash && list.hash[p], others); } catch (err) { failed += 1; }
+      }
+    };
+    await Promise.all([lane(), lane(), lane(), lane(), lane(), lane()]);
+    if (failed) throw new Error(failed + ' files missing');
+    await caches.delete(STATE);
   })());
 });
+
+// One file: from another version's copy when it is the same, else from the network, twice.
+async function save(cache, path, want, others) {
+  const url = BASE + path;
+  for (const k of want ? others : []) {
+    const hit = await caches.match(url, { cacheName: k });
+    if (hit && await hashOf(hit.clone()) === want) return cache.put(url, hit);
+  }
+  for (const mode of ['no-cache', 'reload']) {
+    const res = await fetch(url, { cache: mode }).catch(() => null);
+    if (res && res.ok && (!want || await hashOf(res.clone()) === want)) return cache.put(url, res);
+    if (res && res.body) await res.body.cancel();   // else it blocks the next try
+  }
+  throw new Error(path);
+}
+
+async function hashOf(res) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
+  return Array.from(d.slice(0, 4), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
@@ -44,13 +74,14 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
   const url = new URL(req.url);
   const nav = req.mode === 'navigate';
+  let path = (url.origin + url.pathname).slice(BASE.length);
+  if (path.startsWith('audio/')) { e.respondWith(audio(req, url, e)); return; }
   if (url.search) {                       // ?nosw=1, ?content=...: always the network
     if (nav) e.respondWith(fetch(req).catch(() => fromShell('index.html', req)));
     return;
   }
-  let path = url.href.slice(BASE.length).split('#')[0];
   if (nav && (path === '' || path.endsWith('/'))) path += 'index.html';
-  e.respondWith(path.startsWith('audio/') ? audio(req) : fromShell(path, req));
+  e.respondWith(fromShell(path, req));
 });
 
 async function fromShell(path, req) {
@@ -65,14 +96,33 @@ async function fromShell(path, req) {
   }
 }
 
-async function audio(req) {
-  const hit = await caches.match(req.url, { cacheName: AUDIO });
-  if (!hit) return fetch(req);
+// A clip's address ends in ?v=<hash of the recording>: a new recording is not found here and is
+// fetched. A played clip is kept, its older recording goes.
+async function audio(req, url, e) {
+  let hit = await caches.match(req.url, { cacheName: AUDIO });
+  if (!hit) {
+    try {
+      const res = await fetch(req);
+      if (res.status === 200 && url.search) e.waitUntil(keep(req.url, res.clone()).catch(() => {}));
+      return res;
+    } catch (err) {
+      // offline: the older recording (never for a download)
+      hit = req.cache !== 'no-store' && await caches.match(req.url, { cacheName: AUDIO, ignoreSearch: true });
+      if (!hit) throw err;
+    }
+  }
   const range = req.headers.get('range');
   return range ? slice(hit, range) : hit;
 }
 
-// A Range request answered from the saved whole file: 206 with the asked-for bytes.
+async function keep(url, res) {
+  if (!url.endsWith('?v=' + await hashOf(res.clone()))) return;
+  const cache = await caches.open(AUDIO);
+  await cache.put(url, res);
+  for (const k of await cache.keys(url, { ignoreSearch: true })) if (k.url !== url) await cache.delete(k);
+}
+
+// A Range request answered from the saved whole file: 206.
 async function slice(res, range) {
   const buf = await res.arrayBuffer();
   const total = buf.byteLength;

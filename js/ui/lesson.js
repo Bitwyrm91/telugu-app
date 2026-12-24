@@ -19,26 +19,27 @@ import * as session from '../session.js';
 import * as report from '../report.js';
 import { split } from '../aksharas.js';
 import { teNode } from './te.js';
+import { noteNode, buildWhy } from '../ex/letter.js';
+import { situationWhy } from '../ex/situation.js';
 import { pathModel, lessonHeading } from './home.js';   // lessonHeading: S26 follow-up 2 "Letters N" (in home.js since S28)
 import { summaryTalkCard } from './talk-cards.js';   // S23
-import { goalToday } from '../streak.js';   // S26 follow-up 3: the Home goal count
+import { SESSION_MAX, dueIds, dueCount } from '../reviewpick.js';
+import { notFound } from './back.js';
+import { endArt } from './end-art.js';   // S38 V12: the unit's kolam
+import { streakText, goalMore } from '../today.js';
+import { loadFailed } from './load-failed.js';   // S37
+import { unsavedView, reportDone } from './data-views.js';
+import { goalToday, current as currentRun, practised } from '../streak.js';   // S26 follow-up 3: the Home goal count
 import {
-  h, ensureStyles, makeCtx, romMode, audioButtons, confidenceLabel, infoRow, icon, hasTelugu, teWords, soundOn,
+  h, ensureStyles, addStyles, makeCtx, romMode, audioButtons, confidenceMark, infoRow, icon, hasTelugu, hasAudio, teWords, soundOn, builtClip,
+  endAtRest,
 } from '../ex/common.js';
 
 // ---- styles ---------------------------------------------------------------------------------
 
-let styled = false;
+let styled = null;
 function lessonStyles() {
-  ensureStyles();
-  if (styled || typeof document === 'undefined') return;
-  styled = true;
-  const href = new URL('../../css/lesson.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(l => l.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  return (styled = styled || Promise.all([ensureStyles(), addStyles(new URL('../../css/lesson.css', import.meta.url))]));
 }
 
 // ---- icons this screen needs beyond ex/common.js ----------------------------------------------
@@ -65,7 +66,9 @@ function icon2(name, cls = '') {
 
 // ---- small helpers ----------------------------------------------------------------------------
 
-const UNGRADED = new Set(['intro', 'letter_intro', 'letter_draw']);
+const UNGRADED = new Set(['intro', 'letter_intro', 'letter_draw', 'pattern']);
+const TRY_AGAIN = 3;   // words shown to try again at the end (S35)
+const SPEAKING = new Set(['speak', 'say_recall']);
 const DONE_KEY = 'telugu.summary-shown';
 let firstRender = true;
 let describeSeq = 0; // S31 #5: ids for the feedback description
@@ -172,7 +175,7 @@ export function renderReview(el, review) {
 }
 
 export async function render(el, route) {
-  lessonStyles();
+  await lessonStyles();
   const review = route.review || null;   // S11 F2: a review run, not a lesson
   const lessonId = review ? 'review' : route.params.lessonId;
   const isLetters = route.name === 'letterLesson';
@@ -195,15 +198,33 @@ export async function render(el, route) {
 
   // Content: the index, every unit (for `prior`, distractors and romanization), letters.
   let index, units, letters, unit = null, lesson = null;
+  const notLoaded = () => {
+    // "Try again" draws the lesson anew in this place; leaving the screen must then clean up that one too
+    let later = null, left = false;
+    el.replaceChildren(loadFailed(async () => {
+      const c = await render(el, route);
+      if (left) { if (typeof c === 'function') c(); return; }
+      later = c;
+      const b = el.querySelector('.load-retry');
+      if (b) b.focus();   // still not loaded: the focus stays on the button
+    }, { title: 'Lesson' }));
+    return () => { left = true; cleanup(); if (typeof later === 'function') later(); };
+  };
   try {
     index = await content.loadIndex();
     units = await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null)));
-    units = units.filter(Boolean);
     letters = await content.loadLetters().catch(() => null);
   } catch {
-    el.replaceChildren(errorState('This lesson could not be loaded. Check your connection and try again.'));
-    return cleanup;
+    return notLoaded();
   }
+  // S38 V3: a file that did not arrive is not a missing lesson. A word lesson also needs the units before its own:
+  // their words are in its steps.
+  if (!review) {
+    const own = (index.units || []).findIndex(u => u.id === String(lessonId).split('.')[0]);
+    if (isLetters ? !letters : units.slice(0, own + 1).some(u => !u)) return notLoaded();
+  }
+  const notAll = units.some(u => !u) || !letters;   // a review without a file: nothing is counted at its end
+  units = units.filter(Boolean);
   if (review) {
     lesson = { id: 'review', title: 'Review' };
   } else if (isLetters) {
@@ -215,7 +236,7 @@ export async function render(el, route) {
     }
   }
   if (!lesson) {
-    el.replaceChildren(missingLesson());
+    el.replaceChildren(notFound({ title: "We can't find that lesson" }));
     return cleanup;
   }
   // S6: a lesson the home path shows as locked can't be opened from its address: go home.
@@ -227,7 +248,6 @@ export async function render(el, route) {
   const items = new Map();
   for (const u of units) for (const it of u.items || []) items.set(it.id, it);
   const letterById = new Map(((letters && letters.letters) || []).map(l => [l.id, l]));
-  const notesShown = new Set();   // S26 rule 9: item ids whose note this session has shown
   const ids = content.contentIds(units, letters);
   const roms = romIndex(units, letters);
   // S5 / design 4: distractors come from at most the two units before this one (content-index order),
@@ -251,10 +271,11 @@ export async function render(el, route) {
   function notesLink(exercise) {
     const u = unitOfCard((exercise.itemIds || [])[0]);
     if (!u || !Array.isArray(u.note) || !u.note.length) return null;
-    const m = /^u0*(\d+)$/.exec(String(u.id));
-    const from = !results.length && !review ? `?from=${encodeURIComponent(lessonId)}` : '';
-    const a = h('a', { class: 'btn btn-quiet fb-notes', href: `#/notes/${encodeURIComponent(u.id)}${from}`, 'data-unit': u.id },
-      icon('book'), h('span', { text: m ? `Unit ${Number(m[1])} notes` : 'Unit notes' }));
+    // `at`: the note opens at the part about this word; `from`: before the first answer nothing is saved yet to come back to
+    const id = (exercise.itemIds || [])[0];
+    const q = [items.has(id) ? `at=${encodeURIComponent(id)}` : '', !results.length && !review ? `from=${encodeURIComponent(lessonId)}` : ''].filter(Boolean).join('&');
+    const a = h('a', { class: 'btn btn-quiet fb-notes', href: `#/notes/${encodeURIComponent(u.id)}${q ? `?${q}` : ''}`, 'data-unit': u.id },
+      icon('book'), h('span', { text: 'Unit notes' }));
     // the place is already saved after each answer (S11 F4): no "leave?" question for this link
     a.addEventListener('click', () => { leaving = true; });
     return a;
@@ -262,22 +283,23 @@ export async function render(el, route) {
 
   // S11 F2: what a review run is built from: its cards, the learned pool, every unit's bank_avoid
   // (S5, as in a lesson) and the owning units' names and loan.
-  function reviewArgs() {
-    const cards = store.get('cards');
-    const sess = review.ids.map(id => (id.startsWith('L:') ? id : items.get(id))).filter(Boolean);
+  function reviewPool(cards) {
     const learned = Object.keys(cards || {}).filter(id => cards[id] && ids.has(id));
-    const rpool = [...learned.filter(id => !id.startsWith('L:')).map(id => items.get(id)).filter(Boolean),
+    return [...learned.filter(id => !id.startsWith('L:')).map(id => items.get(id)).filter(Boolean),
       ...learned.filter(id => id.startsWith('L:'))];   // letters only lend their choices (as forLetters)
+  }
+  function reviewArgs() {
+    const sess = review.ids.map(id => (id.startsWith('L:') ? id : items.get(id))).filter(Boolean);
     const owners = [...new Set(review.ids.map(unitOfCard).filter(Boolean))];
     const bankAvoid = lessonAvoid;
     const names = Object.assign({}, ...owners.map(u => exgen.namesMap(u)));
     const loan = Object.assign({}, ...owners.map(u => u.loan || {}));
-    return { sess, rpool, bankAvoid, names, loan };
+    return { sess, bankAvoid, names, loan };
   }
 
   // `speak` needs E9's module; without it, lessons are made without speaking.
   let canSpeak = false;
-  if (!isLetters && !review && settings.speak) {
+  if (!isLetters && settings.speak) {
     try { await import('../ex/speak.js'); canSpeak = true; } catch { canSpeak = false; }
   }
 
@@ -296,12 +318,26 @@ export async function render(el, route) {
     if (review || isLetters) return false;
     try { const pr = store.get('progress'); return !!(pr && pr.lessons && pr.lessons[lessonId] && pr.lessons[lessonId].done); } catch { return false; }
   })();
-  function generate(seed) {
-    const cards = store.get('cards');
+  // S32: a review may ask the situations whose lesson is behind the learner
+  function metSituations() {
+    const done = (store.get('progress') || {}).lessons || {};
+    return units.flatMap(u => u.situations || []).filter(s => s && done[s.after] && done[s.after].done);
+  }
+  // The steps follow the learner's cards. S38: a run keeps what its steps were made from, so a review or a game in
+  // between does not change them. This short text of the step list tells when they are others all the same (a run
+  // saved before S38, or new content).
+  const madeNow = () => ({ cards: session.freezeCards(review ? 'review' : isLetters ? 'letters' : 'lesson', store.get('cards'), ids),
+    ...(isReplay ? { replay: true } : {}), ...(review ? { sits: metSituations().map(s => s.id) } : {}) });
+  const signOf = list => list.map(e => `${e.type}:${(e.itemIds || []).join('+')}`).join(' ');
+  function generate(seed, from) {
+    const cards = session.thawCards(from.cards);
     if (review) {
-      const a = reviewArgs();
-      return exgen.forReview(a.sess, a.rpool, { seed, typing: settings.typing || 'tiles',
-        letters: (letters && letters.letters) || [], bank_avoid: a.bankAvoid, names: a.names, loan: a.loan });
+      const a = reviewArgs(), rpool = reviewPool(cards);
+      return exgen.forReview(a.sess, rpool, { seed, typing: settings.typing || 'tiles',
+        letters: (letters && letters.letters) || [], bank_avoid: a.bankAvoid, names: a.names, loan: a.loan,
+        cards, now: new Date(), speak: canSpeak, recall: true,
+        situations: units.flatMap(u => u.situations || []).filter(s => s && (from.sits || []).includes(s.id)),
+        built: (letters && letters.built) || {}, lessons: (letters && letters.lessons) || [] });
     }
     if (isLetters) {
       return exgen.forLetters(lesson, session.knownIds(cards, ids),
@@ -311,7 +347,8 @@ export async function render(el, route) {
     // prior goes in as item objects (looked up in every unit), so a card from a unit outside the
     // distractor pool still counts as prior exactly as before (design 4: the pool is smaller now)
     return exgen.forLesson(unit, lessonId, session.priorIds(cards, ids).map(id => items.get(id) || id),
-      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: isReplay, bank_avoid: lessonAvoid });
+      { seed, speak: canSpeak, typing: settings.typing || 'tiles', pool, replay: !!from.replay, bank_avoid: lessonAvoid,
+        cards, now: new Date(), recall: true, situations: true, patterns: true });
   }
 
   // ---- run state ----
@@ -320,6 +357,8 @@ export async function render(el, route) {
   let results = [];
   let queue = [];
   let pos = 0;
+  let quiet = false;   // S32: "Can't speak now": no more speaking steps in this run
+  let shown = 0;       // the widest the progress bar has been (it never goes back)
   let base = 0;        // seconds already spent before this sitting (resume)
   let t0 = Date.now();
   let ctrl = null;
@@ -339,7 +378,7 @@ export async function render(el, route) {
     get exercises() { return exercises; },
     queue: () => queue.slice(),
     pos: () => pos,
-    current: () => (pos < queue.length ? { k: queue[pos], exercise: exercises[queue[pos]] } : null),
+    current: () => (pos < queue.length ? { k: queue[pos], exercise: stepNow() } : null),
     results: () => results.slice(),
   };
 
@@ -361,10 +400,17 @@ export async function render(el, route) {
   const ack = h('p', { class: 'lesson-ack', role: 'status', 'aria-live': 'polite' });
   ack.hidden = true;
   stage.before(ack);
-  function setAck(on) {
-    ack.hidden = !on;
-    ack.textContent = on ? 'Skipped. It will come back.' : '';
+  // S32 rule 29 (LRN-20): the line says what really happens to the step (`text`; '' clears it)
+  function setAck(text) {
+    ack.hidden = !text;
+    ack.classList.remove('is-past');
+    ack.textContent = text || '';
   }
+  // S38 F8: a recognition step that was missed comes back as its harder one
+  const stepNow = () => session.stepAt(exercises, results, queue[pos]);
+  const comesBack = k => queue.slice(results.length).includes(k);
+  const skipText = (type, k) => (type === 'letter_draw' ? 'Skipped. You can write it later in Practice.'
+    : comesBack(k) ? 'Skipped. It comes back once.' : 'Skipped.');
   if (review) { closeBtn.setAttribute('aria-label', 'Leave review'); page.dataset.review = review.kind; }
 
   closeBtn.addEventListener('click', () => router.go('#/'));
@@ -414,14 +460,23 @@ export async function render(el, route) {
     }
   }
 
-  router.setGuard(next => {
+  const guard = next => {
     if (finished || !results.length || leaving) return true;
     confirmLeave(next);
     return false;
-  });
-  cleanups.push(() => router.setGuard(null));
+  };
+  if (el.isConnected) router.setGuard(guard);   // left while still loading: nothing to guard
+  cleanups.push(() => router.dropGuard(guard));
   cleanups.push(() => { if (ctrl && ctrl.destroy) ctrl.destroy(); ctrl = null; });
   cleanups.push(() => { if (keyOff) keyOff(); keyOff = null; });
+  const refit = () => {
+    fitStep();
+    const t = stage.querySelector('.ex-held');   // a turned phone: the title goes back into the flow
+    if (t) { t.classList.remove('ex-held'); t.style.top = ''; }
+  };
+  window.addEventListener('resize', refit);
+  cleanups.push(() => window.removeEventListener('resize', refit));
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (page.isConnected) fitStep(); });
   cleanups.push(() => audio.stop());
   cleanups.push(() => { delete el.__lesson; });
   let leaving = false;
@@ -429,16 +484,22 @@ export async function render(el, route) {
   function updateProgress() {
     const n = queue.length || 1;
     const step = Math.min(pos + 1, queue.length);
-    fill.style.width = `${Math.round((pos / n) * 100)}%`;
+    // S35: an answer moves the bar at once, and a step that comes back never moves it backwards
+    shown = Math.max(shown, Math.min(100, Math.round((Math.max(pos, results.length) / n) * 100)));
+    fill.style.width = `${shown}%`;
     stepText.textContent = `${step} of ${queue.length}`;
     page.dataset.step = String(step);
     page.dataset.steps = String(queue.length);
   }
 
   // ---- start / resume ----
-  function begin(s, res = []) {
+  function begin(s, res = [], hush = false, from = madeNow()) {
     seed = s;
-    exercises = generate(seed);
+    made = from;
+    quiet = hush;
+    shown = 0;
+    exercises = generate(seed, made);
+    sign = signOf(exercises);
     results = res.slice();
     queue = session.queueOf(exercises, results);
     pos = results.length;
@@ -450,6 +511,7 @@ export async function render(el, route) {
     showStep();
   }
 
+  let sign = '', made = null;
   function newSeed() { return Math.floor(Math.random() * 2147483647); }
 
   // (b) a resume made with other typing / speaking settings is dropped: its exercises would differ.
@@ -458,10 +520,13 @@ export async function render(el, route) {
   let saved = session.loadResume(lessonId, runOpts);
   // S11: a review resume belongs to the same cards in the same order
   if (saved && review && JSON.stringify(saved.ids || []) !== JSON.stringify(review.ids)) saved = null;
+  const from = (saved && saved.made) || madeNow();
   const valid = saved && saved.results.every(r => r && Number.isInteger(r.k) && r.k >= 0)
-    && (() => { try { const list = generate(saved.seed); return saved.results.every(r => r.k < list.length); } catch { return false; } })();
+    && (() => { try { const list = generate(saved.seed, from); return saved.results.every(r => r.k < list.length) && (!saved.sign || saved.sign === signOf(list)); } catch { return false; } })();
+  // S38: other steps because a file did not arrive: the half-done run waits for it
+  if (saved && !valid && !review && saved.results.length && (notAll || (settings.speak && !isLetters && !canSpeak))) return notLoaded();
   if (valid && saved.results.length && notesBack === lessonId) {
-    begin(saved.seed, saved.results);   // S11 F4: back from the unit notes: carry on where it was
+    begin(saved.seed, saved.results, !!saved.quiet, from);   // S11 F4: back from the unit notes: carry on where it was
   } else if (valid && saved.results.length) {
     // design 2 #5: the lesson's own top row (close) and a progress bar, then the card
     const rClose = h('button', { type: 'button', class: 'lesson-close icon-btn resume-close', 'aria-label': 'Leave lesson' }, icon2('close'));
@@ -472,7 +537,7 @@ export async function render(el, route) {
       h('p', { text: review ? 'You were partway through this review.' : 'You were partway through this lesson.' }));
     // design 1 #12: how far the saved run got ("4 of 11 done")
     try {
-      const total = session.queueOf(generate(saved.seed), saved.results).length;
+      const total = session.queueOf(generate(saved.seed, from), saved.results).length;
       const done = Math.min(saved.results.length, total);
       if (total) {
         rFill.style.width = `${Math.round((done / total) * 100)}%`;
@@ -484,27 +549,28 @@ export async function render(el, route) {
     } catch { /* no fraction */ }
     const cont = h('button', { type: 'button', class: 'btn btn-main resume-continue', text: 'Continue' });
     const over = h('button', { type: 'button', class: 'btn btn-secondary resume-over', text: 'Start over' });
-    cont.addEventListener('click', () => begin(saved.seed, saved.results));
-    over.addEventListener('click', () => { session.clearResume(); begin(newSeed()); });
+    cont.addEventListener('click', () => begin(saved.seed, saved.results, !!saved.quiet, from));
+    over.addEventListener('click', () => { session.clearResume(lessonId); begin(newSeed()); });
     box.append(h('div', { class: 'lesson-resume-actions' }, cont, over));
     el.replaceChildren(h('div', { class: 'lesson-resume-page' }, h('header', { class: 'lesson-top resume-top' }, rClose), box));
     try { cont.focus({ preventScroll: true }); } catch { /* ignore */ }
   } else if (valid) {
-    begin(saved.seed); // a run saved before its first answer: nothing to offer, same exercises
+    begin(saved.seed, [], false, from); // a run saved before its first answer: nothing to offer, same exercises
   } else {
-    if (saved) session.clearResume();
+    const raw = session.savedRun(lessonId);
+    if (saved) session.clearResume(lessonId);
     // Q3b minor 2: a resume dropped because typing / speaking changed says so in one line.
-    const raw = store.get('resume');
-    const dropped = !saved && raw && raw.lessonId === lessonId && Array.isArray(raw.results) && raw.results.length > 0
+    const dropped = raw && Array.isArray(raw.results) && raw.results.length > 0
       && (!review || JSON.stringify(raw.ids || []) === JSON.stringify(review.ids));
-    if (dropped) session.clearResume();
+    if (dropped) session.clearResume(lessonId);
     begin(newSeed());
     if (dropped) {
       // S26: a run saved with the old step order (same settings) was dropped for that reason
       const o = raw.opts || {};
-      const genOnly = runOpts.gen && o.typing === runOpts.typing && !!o.speak === !!runOpts.speak;
+      const genOnly = (saved && saved.made) || (!saved && (runOpts.gen || isLetters || review) && o.typing === runOpts.typing && !!o.speak === !!runOpts.speak);
       stage.before(h('p', { class: 'lesson-notice', role: 'status', text: genOnly
-        ? 'The app was updated, so this lesson starts again.'
+        ? `The app was updated, so this ${review ? 'review' : 'lesson'} starts again.`
+        : saved ? `Your words changed since then, so this ${review ? 'review' : 'lesson'} starts again.`
         : `Settings changed, so this ${review ? 'review' : 'lesson'} starts again.` }));
     }
   }
@@ -522,15 +588,23 @@ export async function render(el, route) {
     stage.style.paddingBottom = '';
     lastAnswer = undefined;
     audio.stop();
+    // S32: after "Can't speak now" the later speaking steps of this run are passed over
+    while (quiet && pos < queue.length && SPEAKING.has(exercises[queue[pos]].type)) {
+      paintAt = 0;
+      record(queue[pos], { correct: false, skipped: true, quiet: true });
+      pos = results.length;
+    }
     updateProgress();
-    if (pos >= queue.length) { setAck(false); summary(); return; }
+    if (pos >= queue.length) { setAck(''); summary(); return; }
     const k = queue[pos];
-    const exercise = exercises[k];
+    // 24 steps feel shorter with one word at the middle; a skip message is never replaced
+    if (queue.length >= 16 && pos === Math.ceil(queue.length / 2) && !ack.textContent) setAck('Halfway there.');
+    const exercise = stepNow();
     page.dataset.type = exercise.type;
     page.dataset.k = String(k);
     const ctx = { item: id => items.get(id) || null, settings, verdict: false,
       letters: letters ? letters.letters : [], built: letters ? letters.built : {}, letter: id => letterById.get(id) || null,
-      strokes };
+      strokes, byTe: itemByTe, retry: results.filter(r => r.k === k).length };   // S32 rule 25: how often this step was shown before
     let answered = false;
     paintAt = 0;
     const onAnswer = answer => {
@@ -540,15 +614,32 @@ export async function render(el, route) {
       answerAt = performance.now();
       const skipped = !!(answer && typeof answer === 'object' && answer.skip);
       // S26 rule 11: a skip ("Can't draw now", "Skip this one") says so in one line on the next step
-      if (UNGRADED.has(exercise.type)) { record(k, null); setAck(skipped); next(); return; }
+      if (UNGRADED.has(exercise.type)) { record(k, null); setAck(skipped ? skipText(exercise.type, k) : ''); next(); return; }
+      if ((answer && answer.quiet === true) || (exercise.type === 'speak' && answer === 'skip')) {
+        quiet = true;
+        record(k, { correct: false, skipped: true, quiet: true });
+        setAck('Skipped. No more speaking this time.');
+        next();
+        return;
+      }
+      // S32: a step the learner rates (say_recall) sends its finished result; the answer was on its own screen, so
+      // there is no sheet: one line, and on.
+      if (answer && typeof answer === 'object' && answer.self === true) {
+        record(k, answer);
+        // S38 F5: the learner's own rating, in neutral words
+        setAck(answer.skipped ? skipText(exercise.type, k)
+          : answer.correct ? 'You knew this one.' : comesBack(k) ? 'You will say this one again.' : answer.close ? 'You nearly knew this one.' : '');
+        next();
+        return;
+      }
       const res = grade.check(exercise, answer, settings);
       // B2: "Skip this one" when a listening clip won't play: no grade, no sheet, straight on.
-      if (res.skipped && LISTEN.has(exercise.type)) { record(k, res); setAck(true); next(); return; }
-      setAck(false);
+      if (res.skipped && LISTEN.has(exercise.type)) { record(k, res); setAck(skipText(exercise.type, k)); next(); return; }
       holdStep();   // design 4 #5: before the step marks itself (a graded pool shrinks), so its top stays put
       try { ctrl && ctrl.showResult(res); } catch { /* a screen that can't mark itself still gets the sheet */ }
-      record(k, res);
+      record(k, res, answer);
       stage.setAttribute('data-answered', '');
+      updateProgress();
       feedback(exercise, answer, res);
     };
     try {
@@ -560,9 +651,8 @@ export async function render(el, route) {
         const link = notesLink(exercise);
         const card = stage.querySelector('.intro-card');
         if (link && card) card.append(h('p', { class: 'intro-notes' }, link));
-        const iid = (exercise.itemIds || [])[0];
-        if (iid && stage.querySelector('.intro-note')) notesShown.add(iid);   // S26 rule 9
       }
+      fitStep();
       window.scrollTo({ top: 0, behavior: 'instant' });   // a new step starts at its top
       armGuard();
       stage.setAttribute('data-ready', String(results.length));
@@ -595,15 +685,16 @@ export async function render(el, route) {
     try { target.focus({ preventScroll: true }); } catch { /* ignore */ }
   }
 
-  function record(k, res) {
-    const e = session.entry(exercises, results, k, res, elapsed());
+  function record(k, res, answer = null) {
+    const e = session.entry(exercises, results, k, res, elapsed(), answer);
     // S11 F3: active seconds of this step (first paint to answer), capped at 60
     const now = answerAt || performance.now();
     answerAt = 0;
     e.a = paintAt ? Math.min(60, Math.max(0, Math.round((now - paintAt) / 100) / 10)) : 0;
     results.push(e);
     queue = session.queueOf(exercises, results);
-    session.saveResume(lessonId, seed, results, runOpts, review ? { kind: review.kind, ids: review.ids } : null);
+    session.saveResume(lessonId, seed, results, runOpts,
+      { ...(review ? { kind: review.kind, ids: review.ids } : {}), quiet, sign, made });
   }
 
   function next() {
@@ -619,17 +710,26 @@ export async function render(el, route) {
     '.lb-result', '.lx-grid > *', '.choice', '.match-card', '.tile', '.answer-line', '.type-input', 'textarea',
     '.howto-btn', '.howto', '.audio-btn', '.speak-rec-row', '.speak-plays .btn', '.chip', '.btn', 'p', 'h2', 'h3',
     'label', '.te', '.rom', '.en', '.caption', 'img', 'svg'].join(', ');
-  function keepInView(sheet) {
+  function keepInView(sheet, onSheet = false) {   // onSheet: the question and the answer both stand on the sheet
     const ex = stage.querySelector('.ex');
     if (!ex || !sheet.isConnected) return;
-    for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame')) c.classList.remove('kiv-cut', 'kiv-frame');
+    for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame, .kiv-fold')) c.classList.remove('kiv-cut', 'kiv-frame', 'kiv-fold');
+    for (const c of ex.querySelectorAll('.kiv-up')) { c.style.marginTop = ''; c.classList.remove('kiv-up'); }
     const y0 = window.scrollY;
     // room to scroll a cut prompt fully out under the header: spare space under the step, trimmed
     // to what the chosen position needs at the end
     const baseMax = Math.max(0, document.scrollingElement.scrollHeight - window.innerHeight);
     stage.style.paddingBottom = `${window.innerHeight}px`;
     const maxY = Math.max(0, document.scrollingElement.scrollHeight - window.innerHeight);
-    const all = [...ex.querySelectorAll(ATOMS)].filter(b => b.offsetParent !== null && !b.closest('.ex-actions, .tile-probe')
+    let held = ex.querySelector('.ex-held');
+    // a very low window: the title gives way when the question fits only without it
+    const asked = held && ex.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say');
+    if (asked) {
+      const need = asked.getBoundingClientRect().height + 8, S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+      if (need > S - held.getBoundingClientRect().bottom && need <= S - top.getBoundingClientRect().bottom) { held.classList.remove('ex-held'); held.style.top = ''; held = null; }
+    }
+    const edge = () => Math.max(top.getBoundingClientRect().bottom, held ? held.getBoundingClientRect().bottom : 0);
+    const all = [...ex.querySelectorAll(ATOMS)].filter(b => b.offsetParent !== null && !b.closest('.ex-actions, .tile-probe, .ex-held')
       && !b.matches('.audio-msg:empty') && b.getBoundingClientRect().height > 0);
     // a prompt card is judged by what is in it (its frame may run under the header; its words may not)
     const FRAMES = '.ex-prompt-listen, .speak-prompt, .intro-card, .letter-card, .lx-say';
@@ -638,14 +738,33 @@ export async function render(el, route) {
     const atoms = inner.filter(b => !inner.some(o => o !== b && o.contains(b)));
     if (!atoms.length) { stage.style.paddingBottom = ''; return; }
     const answerEl = ex.querySelector('[aria-checked="true"], .answer-line, textarea, input[type="text"], .match-grid, .lb-forms') || atoms[atoms.length - 1];
-    // S26 rule 10 (N13): the question (its prompt) is kept in sight above the sheet when it fits
+    // S35 (UX-03): after a wrong pick, the picked and the right choice count as one block, both in sight. When the
+    // gap cannot hold the choices between them, those fold away.
+    const isChoice = answerEl.matches('.choice');
+    const pair = isChoice ? [answerEl, ...ex.querySelectorAll('.choice.is-answer')] : [answerEl];
+    const own = l => pair.some(a => a.contains(l) || l.contains(a));
+    const ansRect = () => {
+      const rs = pair.map(a => a.getBoundingClientRect());
+      const t = Math.min(...rs.map(r => r.top)), b = Math.max(...rs.map(r => r.bottom));
+      return { top: t, bottom: b, height: b - t };
+    };
+    const room = () => Math.min(sheet.getBoundingClientRect().top, window.innerHeight) - edge() - 8 - 24;
     const promptEl = ex.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say');
+    const both = () => ansRect().bottom - (promptEl || answerEl).getBoundingClientRect().top;
+    // S39 L4: also when the sheet would stand on one of them: the page need not move then
+    const S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    if (isChoice && (Math.max(ansRect().height, both()) > room() || [...ex.querySelectorAll('.choice')].some(c => !pair.includes(c) && c.getBoundingClientRect().bottom > S0 - 23.5))) {
+      for (const c of ex.querySelectorAll('.choice')) if (!pair.includes(c)) c.classList.add('kiv-fold');
+    }
+    // a gap too low for the pair (a phone on its side) keeps the question instead: the sheet names both answers
+    const pairFirst = isChoice && ansRect().height <= room();
+    // S26 rule 10 (N13): the question (its prompt) is kept in sight above the sheet when it fits
     const measure = () => {
-      const Hh = top.getBoundingClientRect().bottom, H = Hh + 8;   // the header, and it with its fade
+      const Hh = edge(), H = Hh + 8;   // the header (and the title held under it), and it with its fade
       const S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
       let cuts = 0, seen = 0;
       const edges = [];
-      const ar = answerEl.getBoundingClientRect();
+      const ar = ansRect();
       for (const l of atoms) {
         const r = l.getBoundingClientRect();
         // cut: partly hidden by the header or by the sheet
@@ -657,8 +776,9 @@ export async function render(el, route) {
       // design 4 #4: a whole block left inside the sheet's fade reads as sliced too
       let fades = 0;
       for (const l of atoms) {
-        if (l.contains(answerEl) || answerEl.contains(l)) continue;
+        if (own(l)) continue;
         const r = l.getBoundingClientRect();
+        if (r.height < 0.5) continue;   // folded
         if (r.bottom > S - 23.5 && r.top < S - 0.5 && r.bottom - r.top > 0.5 && Math.min(r.bottom, S) - Math.max(r.top, Hh) > 0.5) fades += 1;
         edges.push(r.bottom - S + 24);
       }
@@ -693,17 +813,19 @@ export async function render(el, route) {
       if (promptEl && !promptEl.contains(answerEl)) {
         const pr = promptEl.getBoundingClientRect();
         // fits: judged against the header's stuck height (at a small scroll it can still sit lower)
-        if (pr.height > 0 && pr.height <= S - (top.offsetHeight + 8) - 24) promptOff = pr.top >= H - 0.5 && pr.bottom <= S - 23.5 ? 0 : 1;
+        if (pr.height > 0 && pr.height <= S - H - 24) promptOff = pr.top >= H - 0.5 && pr.bottom <= S - 23.5 ? 0 : 1;
         edges.push(pr.top - H, pr.bottom - S + 24);
       }
-      return { y: window.scrollY, key: [promptOff, answerOk, cuts, frameCuts, fadeHit, fades, -seen, Math.abs(window.scrollY - y0)], edges };
+      return { y: window.scrollY, key: [...(pairFirst ? [answerOk, promptOff] : [promptOff, answerOk]), cuts, frameCuts, fadeHit, fades, -seen, Math.abs(window.scrollY - y0)], edges };
     };
     const better = (p, q) => { for (let i = 0; i < p.key.length; i++) if (p.key[i] !== q.key[i]) return p.key[i] < q.key[i]; return false; };
     const at = y => { window.scrollTo({ top: y, behavior: 'instant' }); return measure(); };
     let best = measure();
     const tried = new Set([Math.round(best.y)]);
     let round = [best];
-    for (let pass = 0; pass < 2; pass++) {
+    // a sheet up to the title leaves nothing to look for: the page stays where it is
+    const none = Math.min(sheet.getBoundingClientRect().top, window.innerHeight) - edge() < 40;
+    for (let pass = 0; pass < (none ? 0 : 2); pass++) {
       const next = [];
       for (const m of round) {
         for (const e of [...m.edges, -m.y, maxY - m.y]) {
@@ -718,16 +840,25 @@ export async function render(el, route) {
       round = [best].filter(r => next.includes(r));
       if (!round.length) break;
     }
+    // S39 L3: a few px are taken from the gap under the question instead: the page and the question stay where they were
+    const px = best.y - y0, below = promptEl && promptEl.parentElement === ex ? promptEl.nextElementSibling : null;
+    if (px > 0 && below && px <= parseFloat(getComputedStyle(ex).rowGap) - 4) { below.style.marginTop = `${-px}px`; below.classList.add('kiv-up'); best = { ...best, y: y0 }; }
     stage.style.paddingBottom = best.y > baseMax ? `${Math.ceil(best.y - baseMax)}px` : '';
     window.scrollTo({ top: best.y, behavior: 'instant' });
     // whatever still straddles the header or the sheet (no position avoided it) is taken out of
     // sight whole rather than shown half cut; the answer itself never is
-    const Hh = top.getBoundingClientRect().bottom, S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    const Hh = edge(), S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    if (held && held.getBoundingClientRect().bottom > S + 0.5) held.classList.add('kiv-cut');   // the sheet covers it (and names it)
     // (design 4 #4: the sheet's 24px fade counts as the sheet)
     for (const l of atoms) {
-      if (l.contains(answerEl) || answerEl.contains(l)) continue;
+      if (own(l)) continue;
       const r = l.getBoundingClientRect(), v = Math.min(r.bottom, S) - Math.max(r.top, Hh);
       if ((v > 0.5 && v < r.height - 0.5) || (v > 0.5 && r.bottom > S - 23.5)) l.classList.add('kiv-cut');
+    }
+    // S39: "Pick the letter" does not stay behind alone when its tiles are out of sight
+    for (const c of ex.querySelectorAll('.lb-board .caption')) {
+      const tiles = c.nextElementSibling ? [...c.nextElementSibling.querySelectorAll('.tile')] : [];
+      if (tiles.length && tiles.every(t => t.classList.contains('kiv-cut') || t.getBoundingClientRect().top >= S)) c.classList.add('kiv-cut');
     }
     // the answer box itself stays, but a frame the header or the sheet's fade would slice is dropped
     { const r = answerEl.getBoundingClientRect();
@@ -741,19 +872,86 @@ export async function render(el, route) {
         const q = l.getBoundingClientRect(); return Math.min(q.bottom, S) - Math.max(q.top, Hh) >= q.height - 0.5; })());
       f.classList.add(shown ? 'kiv-frame' : 'kiv-cut');
     }
+    if (onSheet) for (const a of pair) {
+      const r = a.getBoundingClientRect(), v = Math.min(r.bottom, S) - Math.max(r.top, Hh);
+      if (v > 0.5 && v < r.height - 0.5) a.classList.add('kiv-cut');
+    }
+    // S39: nothing runs under the sheet: no fade over the last line above it
+    sheet.classList.toggle('fb-clear', !atoms.some(l => { const r = l.getBoundingClientRect(); return !l.classList.contains('kiv-cut') && r.height > 0.5 && r.top < S && r.bottom > S + 0.5; }));
+    // S38: what was put away comes back as soon as the learner scrolls: everything can be looked at again
+    const yKept = window.scrollY;
+    const back = () => {
+      if (keptScroll !== back) { window.removeEventListener('scroll', back); return; }
+      if (sheet.isConnected && Math.abs(window.scrollY - yKept) < 8) return;
+      window.removeEventListener('scroll', back);
+      if (!sheet.isConnected) return;
+      const t = answerEl.getBoundingClientRect().top;
+      for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame, .kiv-fold')) c.classList.remove('kiv-cut', 'kiv-frame', 'kiv-fold');
+      sheet.classList.remove('fb-clear');
+      const d = answerEl.getBoundingClientRect().top - t;
+      if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
+    };
+    keptScroll = back;
+    window.addEventListener('scroll', back, { passive: true });
+  }
+  let keptScroll = null;
+
+  // S38: with large text the sheet can leave no room for the question. Its words then stand on the sheet (S39 L6:
+  // on a line of their own under the title; not after a right answer, and not for a match).
+  function questionOnSheet(sheet) {
+    if (sheet.dataset.state === 'right' || stage.querySelector('.match-grid')) return;
+    const q = stage.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say'), title = stage.querySelector('.ex-title');
+    const words = q && !q.matches('.ex-prompt-listen, .lx-say') ? [...q.querySelectorAll('.te, .en')].filter(e => e.offsetParent && !e.closest('button') && !e.parentElement.closest('.te, .en')) : [];
+    const Hh = top.getBoundingClientRect().bottom, S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    const seen = e => { const r = e.getBoundingClientRect(); return !e.closest('.kiv-cut') && r.height > 0 && r.top >= Hh - 0.5 && r.bottom <= S + 0.5; };
+    // a question that is only heard: its title, its play button or the word it now shows is enough
+    if (words.length ? words.every(seen) : [title, ...(q ? q.querySelectorAll('button, .te') : [])].filter(Boolean).some(seen)) return;
+    const line = h('p', { class: 'fb-question' }, title ? h('span', { class: 'caption', text: title.textContent.trim() }) : null, ' ',
+      words.length ? h('span', { class: 'fb-q-prompt' }, words.flatMap((w, i) => { const c = w.classList.contains('te') ? 'te' : 'en';
+        return [i ? ' ' : null, h('span', { class: c, lang: c, text: w.textContent.trim() })]; })) : null);
+    if (!line.textContent.trim()) return;
+    const body = sheet.querySelector('.fb-body'), ans = body.querySelector('.fb-answer');
+    body.querySelector('.fb-head, .fb-state').after(line);
+    fitSheet(sheet);
+    // never at the cost of the answer: then it stands below it
+    if (ans && ans.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5) ans.after(line);
+    keepInView(sheet, true);
+  }
+
+  // S35 (UX-03): the answer is on the sheet without a scroll: first tighter, then a taller sheet
+  function fitSheet(sheet) {
+    const b = sheet.querySelector('.fb-body');
+    for (const cls of ['fb-tight', 'fb-tall', 'fb-max']) if (b.scrollHeight - b.clientHeight > 2) sheet.classList.add(cls);
   }
 
   // design 3 #17: the step is centred by CSS (auto margins); when the sheet opens, the step keeps the
   // place it had, so answering does not move it.
   function holdStep() {
+    ack.classList.add('is-past');   // S39 L4: said once; its place stays until the next step, or this one would jump up
     const first = stage.querySelector('.ex > :first-child');
     if (first) first.style.marginTop = getComputedStyle(first).marginTop;
+    // S39 L4: the title stays on its line too; what stands under it scrolls away beneath it
+    const t = stage.querySelector('.ex > .ex-title, .ex > .ex-head');
+    if (!t) return;
+    const y = t.getBoundingClientRect().top;
+    if (y >= top.getBoundingClientRect().bottom - 0.5) { t.style.top = `${y}px`; t.classList.add('ex-held'); }
+  }
+
+  // S39 L4: every choice stands above the bar when the step opens, where the window can hold them: closer lines
+  // (data-fit 1), then low rows (2). A step that is too long either way keeps its normal spacing.
+  function fitStep() {
+    if (stage.hasAttribute('data-answered') || !stage.querySelector('.ex .choices')) { if (!stage.hasAttribute('data-answered')) delete stage.dataset.fit; return; }
+    delete stage.dataset.fit;
+    const over = () => document.scrollingElement.scrollHeight - window.innerHeight > 1;
+    for (const n of ['1', '2']) { if (!over()) return; stage.dataset.fit = n; }
+    if (over()) delete stage.dataset.fit;
   }
 
   // ---- feedback sheet (S10, DESIGN 7) ----
   function feedback(exercise, answer, res) {
     const st = session.stateOf(res);
-    const it = items.get((exercise.itemIds || [])[0]) || null;
+    const it = items.get((exercise.itemIds || [])[0])
+      || (exercise.type === 'pattern_ask' ? itemByTe((exercise.choices[exercise.answer] || {}).te) || { ...exercise.choices[exercise.answer], en: exercise.en } : null);
     const typed = typeof res.typed === 'string' ? res.typed : (typeof answer === 'string' ? answer.trim() : null);
     const latin = !!(typed && !hasTelugu(typed) && (exercise.type === 'typein' || exercise.type === 'listen_type'));
     const cx = makeCtx({ item: id => items.get(id) || null, settings: latin ? { ...settings, rom: 'on' } : settings });
@@ -761,12 +959,19 @@ export async function render(el, route) {
     // Q3d m4: a speak step the learner rated "Not yet" is graded `again` (SPECS S2 table) but the
     // app did not judge the voice, so the sheet is neutral: no "Not quite", no "Correct answer".
     const selfAgain = exercise.type === 'speak' && st === 'wrong';
+    // S38 F5: nor is "yes" a verdict: nobody checked it
+    const selfDone = exercise.type === 'speak' && st === 'right';
     // S26 rule 5 (S1): a match with every pair matched but some slips is neutral, not "Not quite"
     const slips = exercise.type === 'match' && st === 'wrong';
-    const [ic, word] = selfAgain ? ['info', 'You will practise this one again'] : slips ? ['info', 'All matched'] : WORD[st];
+    const [ic, word] = selfAgain ? ['info', 'You will practise this one again'] : slips ? ['info', 'All matched'] : selfDone ? ['info', 'Said aloud'] : WORD[st];
     const row = h('div', { class: 'fb-state', role: 'status', tabindex: '-1' },
       icon(ic, 'fb-icon'), h('span', { class: 'fb-word', text: word }));
-    const parts = [row];
+    // S35 (UX-03): the sheet is the verdict, one why line and the right answer with its sound; the rest is `rest`,
+    // behind "More".
+    const head = h('div', { class: 'fb-head' }, row);
+    const parts = [head];
+    const rest = [];
+    let diffWhy = null;   // the first difference in words, when nothing better explains the miss
 
     const teBank = exercise.type === 'bank_en_te' || exercise.type === 'listen_bank';
     // S31 #5 (WCAG 4.1.3): the focused "Correct" / "Not quite" line is described by the why line and the
@@ -783,12 +988,12 @@ export async function render(el, route) {
       if (it) {
         parts.push(h('div', { class: 'fb-answer fb-listen-again' },
           h('p', { class: 'caption', text: 'Listen once more' }),
-          h('div', { class: 'stack-row' }, audioButtons(it, cx),
-            h('div', { class: 'stack' }, teWords(it, cx, 'lg', { tapReveal: true }), it.en ? h('p', { class: 'en', text: it.en }) : null))));
+          h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
+            h('div', { class: 'stack' }, teWords(it, cx, teSize(it.te), { tapReveal: true }), it.en ? h('p', { class: 'en', text: it.en }) : null))));
       }
     } else if ((st === 'wrong' || st === 'close') && teBank) {
       // S2/S3: a word bank shows the item's own sentence with its romanization, no syllable diff.
-      parts.push(bankAnswer(it, cx));
+      parts.push(bankAnswer(it, cx, exercise));
     } else if ((st === 'wrong' || st === 'close') && exercise.type === 'letter_build' && exercise.syllable) {
       // design 1 E3: the syllable with its audio and romanization, like a word sheet
       const syl = exercise.syllable;
@@ -800,23 +1005,33 @@ export async function render(el, route) {
       const units = hasDiff ? res.diff.filter(d => !(d.exp ? SPACE_OR_PUNCT.test(d.exp) : (!d.got || SPACE_OR_PUNCT.test(d.got)))) : [];
       const most = hasDiff && units.filter(d => d.status !== 'ok').length * 2 > units.length;
       parts.push(answerBlock(exercise, res, it, cx, st, latin, most));
+      const alt = takeTaught(parts[parts.length - 1]);
+      if (alt) rest.push(alt);
       if (hasDiff) {
-        parts.push(youWrote(res.diff, st, most));
+        const tiles = exercise.mode === 'tiles' && !latin && st === 'wrong';
+        if (!tiles) rest.push(youWrote(res.diff, st, most));
         const lines = most ? [] : partLines(res.diff, res.expected);
-        if (lines.length) parts.push(h('ul', { class: 'fb-parts' }, lines));
+        if (lines.length) {
+          diffWhy = h('p', { class: 'fb-why fb-part', 'data-why': exercise.type, 'data-part': lines[0].dataset.part }, ...[...lines[0].cloneNode(true).childNodes]);
+          if (lines.length > 1 || tiles) rest.push(h('ul', { class: 'fb-parts' }, lines));   // one line is the reason itself
+        }
+        if (tiles) diffWhy = youBuilt(exercise, res.diff, cx);
       }
       if (latin) {
-        parts.push(h('p', { class: 'fb-typed' }, h('span', { class: 'caption', text: 'You typed: ' }),
-          h('span', { class: 'typed', text: typed })));
+        const typedLine = cls => h('p', { class: cls }, h('span', { class: 'caption', text: 'You typed: ' }), h('span', { class: 'typed', text: typed }));
+        diffWhy = diffWhy || typedLine('fb-why fb-typed');
+        rest.push(typedLine('fb-typed'));
       }
     } else if (st === 'wrong' && exercise.type === 'match') {
       parts.push(missedPairs(exercise, res, cx, answer));
     } else if (st === 'right' && it && RIGHT_BLOCK.has(exercise.type)) {
       // design 1 #4: after typing or building, the right sheet shows and plays the Telugu too
       const rcx = makeCtx({ item: id => items.get(id) || null, settings });
+      // S35: at most 30 % of the screen; the English is in the question above
       parts.push(h('div', { class: 'fb-answer', 'data-of': 'right' },
-        h('div', { class: 'stack-row' }, audioButtons(it, rcx),
-          h('div', { class: 'stack' }, teWords(it, rcx, 'lg', { tapReveal: true }), it.en ? h('p', { class: 'en', text: it.en }) : null))));
+        h('div', { class: 'stack-row' }, audioButtons(it, rcx, { one: true }),
+          h('div', { class: 'stack' }, teWords(it, rcx, 'md', { tapReveal: true }),
+            null))));
     } else if (st === 'right' && exercise.type === 'letter_build' && exercise.syllable) {
       // design 4 #1: a listening step's sheet always shows and plays what was heard
       const syl = exercise.syllable;
@@ -830,34 +1045,55 @@ export async function render(el, route) {
     // S26 rule 3 (S4): strict typing says which mark, with the key to type
     if (res.message === 'strict') parts.splice(1, 0, infoRow(grade.nearMissText(expRom(exercise, res), typed, true)));
     // S26 rules 2, 3: one sentence that says what was wrong, above "Correct answer"
-    const why = selfAgain || res.message === 'strict' ? null : whyLine(exercise, answer, res, cx, st, typed, latin);
+    const why = selfAgain || res.message === 'strict' ? null : whyLine(exercise, answer, res, cx, st, typed, latin) || diffWhy;
+    if (why && diffWhy && why.classList.contains('fb-typed')) for (const p of rest.filter(x => x.matches && x.matches('.fb-typed'))) rest.splice(rest.indexOf(p), 1);
     if (why) parts.splice(1, 0, why);
     if (res.message === 'respell') {
       const exp = res.expected || (exercise.accept || [])[0] || {};
       parts.push(infoRow(`Accepted. In this app's spelling: ${exp.rom || ''}`));
     }
-    if (it && exercise.type !== 'match') parts.push(...extras(it, cx, { noConf: exercise.type === 'speak' }));
-    else if (String((exercise.itemIds || [])[0] || '').startsWith('L:')) parts.push(...letterExtras(exercise, st, cx));
+    if (it && exercise.type !== 'match') {
+      rest.push(...extras(it, cx));
+      // S35 (UX-15): the small mark, not after a speak step (design 3 #14: it read as a verdict on the voice)
+      const mark = exercise.type === 'speak' ? null : confidenceMark(it.confidence, it.source);
+      if (mark) head.append(mark);
+    }
+    else if (String((exercise.itemIds || [])[0] || '').startsWith('L:')) letterExtras(exercise, st, cx, parts, rest);
     const rep = h('button', { type: 'button', class: 'btn btn-quiet fb-report' }, icon2('flag'), h('span', { text: 'Report' }));
     rep.addEventListener('click', () => openReport());
     // S11 F4: on a wrong or close answer, the owning unit's notes (when it has one)
     const nl = st === 'wrong' || st === 'close' ? notesLink(exercise) : null;
-    parts.push(nl ? h('div', { class: 'fb-links' }, nl, rep) : rep);
+    rest.push(h('div', { class: 'fb-links' }, nl, rep));
     if (reported.has(stepKey())) {
       rep.disabled = true;
       rep.setAttribute('data-sent', '');
       rep.querySelector('span:last-child').textContent = 'Reported';
     }
 
-    const look = selfAgain || slips ? 'skipped' : st;
+    const look = selfAgain || slips || selfDone ? 'skipped' : st;
     const cont = h('button', { type: 'button', class: `btn btn-main fb-continue cont-${look}`, text: 'Continue' });
-    cont.addEventListener('click', () => next());
+    cont.addEventListener('click', () => { setAck(''); next(); });
+    // S35: one "More" beside Continue opens everything else in place, and closes it again
+    const extra = h('div', { class: 'fb-extra', id: `fb-extra-${++describeSeq}`, hidden: true }, rest);
+    const openBtn = h('button', { type: 'button', class: 'btn btn-quiet fb-open', 'aria-expanded': 'false', 'aria-controls': extra.id },
+      h('span', { text: 'More' }), icon2('chevron-down'));
+    openBtn.addEventListener('click', () => {
+      const open = extra.hidden;
+      extra.hidden = !open;
+      openBtn.setAttribute('aria-expanded', String(open));
+      openBtn.firstChild.textContent = open ? 'Less' : 'More';
+      sheet.toggleAttribute('data-open', open);
+      const b = sheet.querySelector('.fb-body');
+      b.scrollTop = open ? Math.max(0, extra.offsetTop - b.offsetTop - 24) : 0;
+    });
     const sheet = h('section', { class: `fb fb-${look}${selfAgain ? ' fb-self-again' : ''}${slips ? ' fb-slips' : ''}`, 'data-state': st, 'data-card': '', 'aria-label': 'Feedback' },
-      h('div', { class: 'fb-body' }, parts), h('div', { class: 'fb-actions' }, cont));
+      h('div', { class: 'fb-body' }, parts, extra), h('div', { class: 'fb-actions' }, openBtn, cont));
     sheetSlot.replaceChildren(sheet);
     describeState(row, sheet);
     try { row.focus({ preventScroll: true }); } catch { /* ignore */ }
+    fitSheet(sheet);
     keepInView(sheet);
+    questionOnSheet(sheet);
     // S26 rule 4 (S5): after a wrong answer the correct answer plays once by itself (never with the
     // sound off; a speak step's own "Listen once more" and a match's slips do not)
     if (st === 'wrong' && !selfAgain && !slips && soundOn(cx)) {
@@ -872,7 +1108,7 @@ export async function render(el, route) {
     const more = h('button', { type: 'button', class: 'btn btn-quiet fb-more', hidden: '' }, h('span', { text: 'More below' }), icon2('chevron-down'));
     more.addEventListener('click', () => { try { fbBody.scrollBy({ top: Math.max(48, fbBody.clientHeight * 0.8), behavior: 'smooth' }); } catch { fbBody.scrollTop += fbBody.clientHeight * 0.8; } });
     sheet.querySelector('.fb-actions').prepend(more);
-    const moreSync = () => { if (sheet.isConnected) more.hidden = !(fbBody.scrollHeight - fbBody.scrollTop - fbBody.clientHeight > 8); };
+    const moreSync = () => { if (sheet.isConnected) more.hidden = !((!extra.hidden || sheet.matches('.fb-tall, .fb-max')) && fbBody.scrollHeight - fbBody.scrollTop - fbBody.clientHeight > 8); };
     fbBody.addEventListener('scroll', moreSync, { passive: true });
     requestAnimationFrame(moreSync);
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => moreSync()).observe(fbBody);
@@ -909,12 +1145,22 @@ export async function render(el, route) {
     keyOff = () => clearTimeout(t);
   }
 
+  // S35: a long sentence takes the smaller Telugu size, so the sheet stays under half of a small phone
+  const teSize = te => ([...String(te || '')].length > 16 ? 'md' : 'lg');
+  // The taught form under an accepted alternate goes behind "More" (S35: one right answer on the sheet).
+  function takeTaught(block) {
+    const t = block && block.querySelector('.fb-taught');
+    if (t) t.remove();
+    return t;
+  }
+
   // The accepted answer: marked units (S6) at te-lg, its romanization, its English, audio.
   function answerBlock(exercise, res, it, cx, st, latin, plain = false) {
     const exp = res.expected;
     let line = null, rom = '', needs = [];
     if (Array.isArray(res.diff) && res.diff.length && 'status' in res.diff[0]) {
-      line = markedLine(res.diff.filter(d => d.exp !== null).map(d => ({ te: d.exp, mark: !plain && d.status !== 'ok' })), st, 'lg');
+      const segs = res.diff.filter(d => d.exp !== null).map(d => ({ te: d.exp, mark: !plain && d.status !== 'ok' }));
+      line = markedLine(withPunct(segs, exp && exp.te ? exp.te : it ? it.te : ''), st, exp && exp.te ? teSize(exp.te) : 'lg');
       if (exp && typeof exp === 'object' && !Array.isArray(exp)) { rom = exp.rom || ''; needs = (exp.units || []).flatMap(u => u.needs || []); }
       else if (it && Array.isArray(exp) && grade.tokens(it.te).join(' ') === exp.join(' ')) { rom = it.rom; needs = (it.units || []).flatMap(u => u.needs || []); }
     } else if (Array.isArray(res.diff) && res.diff.length && 'unit' in res.diff[0] && exp && typeof exp === 'object') {
@@ -925,10 +1171,10 @@ export async function render(el, route) {
       const shown = segs.map(s => s.te).join('');
       if (exp.te && shown.replace(/\s+/g, '') !== String(exp.te).replace(/[\s.,?!]+/g, '').replace(/\s+/g, '')
         && shown.replace(/\s+/g, '') !== String(exp.te).replace(/\s+/g, '')) segs.push({ te: '', mark: false });
-      line = markedLine(segs, st, 'lg');
+      line = markedLine(withPunct(segs, exp.te), st, teSize(exp.te));
       rom = exp.rom || ''; needs = all.flatMap(u => u.needs || []);
     }
-    const en = exercise.type === 'bank_te_en' && typeof exp === 'string' ? exp : (it ? it.en : '');
+    const en = exercise.type === 'bank_te_en' && typeof exp === 'string' ? exp : (it && !ASKED_EN.has(exercise.type) ? it.en : '');
     let stack;
     if (line) {
       const mode = romMode({ rom, needs }, cx);
@@ -942,38 +1188,39 @@ export async function render(el, route) {
     } else {
       let src = it;
       if (exercise.type === 'letter_build' && exercise.syllable) src = exercise.syllable;
-      stack = h('div', { class: 'stack' }, src ? teWords(src, cx, 'lg', { tapReveal: true }) : null,
+      stack = h('div', { class: 'stack' }, src ? teWords(src, cx, teSize(src.te), { tapReveal: true }) : null,
         en ? h('p', { class: 'en', text: en }) : null);
     }
-    // Q3b S2: an accepted alternate (not the item's own form) is shown as text only, with no play
-    // button (its clip does not exist); under it, the taught form with its romanization and audio.
+    // Q3b S2: an accepted alternate (not the item's own form) has a play button only when it has a clip of its
+    // own; the taught form with its romanization and audio goes behind "More".
     const nfc = s => String(s || '').normalize('NFC').trim();
     const alt = !!(it && exp && typeof exp === 'object' && !Array.isArray(exp) && exp.te
       && Array.isArray(exercise.accept) && exercise.accept[0] && exp !== exercise.accept[0]
       && nfc(exp.te) !== nfc(it.te));
     if (alt) {
+      const own = (it.alts || []).find(a => a && nfc(a.te) === nfc(exp.te));
       const rcx = { ...cx, settings: { ...cx.settings, rom: cx.settings.rom === 'off' ? 'off' : 'on' } };
       return h('div', { class: 'fb-answer', 'data-alt': '' },
         h('p', { class: 'caption', text: 'Correct answer' }),
-        h('div', { class: 'stack-row' }, stack),
+        h('div', { class: 'stack-row' }, own && hasAudio(own) ? audioButtons(own, cx, { one: true }) : null, stack),
         h('div', { class: 'fb-taught' },
           h('p', { class: 'caption', text: 'Taught form:' }),
-          h('div', { class: 'stack-row' }, audioButtons(it, cx),
+          h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
             h('div', { class: 'stack' }, teWords(it, rcx, 'md')))));
     }
     return h('div', { class: 'fb-answer' },
       h('p', { class: 'caption', text: 'Correct answer' }),
-      h('div', { class: 'stack-row' }, it ? audioButtons(it, cx) : null, stack));
+      h('div', { class: 'stack-row' }, it && hasAudio(it) ? audioButtons(it, cx, { one: true }) : null, stack));
   }
 
   // S2: the bank item's main sentence (never a te_alt) as a te-stack with romanization shown.
-  function bankAnswer(it, cx) {
+  function bankAnswer(it, cx, exercise) {
     if (!it) return null;
     const rcx = { ...cx, settings: { ...cx.settings, rom: cx.settings.rom === 'off' ? 'off' : 'on' } };
     return h('div', { class: 'fb-answer', 'data-of': 'item' },
       h('p', { class: 'caption', text: 'Correct answer' }),
-      h('div', { class: 'stack-row' }, audioButtons(it, cx),
-        h('div', { class: 'stack' }, teWords(it, rcx, 'lg'), it.en ? h('p', { class: 'en', text: it.en }) : null)));
+      h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
+        h('div', { class: 'stack' }, teWords(it, rcx, teSize(it.te)), it.en && !ASKED_EN.has(exercise.type) ? h('p', { class: 'en', text: it.en }) : null)));
   }
 
   // S4: the pairs a match missed, Telugu = English. S26 rule 5: "One pair took two tries:".
@@ -1012,7 +1259,7 @@ export async function render(el, route) {
     if (w.rom && romMode(w, cx) === 'show') out.push(' ', h('span', { class: 'rom', text: `(${w.rom})` }));
     return out;
   }
-  const quote = s => `'${String(s).replace(/[.]$/, '')}'`;
+  const quote = s => `“${String(s).replace(/[.]$/, '')}”`;
   // The course item that is this Telugu (a choice tile, a typed word).
   function itemByTe(te) {
     const want = grade.treatTelugu(String(te || ''));
@@ -1022,15 +1269,28 @@ export async function render(el, route) {
     }
     return null;
   }
+  // Whose English this is (S38 V1): the whole text with its brackets first ("you (informal)"), then without them.
+  // Two items that both fit: null, so nothing wrong is said.
   function itemByEn(en) {
-    const want = grade.normEnglish(String(en || ''));
-    for (const it of items.values()) {
-      if (grade.normEnglish(it.en) === want || (it.en_alt || []).some(a => grade.normEnglish(a) === want)) return it;
+    const full = s => String(s || '').normalize('NFC').trim().toLowerCase();
+    for (const same of [it => full(it.en) === full(en), it => [it.en, ...(it.en_alt || [])].some(a => grade.normEnglish(a) === grade.normEnglish(String(en || '')))]) {
+      const hits = [...items.values()].filter(same);
+      if (hits.length) return hits.length === 1 ? hits[0] : null;
     }
     return null;
   }
   function letterSay(l) { return { te: l.say || l.glyph, rom: l.rom, needs: [l.id] }; }
   const endStop = te => (/[?!.।]\s*$/.test(String(te || '')) ? '' : '.');
+
+  // S32 rule 30 (LRN-10): two words that are easy to mix up say how they differ. The reason is written on one of
+  // the two items or on both.
+  function contrastWhy(exercise, picked) {
+    const right = items.get((exercise.itemIds || [])[0]);
+    if (!right || !picked || picked.id === right.id) return null;
+    const of = (a, b) => (Array.isArray(a.contrast) ? a.contrast : []).find(x => x && x.id === b.id && x.why);
+    const hit = of(right, picked) || of(picked, right);
+    return hit ? [...noteNode('span', '', hit.why).childNodes] : null;
+  }
 
   function whyLine(exercise, answer, res, cx, st, typed, latin) {
     const t = exercise.type;
@@ -1041,16 +1301,34 @@ export async function render(el, route) {
       return text ? p(text) : null;
     }
     if (st !== 'wrong') return null;
+    // S32, S39 L9: the reason is the politeness when both phrases mean the same, else what the picked one means
+    if (t === 'situation') {
+      const c = (exercise.choices || [])[answer] || {};
+      const picked = items.get(c.itemId) || c;
+      const kind = situationWhy(picked, items.get((exercise.itemIds || [])[0]), exercise);
+      if (kind === 'polite') return p(`With ${exercise.who}, be polite. `, ...teSay(picked, cx), ' is the everyday way.');
+      if (kind === 'plain') return p(`With ${exercise.who}, keep it everyday. `, ...teSay(picked, cx), ' is the formal way.');
+      return picked.en ? p(...teSay(picked, cx), ` means ${quote(picked.en.replace(/ *\((formal|everyday|respectful|polite|informal)\)$/, ''))}${endStop(picked.en)}`) : null;   // S39 L9
+    }
+    if (t === 'pattern_ask') {
+      const c = (exercise.choices || [])[answer];
+      return c && c.en ? p(...teSay(c, cx), ` means ${quote(c.en)}${endStop(c.en)}`) : null;
+    }
     if (t === 'choice_te_en' || t === 'choice_en_te' || t === 'listen_choice') {
       const c = (exercise.choices || [])[answer];
       if (c == null) return null;
       if (typeof c === 'object') {
         const it = (c.itemId && items.get(c.itemId)) || itemByTe(c.te);
+        const cw = contrastWhy(exercise, it);
+        if (cw) return p(...cw);
         const w = it && grade.treatTelugu(it.te) === grade.treatTelugu(c.te) ? it : c;
         const en = it ? it.en : '';
-        return p('You picked ', ...teSay(w, cx), en ? `, which means ${quote(en)}.` : endStop(w.te));
+        return en ? p(...teSay(w, cx), ` means ${quote(en)}.`) : p('You picked ', ...teSay(w, cx), endStop(w.te));
       }
-      const it = itemByEn(c);
+      const id = (exercise.choiceIds || [])[answer];   // the item the choice was made from
+      const it = id ? items.get(id) || null : itemByEn(c);
+      const cw = contrastWhy(exercise, it);
+      if (cw) return p(...cw);
       // S28: a phrase that ends in its own ? or ! takes no extra full stop ("is మరి మీరు?", not "?.")
       return it ? p(`${quote(c)} is `, ...teSay(it, cx), endStop(it.te)) : null;
     }
@@ -1071,7 +1349,7 @@ export async function render(el, route) {
       if (b.why === 'order') return p('The words are right, but the order is not.');
       if (b.why === 'extra') {
         const xs = b.extra.slice(0, 2);
-        const word = x => (english ? quote(x) : [`'`, teNode(String(x), { class: 'te-sm' }), `'`]);
+        const word = x => (english ? quote(x) : ['“', teNode(String(x), { class: 'te-sm' }), '”']);
         const kids = xs.length === 1 ? [word(xs[0])] : [word(xs[0]), ' and ', word(xs[1])];
         return p(...kids.flat(), xs.length === 1 ? ' is not in this sentence.' : ' are not in this sentence.');
       }
@@ -1090,7 +1368,7 @@ export async function render(el, route) {
           if (r.correct && !r.close) { hit = it; break; }
         }
       }
-      if (hit && !mine.has(hit.id)) return p('You typed ', ...teSay(hit, cx), `, which means ${quote(hit.en)}.`);
+      if (hit && !mine.has(hit.id)) return p(...teSay(hit, cx), ` means ${quote(hit.en)}.`);
     }
     if (t === 'letter_build' && answer && typeof answer === 'object' && exercise.syllable) {
       // design 3 #8: the wrong build sheet says which tap was off: the letter, or its form
@@ -1100,11 +1378,7 @@ export async function render(el, route) {
       const form = Object.values(exercise.forms || {}).flat().find(f => f && nfc(f.te) === builtTe);
       const built = { te: builtTe, rom: (form && form.rom) || '' };
       const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
-      const wantCons = (exercise.consonants || []).find(g => nfc(want.te).startsWith(nfc(g)));
-      const sameLetter = wantCons != null && nfc(answer.consonant) === nfc(wantCons);
-      return sameLetter
-        ? p('You built ', ...teSay(built, lcx), '. The letter is right; the vowel sound is different.')
-        : p('You built ', ...teSay(built, lcx), '. The first sound is a different letter.');
+      return p('You built ', ...teSay(built, lcx), `. ${buildWhy(want.te, builtTe)}`.trimEnd());   // S39 L10
     }
     return null;
   }
@@ -1115,7 +1389,8 @@ export async function render(el, route) {
     let run = '';
     const flush = () => {
       if (!run) return;
-      if (hasTelugu(run)) line.append(teNode(run, { class: `te-${size}` }));
+      // S39 L8: a space or a "?" on its own is set in the Telugu size too, on the same baseline
+      if (!/[A-Za-z]/.test(run)) line.append(teNode(run, { class: `te-${size}` }));
       else line.append(document.createTextNode(run));
       run = '';
     };
@@ -1128,9 +1403,41 @@ export async function render(el, route) {
     return line;
   }
 
+  // S39 L8: the grader leaves out the "?" and the commas; the answer is shown with the marks its spelling has
+  function withPunct(segs, te) {
+    const out = [], s = String(te || '').normalize('NFC').trim(), P = /[.,?!]/;
+    let at = 0;
+    for (const g of segs) {
+      const w = String(g.te).normalize('NFC');
+      while (at < s.length && P.test(s[at]) && !P.test(w[0] || '')) out.push({ te: s[at++], mark: false });
+      if (!s.startsWith(w, at)) return segs;
+      out.push(g);
+      at += w.length;
+    }
+    if ([...s.slice(at)].some(c => !P.test(c))) return segs;
+    return at < s.length ? [...out, { te: s.slice(at), mark: false }] : out;
+  }
+
   function youWrote(diff, st, plain = false) {
     const segs = diff.filter(d => d.got !== null).map(d => ({ te: d.got, mark: !plain && d.status !== 'ok' }));
     return h('div', { class: 'fb-wrote' }, h('p', { class: 'caption', text: 'You wrote' }), markedLine(segs, st, 'lg'));
+  }
+
+  // S39 L11: a word built from tiles: what was built, its first wrong tile marked, and what is missing or too many
+  function youBuilt(exercise, diff, cx) {
+    const off = diff.filter(d => d.status !== 'ok'), all = s => off.every(d => d.status === s);
+    const got = diff.filter(d => d.got !== null), sorted = k => diff.map(d => d[k]).filter(Boolean).sort().join('|');
+    const space = off.every(d => !String(d.exp || d.got).trim()), one = off.length === 1;
+    const text = all('missing') ? (space ? (one ? 'A space is missing.' : 'The spaces are missing.') : one ? 'One tile is missing.' : `${off.length} tiles are missing.`)
+      : all('extra') ? (space ? 'There is a space too many.' : one ? 'The marked tile is too many.' : `There are ${off.length} tiles too many.`)
+      : sorted('exp') === sorted('got') ? 'The tiles are right, but the order is not.'
+      : one ? 'The marked tile is not right.' : 'The first tile that differs is marked.';
+    const at = got.findIndex(d => d.status !== 'ok');
+    const known = got.map(d => (exercise.tiles || []).find(t => String(t.te).normalize('NFC') === d.got));
+    const word = { rom: known.every(Boolean) ? known.map(t => t.rom).join('') : '', needs: known.flatMap(t => (t && t.needs) || []) };
+    return h('p', { class: 'fb-why fb-built', 'data-why': exercise.type }, 'You built ',
+      markedLine(got.map((d, i) => ({ te: d.got, mark: i === at })), 'wrong', 'sm'),
+      word.rom && romMode(word, cx) === 'show' ? [' ', h('span', { class: 'rom', text: `(${word.rom})` })] : null, '. ', text);
   }
 
   // Per-part lines (S2 step 6). design 2 #1: a vowel line shows the learner's own syllable and the
@@ -1176,70 +1483,52 @@ export async function render(el, route) {
 
   // E11: a letter exercise's sheet: the right letter after a miss (a sign on its carrier, its `say`)
   // and the confidence label of the letter (letter_build: of the answer syllable).
-  function letterExtras(exercise, st, cx) {
+  function letterExtras(exercise, st, cx, parts, rest) {
     const out = [];
     const l = letterById.get(String(exercise.itemIds[0]).slice(2)) || null;
     if (l && st === 'wrong' && (exercise.type === 'letter_sound' || exercise.type === 'letter_name')) {
       const shown = (l.type === 'sign' || l.type === 'mark' || l.type === 'final') ? l.say : (l.glyph || l.say);
       out.push(letterAnswer(l, shown, l.rom, cx));
     }
+    parts.push(...out);
+    // S35 (UX-15): one small mark in the verdict row; a tap says what it means
     const conf = exercise.type === 'letter_build' && exercise.syllable ? exercise.syllable.confidence : l && l.confidence;
-    const lab = confidenceLabel(conf);
-    if (lab) out.push(h('div', { class: 'fb-conf', 'data-of': exercise.type === 'letter_build' ? 'syllable' : 'letter' }, lab));
-    return out;
+    const mark = confidenceMark(conf);
+    if (mark) parts[0].append(mark);
   }
 
   // design 1 E3: a letter or syllable answer: audio buttons, then te-xl over its romanization.
   function letterAnswer(src, te, rom, cx, right = false) {
     return h('div', { class: 'fb-answer', 'data-of': right ? 'right' : 'letter' }, right ? null : h('p', { class: 'caption', text: 'Correct answer' }),
-      h('div', { class: 'stack-row' }, audioButtons(src, cx),
+      h('div', { class: 'stack-row' }, audioButtons(src, cx, { one: true }),
         h('div', { class: 'stack' }, teNode(te || '', { class: 'te-xl' }),
           rom ? h('span', { class: 'rom rom-lg fb-rom', text: rom }) : null)));
   }
 
-  // The syllable's clip from letters.json (lesson syllables, then built forms); none: no audio.
+  // The syllable's clip from letters.json; none: no audio.
   function syllableSrc(syl) {
-    const want = String(syl.te || '').normalize('NFC');
-    for (const ls of (letters && Array.isArray(letters.lessons) ? letters.lessons : [])) {
-      for (const x of ls.syllables || []) if (x && String(x.te).normalize('NFC') === want && x.audio) return { ...x, rom: x.rom || syl.rom };
-    }
-    for (const byC of Object.values((letters && letters.built) || {})) {
-      for (const b of Object.values(byC || {})) if (b && String(b.te).normalize('NFC') === want && b.audio) return { ...b, rom: b.rom || syl.rom };
-    }
-    return { te: syl.te, rom: syl.rom };
+    const c = builtClip(letters, syl.te);
+    return c ? { ...c, rom: c.rom || syl.rom } : { te: syl.te, rom: syl.rom };
   }
 
-  // S26 rule 9 (N12): a note already shown once in this session (its intro card or a sheet) folds to
-  // its first sentence with "Show note" on later sheets for the same word.
-  function noteEl(id, note) {
-    const seen = notesShown.has(id);
-    notesShown.add(id);
-    const first = (String(note).match(/^.*?[.!?](?=\s|$)/) || [String(note)])[0];
-    if (!seen || first.length >= String(note).length) return h('p', { class: 'fb-note', text: note });
-    const rest = h('span', { class: 'fb-note-rest', text: String(note).slice(first.length) });
-    rest.hidden = true;
-    const more = h('button', { type: 'button', class: 'btn btn-quiet fb-note-more', 'aria-expanded': 'false', text: 'Show note' });
-    more.addEventListener('click', () => { rest.hidden = false; more.remove(); });
-    return h('p', { class: 'fb-note', 'data-folded': '' }, first, rest, ' ', more);
-  }
-
-  // Confidence label, note, literary and hyd forms (te-sm stacks).
-  function extras(it, cx, opts = {}) {
+  // Note, literary and hyd forms (te-sm stacks).
+  function extras(it, cx) {
     const out = [];
-    // design 3 (round-2 #14): after a self-rated speak step no "AI-checked" label (it read as a verdict on the voice)
-    const conf = opts.noConf ? null : confidenceLabel(it.confidence, it.source);
-    if (conf) out.push(h('div', { class: 'fb-conf' }, conf));
     const note = noteText(it.note);
-    if (note) out.push(noteEl(it.id, note));
+    if (note) out.push(h('p', { class: 'fb-note', text: note }));
     // S26 rule 6: a related form's romanization follows the main word's (shown, on tap, or none)
     const mode = romMode(it, cx);
     const variant = (label, v, cls) => {
       if (!v || !v.te) return null;
       const r = v.rom && mode !== 'none' ? h('span', { class: 'rom', text: v.rom }) : null;
+      const clip = cls === 'hyd' ? it.audio_hyd : v.audio;   // S39 S2: each form plays its own clip, as on the new-word card
+      const said = clip && (clip.f || clip.m) ? { ...it, te: v.te, audio: clip } : null;
       const box = h('div', { class: `fb-variant fb-${cls}`, 'data-variant': cls },
         h('p', { class: 'en fb-variant-label', text: label }),
-        h('div', { class: 'stack' }, teNode(v.te, { class: 'te-sm' }), r,
-          v.note ? h('p', { class: 'fb-variant-note', text: noteText(v.note) }) : null));
+        h('div', { class: 'stack-row' },
+          said ? audioButtons(said, cx, { one: true, label: cls === 'hyd' ? 'Play the Hyderabad form' : 'Play the written form' }) : null,
+          h('div', { class: 'stack' }, teNode(v.te, { class: 'te-sm' }), r)),
+        v.note ? h('p', { class: 'fb-variant-note', text: noteText(v.note) }) : null);
       if (r && mode === 'tap') { r.hidden = true; box.addEventListener('click', () => { r.hidden = false; }); }
       return box;
     };
@@ -1316,7 +1605,8 @@ export async function render(el, route) {
     if (document.querySelector('.rp-backdrop')) return;
     if (reported.has(stepKey())) return;
     const key = stepKey();
-    const cur = pos < queue.length ? exercises[queue[pos]] : null;
+    // after an answer the step on screen is still the one that was answered
+    const cur = pos < queue.length ? session.stepAt(exercises, results.slice(0, pos), queue[pos]) : null;
     const snapshot = {
       itemId: cur ? ((cur.itemIds || [])[0] ?? null) : null,
       exercise: { type: cur ? cur.type : null, lessonId, step: Math.min(pos + 1, queue.length),
@@ -1350,7 +1640,7 @@ export async function render(el, route) {
         markReported();
         const done = h('button', { type: 'button', class: 'btn btn-main rp-close', text: 'Close' });
         done.addEventListener('click', close);
-        body.replaceChildren(h('p', { class: 'rp-done', role: 'status' }, icon('tick'), h('span', { text: 'Saved. Thank you.' })));
+        body.replaceChildren(reportDone());
         actions.replaceChildren(done);
         try { done.focus({ preventScroll: true }); } catch { /* ignore */ }
       });
@@ -1379,68 +1669,60 @@ export async function render(el, route) {
   }
 
   // ---- summary (S10; DESIGN 7 "Summary screen") ----
+  // S32 rule 9: is there still a lesson to do? (then a short review alone is not the day's goal)
+  function lessonOpen() {
+    try {
+      const m = pathModel(index, letters, store.get('progress'), settings);
+      return [...m.letterLessons, ...m.units.flatMap(u => u.nodes)].some(n => n.state === 'open' && !(settings.reads && n.kind === 'letters'));
+    } catch { return true; }
+  }
+
   function summary() {
     finished = true;
     router.setGuard(null);
     const secs = Math.round(elapsed());
+    // S37 ENG-13: a run begun just before midnight counts for that day
+    const run = session.savedRun(lessonId);
+    const today = session.localDate(session.practiceDay((run && run.started) || Date.now() - secs * 1000));
     // S26 follow-up 3: the daily goal (Home's goalToday) before and after this session is written
-    const goalOf = () => goalToday(store.get('streak'), store.get('progress'), (store.get('settings') || {}).goal || 1, session.localDate(new Date()));
+    const goalOf = () => goalToday(store.get('streak'), store.get('progress'), (store.get('settings') || {}).goal || 1, today);
     const goalBefore = goalOf();
-    const s = session.finish({ kind: review ? 'review' : isLetters ? 'letters' : 'lesson', lesson: review ? null : lesson, exercises, results, secs });
-    const streak = store.get('streak');
+    const s = session.finish({ kind: review ? 'review' : isLetters ? 'letters' : 'lesson', lesson: review ? null : lesson, exercises, results, secs,
+      nothingElse: !!review && !lessonOpen(), ids });
+    // S37 ENG-04: nothing is praised that is not on the phone
+    if (s.saved === false) {
+      el.replaceChildren(unsavedView({ onLeave: () => router.go('#/') }));
+      window.scrollTo(0, 0);
+      el.querySelector('#unsaved-h').focus({ preventScroll: true });
+      return;
+    }
     const goalAfter = goalOf();
     const goalMet = goalBefore.done < goalBefore.goal && goalAfter.done >= goalAfter.goal;
-    let run = 0;
-    const days = new Set(streak.days || []);
-    for (let d = new Date(); days.has(session.localDate(d)); d.setDate(d.getDate() - 1)) run += 1;
+    // S39: a review too short for the goal says what is missing
+    const goalLeft = review ? goalMore(goalAfter, ((store.get('streak') || {}).cards || {})[today],
+      dueCount(store.get('cards'), ids, new Date()).total) : null;
+    const missed = s.revisit.filter(id => (id.startsWith('L:') ? letterById.has(id.slice(2)) : items.has(id)))
+      .map((id, i) => ({ id, i, r: s.grades[id] === 'again' ? 0 : 1 })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.id);
 
-    const R = 52, C = 2 * Math.PI * R;
-    const frac = s.graded ? s.right / s.graded : 0;
-    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    ring.setAttribute('viewBox', '0 0 128 128');
-    ring.setAttribute('class', 'sum-ring');
-    ring.setAttribute('aria-hidden', 'true');
-    ring.innerHTML = `<circle cx="64" cy="64" r="${R}" class="ring-track"/>`
-      // design 2 #18: no arc at all at 0 (a round cap would leave a lone dot)
-      + (frac > 0 ? `<circle cx="64" cy="64" r="${R}" class="ring-arc" stroke-dasharray="${(C * frac).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 64 64)"/>` : '');
-    const muggu = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    muggu.setAttribute('viewBox', '0 0 200 200');
-    muggu.setAttribute('class', 'sum-muggu');
-    muggu.setAttribute('aria-hidden', 'true');
-    let dots = '';
-    for (let y = 40; y <= 160; y += 40) for (let x = 40; x <= 160; x += 40) dots += `<circle cx="${x}" cy="${y}" r="3" class="muggu-dot"/>`;
-    muggu.innerHTML = `<path class="muggu-line" d="M20 100 C20 40 60 20 100 20 C140 20 180 40 180 100 C180 160 140 180 100 180 C60 180 20 160 20 100 Z M60 60 C80 40 120 40 140 60 C160 80 160 120 140 140 C120 160 80 160 60 140 C40 120 40 80 60 60 Z"/>` + dots;
-
-    // (c) each card to revisit has its play button
-    const revisit = s.revisit.map(id => {
-      const cx = makeCtx({ item: x => items.get(x) || null, settings });
+    // S38 V12: the unit's kolam, one part for each of its lessons that is finished: the word lessons, as on Home, and
+    // after a letters lesson the letter lessons
+    const uid = String(lessonId).split('.')[0];
+    const inUnit = review ? [] : isLetters ? letters.lessons.filter(l => String(l.id).split('.')[0] === uid) : unit.lessons || [];
+    const art = endArt({ done: inUnit.filter(l => (s.progress.lessons[l.id] || {}).done).length, total: inUnit.length, weak: !!s.weak, fresh: !s.replay });
+    // S35 "Lesson end": at most three to try again, the missed ones before the near misses; one play button each
+    const cx = makeCtx({ item: x => items.get(x) || null, settings });
+    const revisit = missed.slice(0, TRY_AGAIN).map(id => {
       if (id.startsWith('L:')) {
         const l = letterById.get(id.slice(2));
-        return l ? h('li', { class: 'sum-word sum-letter', 'data-card': '' },
-          h('div', { class: 'stack-row' }, audioButtons(l, cx, { label: `Play ${l.rom || 'letter'}` }),
-            h('div', { class: 'stack' }, teNode(l.say || l.glyph, { class: 'te-lg' }), h('span', { class: 'rom', text: l.rom || '' })))) : null;
+        return h('li', { class: 'sum-word sum-letter', 'data-card': '' },
+          h('div', { class: 'stack-row' }, audioButtons(l, cx, { one: true, label: `Play ${l.rom || 'letter'}` }),
+            h('div', { class: 'stack' }, teNode(l.say || l.glyph, { class: 'te-lg' }), h('span', { class: 'rom', text: l.rom || '' }))));
       }
       const it = items.get(id);
-      if (!it) return null;
       return h('li', { class: 'sum-word', 'data-card': '', 'data-item': id },
-        h('div', { class: 'stack-row' }, audioButtons(it, cx),
+        h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
           h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: it.en }))));
-    }).filter(Boolean);
-    // design 1 #6: five words, then "Show all n" (design 3 #7; every word stays playable)
-    const CAP = 5;
-    let more = null;
-    if (revisit.length > CAP) {
-      const rest = revisit.slice(CAP);
-      rest.forEach(li => { li.hidden = true; });
-      more = h('button', { type: 'button', class: 'btn btn-quiet sum-more', text: `Show all ${revisit.length}` });   // design 3 #7
-      more.addEventListener('click', () => {
-        rest.forEach(li => { li.hidden = false; });
-        more.remove();
-        let b = rest[0] && rest[0].querySelector('button:not([disabled])');
-        if (!b && rest[0]) { b = rest[0]; b.setAttribute('tabindex', '-1'); }  // a word with no clip yet
-        try { b && b.focus({ preventScroll: true }); } catch { /* ignore */ }
-      });
-    }
+    });
 
     // Q3c minor 5: an Almost counts as right, so the summary does not claim "first try" then and
     // heads the list as near misses (when nothing was plainly wrong).
@@ -1453,36 +1735,74 @@ export async function render(el, route) {
     }
     const cont = h('button', { type: 'button', class: 'btn btn-main sum-continue', text: 'Continue' });
     cont.addEventListener('click', () => router.go('#/'));
-    // design 3 #7: one wording in every lesson type and at every score (the ring shows how it went)
-    const title = review ? 'Review complete' : s.replay ? 'Lesson practised' : 'Lesson complete';
+    // S32 rule 26: a weak run is not dressed up, and its first button goes back to what was missed
+    let again = null;
+    if (s.weak && missed.length) {
+      again = h('button', { type: 'button', class: 'btn btn-main sum-again', text: 'Go again on the ones you missed' });
+      const list = missed.slice(0, SESSION_MAX);
+      again.addEventListener('click', () => (review && review.run ? review.run('again', list)
+        : router.go(`#/review?again=${encodeURIComponent(list.join(','))}`)));
+      cont.className = 'btn btn-secondary sum-continue';
+    }
+    // S32 rule 28: what is still to review after a run, and the next 15
+    let togo = null, moreBtn = null;
+    if (review && review.run && !notAll) {
+      const left = dueCount(s.cards, ids, new Date()).total;
+      if (left) {
+        togo = h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-togo' }, h('strong', { text: String(left) }), ' to go'),
+          h('p', { class: 'sum-togo-sub', text: 'Still waiting to be reviewed. Now or later is fine.' }));
+        moreBtn = h('button', { type: 'button', class: `btn ${again ? 'btn-secondary' : 'btn-main'} sum-next`,
+          text: `Do ${dueIds(s.cards, ids, new Date()).length} more` });
+        moreBtn.addEventListener('click', () => review.run('due', dueIds(store.get('cards'), ids, new Date())));
+        cont.className = 'btn btn-secondary sum-continue';
+      } else togo = h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-togo', text: 'All caught up' }));
+    }
+    const title = s.weak ? 'Finished, worth another round' : review ? 'Review complete' : s.replay ? 'Lesson practised' : 'Lesson complete';
+    // S32 rule 27, S35: what the lesson was for comes first, and the one thing to say tonight. A weak run leaves
+    // the claim out: the phrase stays.
+    const tonight = !review && !isLetters && lesson.tonight ? items.get(lesson.tonight) : null;
+    const can = !review && !isLetters && lesson.can && !s.weak ? String(lesson.can).replace(/[.]$/, '') : null;
+    // S38 UX-16: a letters lesson too: what it was for, before the score
+    const learnt = isLetters && !review && !s.weak ? (lesson.letters || []).map(id => letterById.get(id)).filter(Boolean) : [];
+    const hero = learnt.length ? h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-can sum-read' },
+      h('span', { class: 'sum-can-label', text: 'You can now read' }), ' ',
+      h('span', { class: 'sum-can-what' }, learnt.flatMap((l, i) => [i ? '  ' : '', teNode(l.say || l.glyph, { class: 'te-lg' })]))))
+      : can || tonight ? h('div', { class: 'sum-hero', 'data-card': '' },
+      can ? h('p', { class: 'sum-can' }, h('span', { class: 'sum-can-label', text: 'You can now' }), ' ', h('span', { class: 'sum-can-what', text: can })) : null,
+      tonight ? h('div', { class: 'sum-tonight', 'data-item': tonight.id },
+        h('p', { class: 'caption', text: 'Say this to your partner tonight:' }),
+        h('div', { class: 'stack-row' }, audioButtons(tonight, cx, { one: true, label: `Play ${tonight.en}` }),
+          h('div', { class: 'stack' }, teWords(tonight, cx, 'lg'), h('p', { class: 'en', text: tonight.en })))) : null) : null;
+    const days = streakText(currentRun(store.get('streak'), today), practised(store.get('streak'), today));
     const box = h('section', { class: 'lesson-summary', 'data-score': String(s.score), 'data-right': String(s.right),
-      'data-graded': String(s.graded), 'data-xp': String(s.xp), 'data-secs': String(s.secs), 'data-replay': String(s.replay),
-      'data-kind': s.kind },
-    h('h1', { class: 'screen-title sum-title', text: title }),
-    h('div', { class: 'sum-ring-wrap' }, muggu, ring,
-      h('p', { class: 'sum-fraction' }, h('span', { 'aria-hidden': 'true', text: `${s.right}/${s.graded}` }),
-        h('span', { class: 'visually-hidden', text: `${s.right} of ${s.graded} right${anyClose ? '' : ' on the first try'}` }))),
-    h('ul', { class: 'sum-stats' },
-      // design 2 #8: every card is a value over a one-line label
-      h('li', { class: 'sum-xp' }, icon2('star', 'sum-icon'), h('span', { class: 'sum-num', text: `+${s.xp}` }), h('span', { class: 'stat-label', text: 'XP' })),
-      h('li', { class: 'sum-streak' }, icon2('flame', 'sum-icon'), h('span', { class: 'sum-num', text: String(run) }),
-        h('span', { class: 'stat-label', text: 'day streak' })),
-      h('li', { class: 'sum-time' }, icon2('clock', 'sum-icon'), h('span', { class: 'sum-num', text: fmtSecs(s.secs) }), h('span', { class: 'stat-label', text: 'Time' }))),
-    // design 2 leftover: "Daily goal met" sits with the stats it belongs to, not after the word list
-    goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' })) : null,
+      'data-graded': String(s.graded), 'data-pct': String(s.pct), 'data-weak': String(!!s.weak), 'data-xp': String(s.xp), 'data-secs': String(s.secs),
+      'data-replay': String(s.replay), 'data-kind': s.kind },
+    h('header', { class: 'sum-head' }, art, h('h1', { class: 'screen-title sum-title', text: title })),
+    togo, hero,
+    // S35: the score is one small line, with no ring
+    h('p', { class: 'sum-line' },
+      s.graded ? h('span', { class: 'sum-fraction', text: `${s.right} of ${s.graded} right` }) : null,
+      s.said ? h('span', { class: 'sum-said', text: `${s.said} said aloud` }) : null,
+      h('span', { class: 'sum-time', text: fmtSecs(s.secs) }),
+      days ? h('span', { class: 'sum-streak', text: days }) : null),
+    goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' }))
+      : goalLeft ? h('p', { class: 'sum-goal', 'data-met': 'false', text: goalLeft }) : null,
     revisit.length ? h('div', { class: 'sum-revisit' }, h('h2', { class: 'sum-h2',
-      text: anyClose && !anyWrong ? 'Almost right: look at these again' : isLetters ? 'Letters to revisit' : review ? 'Cards to revisit' : 'Words to revisit' }),
-      h('ul', { class: 'sum-words' }, revisit), more,
+      text: anyClose && !anyWrong ? 'Almost right: look at these again' : 'Try these again' }),
+      h('ul', { class: 'sum-words' }, revisit),
       // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
-      s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'sum-review-link', href: '#/review?show=mistakes', text: 'Practise these in Review' }) : null) : null,
-    h('div', { class: 'sum-actions' }, cont));
-    // S20 lesson-to-writing bridge: a quiet card under Continue (it never blocks it). Decided here from the
+      !again && s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'sum-review-link', href: '#/review?go=mistakes',
+        text: missed.length > TRY_AGAIN ? `Practise all ${missed.length} in Review` : 'Practise these in Review' }) : null) : null,
+    h('div', { class: 'sum-actions' }, again, moreBtn, cont));
+    // S20 lesson-to-writing bridge: a quiet card, above Continue since S38 (UX-16; the button stays at the bottom). Decided here from the
     // lesson, the writing record and the stroke data already loaded for the lesson: no writing module loads.
     const meet = isLetters && !review ? newToWriting(lesson, letters, strokes) : [];
-    if (meet.length) box.append(meetCard(meet, lesson, letters));
+    if (meet.length) box.querySelector('.sum-actions').before(meetCard(meet, lesson, letters));
     if (!review && !isLetters) { const talk = summaryTalkCard(unit, lessonId, store.get('progress')); if (talk) box.append(talk); }   // S23
     el.replaceChildren(box);
-    try { cont.focus({ preventScroll: true }); } catch { /* ignore */ }
+    if (!review) writeBlock(box);
+    cleanups.push(endAtRest(box, box.querySelector('.sum-actions')));   // S39 L7
+    try { (again || moreBtn || cont).focus({ preventScroll: true }); } catch { /* ignore */ }
     // S18 "Writing in reviews" (default off): after a "Practise again" run, up to two letters from memory.
     // Not scored: the lesson result above is already saved and writing never changes it.
     if (!review && s.replay && (store.get('settings') || {}).writeInReviews) {
@@ -1491,6 +1811,17 @@ export async function render(el, route) {
       import('./write.js').then(m => m.reviewTail(slot, {})).then(ok => { if (!ok) slot.remove(); })
         .catch(() => slot.remove());
     }
+  }
+
+  // S36 items 10 and 11: a known word to read after a letters lesson (above its buttons, S38), one word to write
+  // by hand after a word lesson (under them). Neither changes a score.
+  function writeBlock(box) {
+    // a word can only be written once its letters are, so without any writing nothing is loaded
+    if (!isLetters && !Object.keys((store.get('writing') || {}).items || {}).length) return;
+    const done = (store.get('progress') || {}).lessons || {};
+    const met = isLetters ? (letters.lessons || []).filter(l => l.id === lessonId || (done[l.id] || {}).done).flatMap(l => l.letters || []) : [];
+    import('./write.js').then(m => (isLetters ? m.readThisCard(met, { fresh: lesson.letters || [] }) : m.writeThisLink(lessonId)))
+      .then(n => { if (!n || !box.isConnected) return; if (isLetters) box.querySelector('.sum-actions').before(n); else box.append(n); }).catch(() => { /* the lesson is finished without it */ });
   }
 
   return cleanup;
@@ -1581,6 +1912,8 @@ function meetCard(meet, lesson, L) {
 // design 1 #4: steps whose right sheet shows the answer block (no caption)
 // design 4 #1/#3: listening and speaking steps too (the card above may be out of sight)
 // design 3 (round-2 #14): not 'speak': its prompt card with the word and its audio stays right above the sheet
+// the English of the answer already stands in the question of these (the listening ones show it once answered)
+const ASKED_EN = new Set(['pattern_ask', 'choice_en_te', 'bank_en_te', 'typein', 'listen_bank', 'listen_type']);
 const RIGHT_BLOCK = new Set(['typein', 'listen_type', 'bank_en_te', 'listen_bank', 'listen_choice']);
 
 // The home screen's lock rule (home.pathModel); a lesson the path does not list is not locked.
@@ -1595,31 +1928,3 @@ function lockedOnPath(index, letters, lessonId, isLetters, settings) {
   }
 }
 
-// design 2 #3: a lesson address that names no lesson: the normal shell (nav shown), one card.
-function missingLesson() {
-  const shell = document.querySelector('[data-layout]');
-  if (shell) shell.dataset.layout = 'nav';
-  for (const a of document.querySelectorAll('[data-nav]')) {
-    if (a.dataset.nav === 'home') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  }
-  const kolam = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  kolam.setAttribute('viewBox', '0 0 120 120');
-  kolam.setAttribute('class', 'muggu lesson-missing-kolam');
-  kolam.setAttribute('aria-hidden', 'true');
-  kolam.setAttribute('focusable', 'false');
-  let dots = '';
-  for (let y = 30; y <= 90; y += 30) for (let x = 30; x <= 90; x += 30) dots += `<circle cx="${x}" cy="${y}" r="2.5" class="muggu-dot"/>`;
-  kolam.innerHTML = '<path class="muggu-line" d="M15 60 C15 25 35 15 60 15 C85 15 105 25 105 60 C105 95 85 105 60 105 C35 105 15 95 15 60 Z'
-    + ' M45 45 C55 33 65 33 75 45 C87 55 87 65 75 75 C65 87 55 87 45 75 C33 65 33 55 45 45 Z"/>' + dots;
-  return h('section', { class: 'lesson-missing', role: 'alert' }, kolam,
-    h('h1', { class: 'screen-title', text: "We can't find that lesson" }),
-    h('p', { text: 'The link may be old or mistyped. Your progress is safe.' }),
-    h('a', { class: 'btn btn-main', href: '#/', text: 'Back to Learn' }));
-}
-
-function errorState(text) {
-  return h('section', { class: 'state-error', role: 'alert' },
-    h('h1', { class: 'screen-title', text: 'Lesson' }),
-    h('p', { text }),
-    h('a', { class: 'btn btn-quiet', href: '#/', text: 'Go to Learn' }));
-}

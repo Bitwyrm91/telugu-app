@@ -1,7 +1,12 @@
 /* lesson.css: lesson screen, feedback sheet, report sheet, summary (task E7; DESIGN 5, 7). Tokens only. */
 
-.lesson { display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - 16px); min-height: calc(100dvh - 16px); }
-@media (min-width: 1100px) { .lesson { min-height: calc(100vh - 32px); min-height: calc(100dvh - 32px); } }
+/* S39 L4: --lesson-top is where the bar with the cross stands, scrolled or not: it never moves. Low and wide windows give
+   the empty margin of the page to the step. */
+.lesson { --page-pad: 16px; --lesson-top: 16px; margin-top: calc(var(--lesson-top) - var(--page-pad));
+  display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - var(--lesson-top)); min-height: calc(100dvh - var(--lesson-top)); }
+@media (max-height: 700px) { .lesson { --lesson-top: 4px; } }
+@media (min-width: 1100px) { .lesson { --page-pad: 32px; --lesson-top: 8px; } }
+@media (max-height: 480px) { .lesson { --lesson-top: 0px; } }
 .lesson .te.te-xl { font-size: var(--te-xl); line-height: var(--te-xl-lh); }
 .lesson-summary [hidden] { display: none !important; }
 .lesson .te.te-lg, .lesson-summary .te.te-lg { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
@@ -12,7 +17,7 @@
 .lesson [hidden] { display: none !important; }
 
 /* top bar: close, progress, report flag */
-.lesson-top { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding-block: 4px; }
+.lesson-top { display: flex; align-items: center; gap: 8px; position: sticky; top: var(--lesson-top, 0px); z-index: 2; background: var(--bg); box-shadow: 0 calc(-1 * var(--lesson-top, 0px)) 0 var(--bg); padding-block: 4px; }
 /* design 2 #4: content scrolling under the header fades instead of being sliced */
 .lesson-top::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 /* design 2 #4: the sheet is a child of the lesson column, so it stays pinned to the bottom */
@@ -35,18 +40,50 @@
 .lesson-stage > .ex > .ex-actions { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* design 3 #17: from 720 px a short step sits centred between the header and the action bar
    (auto margins collapse to 0 when the step is taller than the space, so nothing is pushed off) */
-@media (min-width: 720px) { .lesson-stage > .ex > :first-child { margin-top: auto; } }
+@media (min-width: 720px) and (max-width: 767.98px) { .lesson-stage > .ex > :first-child { margin-top: auto; } }
 /* design 4 #5: from 720 px the step is centred in the space above a reserve for the sheet, so the sheet
    opens under it without moving it; the reserve only takes free space, so it never adds a scroll */
-@media (min-width: 720px) {
+@media (min-width: 720px) and (max-width: 767.98px) {
   .lesson-stage > .ex::after { content: ''; order: 1; flex: 1 1 0; min-height: 0; max-height: min(36vh, 420px); }
   .lesson-stage > .ex > .ex-actions { order: 2; }
   .lesson-stage[data-answered] > .ex::after { display: none; }
   .lesson-stage[data-answered] > .ex { padding-bottom: 24px; }
 }
 .lesson-stage > .ex { scroll-margin-top: 64px; }
+/* S39 L4: once the sheet is open the title stays on its line (its `top` is set to where it stands) */
+.lesson-stage .ex-held { position: sticky; z-index: 1; background: var(--stage, var(--bg)); box-shadow: 0 -28px 0 var(--stage, var(--bg)); }
+.lesson-stage .ex-held::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: linear-gradient(var(--stage, var(--bg)), transparent); pointer-events: none; }
+/* S39 L4: a step with choices that is a little too long closes its gaps, then its rows */
+.lesson-stage[data-fit] > .ex { gap: 12px; }
+.lesson-stage[data-fit] .choices { gap: 8px; }
+.lesson-stage[data-fit] .choice { min-height: 52px; padding-block: 4px; }
+.lesson-stage[data-fit] .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
+.lesson-stage[data-fit="2"] > .ex { gap: 8px; }
+.lesson-stage[data-fit="2"] .choice { min-height: 48px; padding-block: 0; }
+.lesson-stage[data-fit="2"] .choice .te { line-height: 1.5; padding-block: 0; }
+.lesson-stage[data-fit="2"] .choice .tew-word { row-gap: 0; }
+/* S38 V10: from 768 px the step is a panel about the middle of the window and the action bar is its foot. The panel
+   hangs from a fixed line, and the answer sheet takes the bar's place under it: opening it moves nothing, and the
+   question stays in sight. */
+@media (min-width: 768px) {
+  .lesson { --panel: min(460px, calc(100dvh - 104px)); }
+  .lesson-stage { flex: 0 0 auto; margin-top: clamp(4px, calc((100dvh - 800px) * .54), 200px); }   /* S39 L4: none on a laptop, where the choices need it */
+  .lesson-stage > .ex {
+    --stage: var(--surface); box-sizing: border-box; width: 100%; max-width: none; min-height: var(--panel); padding: 28px 32px 0;
+    border: 1px solid var(--line); border-radius: 20px; background: var(--stage);
+  }
+  .lesson-stage > .ex > .ex-actions { margin-inline: -32px; padding: 16px 32px; border-top: 1px solid var(--line); border-radius: 0 0 19px 19px; }
+  .lesson-stage > .ex > .ex-actions::before { display: none; }
+  .lesson-stage > .ex > .ex-actions:not(:has(> :not([hidden]))) { visibility: hidden; }   /* nothing to press (match) */
+  .lesson-stage > .ex > .ex-actions > .btn { flex: 1 1 0; }
+  .lesson-stage[data-answered] > .ex { min-height: 0; padding-bottom: 28px; }
+  /* the panel is the card: a card inside it needs no second frame */
+  .lesson-stage > .ex > .intro-card, .lesson-stage > .ex > .speak-prompt, .lesson-stage > .ex > .letter-card { border: 0; padding: 8px 0; background: none; }
+  .lesson > .lesson-sheet-slot > .fb, .lesson > .fb { margin-top: 4px; margin-bottom: auto; border-bottom-style: solid; border-bottom-width: 2px; border-radius: 16px; }   /* it may end above the window's edge */
+}
 .lesson-ack { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-ack[hidden] { display: none; }
+.lesson-ack.is-past { visibility: hidden; }
 .lesson-notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-stage[data-answered] .ex-actions { display: none; }
 
@@ -65,39 +102,43 @@
 .resume-bar { display: flex; flex-direction: column; gap: 6px; }
 @media (min-width: 720px) { .lesson-resume { width: 100%; max-width: 32rem; margin-inline: auto; } }
 /* design 2 #3: a lesson address that names no lesson */
-.lesson-missing {
-  max-width: 28rem; margin: 20vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
-  padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
-}
-.lesson-missing p { margin: 0; color: var(--ink-2); }
-.lesson-missing .screen-title { margin: 0; }
-.lesson-missing-kolam { width: 64px; height: 64px; color: var(--line); }
 
 /* feedback sheet (DESIGN 7) */
 .fb {
   position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 12px;
-  padding: 16px; border-top: 4px solid var(--border); border-radius: 16px 16px 0 0; background: var(--surface-2);
-  max-height: 80vh; max-height: 80dvh; overflow: visible;
+  /* S38 V8: one even line that follows the rounded corners (a line on the top side alone thins out into two horns) */
+  padding: 12px 16px; border: 2px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--surface-2);
+  /* S35 (UX-03): under half of the screen until "More" is opened; larger text may take more */
+  max-height: max(45vh, 18rem); max-height: max(45dvh, 18rem); overflow: visible;
   /* design 1 #1: the sheet always ends at the bottom of the screen */
-  margin-top: auto; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  margin-top: auto; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 /* S3: Continue is a footer that always shows; long feedback scrolls above it. */
 .fb > .fb-body {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 24px; margin: -4px;
-  /* design 1 #2: a body that scrolls fades out above Continue instead of being cut mid-line */
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: -4px;
+}
+.fb[data-open] { max-height: 80vh; max-height: 80dvh; }
+.fb:not([data-open]) > .fb-body { padding-bottom: 6px; margin-bottom: -6px; }   /* the 44 px mark reaches just under a one-line sheet: no scroll for that */
+.fb[data-open] > .fb-body { padding-bottom: 24px; }
+/* design 1 #2: a body that scrolls fades out above Continue instead of being cut mid-line */
+.fb:has(.fb-more:not([hidden])) > .fb-body {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
 }
+.fb-extra { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.fb-extra[hidden] { display: none; }
 .fb > .fb-actions { flex: none; }
 .lesson-stage .kiv-cut { visibility: hidden; }
+.lesson-stage .kiv-fold { display: none; }
 /* design 4 #4: an answer box the header or the sheet would slice loses its frame (its tiles stay) */
 .lesson-stage .kiv-frame { border-color: transparent !important; background: transparent !important; }
 /* design 3 #12: in a short window the sheet leaves room for the answer above it (its body scrolls) */
 @media (max-height: 480px) { .fb { max-height: 60vh; max-height: 60dvh; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); } }
 /* S26 rule 10 (N13): on wide screens too the sheet takes at most 60 % of the height */
-@media (min-width: 1024px) { .fb { max-height: 60vh; max-height: 60dvh; } }
+@media (min-width: 1024px) { .fb[data-open] { max-height: 60vh; max-height: 60dvh; } }
 /* design 3 #2: content running under the sheet fades out instead of being sliced at its edge */
-.fb::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.fb::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(100% + 2px);   /* above the line, not on it */ height: 24px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+.fb.fb-clear::before { opacity: 0; }
 .fb-missed { display: flex; flex-direction: column; gap: 6px; }
 .fb-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .fb-pair { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px 12px; }
@@ -113,20 +154,47 @@
   .fb-pair > .en { grid-column: 1; }
   .fb-pair > :not(.stack):not(.en):not(.tew) { display: none; }
 }
-.fb-right { background: var(--right-bg); border-top-color: var(--right); }
-.fb-close { background: var(--close-bg); border-top-color: var(--close); }
-.fb-wrong { background: var(--wrong-bg); border-top-color: var(--wrong); }
-.fb-body { display: flex; flex-direction: column; gap: 12px; }
+.fb-right { background: var(--right-bg); border-color: var(--right); }
+.fb-close { background: var(--close-bg); border-color: var(--close); }
+.fb-wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+.fb-body { display: flex; flex-direction: column; gap: 8px; }
+.fb-head { display: flex; flex-wrap: wrap; align-items: center; }
+.fb-head > .fb-state { flex: 1 1 0; }
+.fb-head > .conf-mark-wrap > .conf-mark { margin-block: -6px; }
+.fb-head > .conf-mark-wrap > .conf-help { padding-top: 4px; }
 .fb-body > * { flex: none; }
+/* S39 L5: a sound button is a button on every sheet colour */
+.fb .audio-btn { border: 2px solid var(--primary); background: var(--surface); color: var(--primary); }
+.fb .audio-btn:disabled { border-color: var(--border); color: var(--ink-disabled); }
+/* S39 L6: the prompt again, on its own line under the title */
+.fb-question { margin: 0; }
+.fb-question > .caption { display: block; }
+.fb-q-prompt { font-weight: 600; }
+.fb-q-prompt .te { font-size: var(--te-sm); line-height: 1.5; }
 .fb-state { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--en-h2); line-height: var(--en-h2-lh); outline: none; }
 .fb-state .fb-icon { width: 32px; height: 32px; }
 .fb-right .fb-state { color: var(--right); }
 .fb-close .fb-state { color: var(--close); }
 .fb-wrong .fb-state { color: var(--wrong); }
 .fb-skipped .fb-state { color: var(--ink-2); }
-.fb-answer, .fb-wrote { display: flex; flex-direction: column; gap: 6px; }
+.fb-answer, .fb-wrote { display: flex; flex-direction: column; gap: 2px; }
+.fb-answer .stack-row { align-items: flex-start; flex-wrap: nowrap; }
+.fb-answer .stack-row > .stack { min-width: 0; }
+/* S35 (UX-03): a long answer closes up before the sheet may grow */
+.fb-tight { gap: 8px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.fb-tight > .fb-body { gap: 4px; }
+.fb-tight .fb-body > .fb-answer .te { font-size: var(--te-md); }
+.fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
+/* text at 200 % on a small phone: the right answer still shows without a scroll */
+.fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
+/* a phone on its side: the reason and the answer side by side keep the sheet low */
+@media (max-height: 30em) and (min-width: 40em) {
+  .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 24px; }
+  .fb:not([data-open]) > .fb-body:has(> .fb-why) > :not(.fb-why, .fb-answer) { grid-column: 1 / -1; }
+}
 .fb .stack { align-items: flex-start; }
-.fb-line { display: inline-flex; flex-wrap: wrap; align-items: flex-end; padding-bottom: 16px; }   /* room for the ▲ */
+/* S39 L1: one line of text, so that a word space is a word space, also beside a marked syllable */
+.fb-line { display: block; padding-bottom: 16px; }   /* room for the ▲ */
 /* design 2 #12: Telugu and its romanization read as one block */
 .fb-line .te, .fb-answer .te, .fb-part .te { line-height: 1.5; padding-block: 0; }
 .fb-answer .stack, .fb-wrote .stack { gap: 2px; }
@@ -146,10 +214,9 @@
 .fb-part { line-height: 1.5; }
 .fb-part .te { line-height: 1; }
 .fb-line:not(:has(.fb-mark)) { padding-bottom: 0; }
+.fb-built .fb-line { display: inline-block; max-width: 100%; vertical-align: baseline; }   /* S39 L11: in the sentence */
 .fb-typed { margin: 0; }
 .fb-note { margin: 0; color: var(--ink); }
-/* S26 rule 9: a note seen before folds to its first sentence */
-.fb-note-more { display: inline-flex; min-height: 44px; padding: 0 8px; vertical-align: middle; text-decoration: underline; text-underline-offset: 3px; }
 /* S26 rule 2: the one sentence that says what was wrong */
 .fb-why { margin: 0; color: var(--ink); }
 .fb-why .rom { color: var(--ink-2); }
@@ -164,7 +231,12 @@
 .fb-links .fb-report { align-self: auto; }
 .fb-notes { display: inline-flex; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
 .intro-notes { margin: 4px 0 0; }
-.fb-actions { display: flex; justify-content: flex-end; }
+.fb-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.fb-actions .fb-more { flex: 1 1 100%; }
+.fb .fb-actions .fb-open { flex: none; min-width: 0; min-height: 48px; padding-inline: 12px; margin-inline-end: auto; }
+.fb-open svg { width: 20px; height: 20px; transition: transform .15s ease; }
+.fb-open[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .fb-open svg { transition: none; } }
 .fb-actions .btn { min-width: 160px; }
 @media (max-width: 480px) { .fb-actions .btn { flex: 1; } }
 .fb-continue.cont-right { background: var(--right); border-color: var(--right); color: var(--on-primary); }
@@ -189,31 +261,39 @@
 .rp-text { min-height: 80px; border: 2px solid var(--border); border-radius: 12px; padding: 8px 12px; font: inherit; background: var(--surface); color: var(--ink); }
 .rp-text:focus { border-color: var(--primary); outline: none; }
 .rp-actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
-.rp-done { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--right); }
 
 /* summary (DESIGN 7) */
-.lesson-summary { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-block: 16px 24px; text-align: center; }
-.sum-ring-wrap { position: relative; width: 200px; height: 200px; display: grid; place-items: center; }
-.sum-muggu { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--accent); opacity: .5; }   /* design 3 #10: the muggu reads as the screen's motif */
-.sum-muggu .muggu-line { fill: none; stroke: currentColor; stroke-width: 2; }
-.sum-muggu .muggu-dot { fill: currentColor; }
-.sum-ring { position: absolute; width: 140px; height: 140px; }
-.ring-track { fill: none; stroke: var(--surface-2); stroke-width: 10; }
-.ring-arc { fill: none; stroke: var(--primary); stroke-width: 10; stroke-linecap: round; }
-.sum-fraction { position: relative; margin: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; }
-.sum-stats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: row; justify-content: center; gap: 12px; width: 100%; }
-.sum-stats li {
-  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 40px;
-  padding: 12px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
-}
-.sum-icon { width: 24px; height: 24px; color: var(--accent); }
-.sum-num { font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-label { white-space: nowrap; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+.lesson-summary { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-block: 16px 24px; text-align: center; }
+/* S35 "Lesson end": the muggu is a small mark beside the title, the hero is what the learner can do now */
+.sum-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; text-align: start; }
+/* S38 V6: the unit's kolam opens the page: the drawing, the title under it, both on the page's axis */
+.sum-head:has(.end-art) { flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
+.sum-head .end-art { flex: none; max-width: 100%; }
+/* S39 L7: a short screen: the drawing gives way before anything is cut by the bar (endAtRest in ex/common.js) */
+[data-rest="1"] .end-art { width: 96px; height: 96px; }
+[data-rest="2"] .end-art { width: 64px; height: 64px; }
+[data-rest="2"] .sum-head { gap: 4px; }
+.sum-title { margin: 0; }
+.sum-hero { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: start; }
+.sum-can { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.sum-can-label { color: var(--ink-2); font-weight: 600; }
+.sum-can-what { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; text-wrap: balance; }
+.sum-tonight { display: flex; flex-direction: column; gap: 8px; }
+.sum-can + .sum-tonight { border-top: 1px solid var(--line); padding-top: 16px; }
+.sum-tonight .caption, .sum-tonight .en { margin: 0; }
+.sum-tonight .stack-row { align-items: flex-start; flex-wrap: wrap; }
+.sum-tonight .stack { min-width: 0; align-items: flex-start; }
+.sum-tonight .stack-row > .stack { flex: 1 1 8.5rem; }   /* S38 W: goes under the play button at 200 % text */
+.sum-line { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0; width: 100%; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sum-line > span { white-space: nowrap; }
+.sum-line > span:not(:last-child)::after { content: "\00b7"; margin-inline: 8px; }   /* S39 L7: the dot stays with what is before it */
+.sum-hero:has(.sum-togo) { gap: 4px; }
+.sum-togo-sub { margin: 0; color: var(--ink-2); }
+.sum-togo { margin: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; }
 .sum-revisit { width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: start; }
-.sum-more { align-self: flex-start; }
 .sum-h2 { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
-.sum-words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.sum-word { padding: 8px 12px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; align-items: flex-start; }
+.sum-words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sum-word { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; }
 .sum-word .stack { align-items: flex-start; gap: 2px; }
 /* design 3 #7: Telugu, romanization and English share one left edge, with even gaps */
 .sum-word .tew { justify-content: flex-start; }
@@ -225,13 +305,18 @@
 .sum-letter .stack { gap: 0; }
 .lesson-summary .sum-letter .te.te-lg { line-height: 1.5; padding-block: 0; }
 /* design 3 #7: Continue stays reachable without scrolling (a sticky bar at the bottom of the screen) */
-.sum-actions { width: 100%; display: flex; justify-content: center; position: sticky; bottom: 0; z-index: 2;
+.sum-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; position: sticky; bottom: 0; z-index: 2;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
 /* S26 follow-ups: the link to Review's mistakes list, and Home's "Daily goal met" line */
 .sum-review-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.sum-goal { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; color: var(--primary); font-weight: 600; }
+.sum-goal { display: flex; width: 100%; align-items: center; gap: 8px; margin: 0; color: var(--primary); font-weight: 600; }
 .sum-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
 .sum-actions .btn { min-width: 200px; }
+@media (max-width: 480px) { .sum-actions .btn { width: 100%; } }
+/* S39 L7: "More below" stands on the bar while the page goes on under it */
+.btn.end-more { position: sticky; z-index: 2; width: 100%; min-height: 48px; margin-bottom: -16px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 0; background: var(--bg); box-shadow: 0 -1px 0 var(--line); font-size: var(--en-small); }
+.end-more + .sum-actions { box-shadow: none; padding-top: 4px; }
 /* S20 lesson-to-writing bridge: one quiet card under Continue */
 .sum-meet { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: start; }
 .sum-meet-h { margin: 0; font-size: 1rem; font-weight: 600; }
@@ -240,11 +325,14 @@
 .sum-meet-more { color: var(--ink-2); font-size: 0.875rem; }
 /* S26 rule 7: each letter chip has its own 44 px play control */
 .sum-meet-item { display: inline-flex; align-items: center; gap: 4px; padding-inline-end: 8px; border: 1px solid var(--line); border-radius: 22px; min-height: 44px; }
-.sum-meet-syl { padding-inline-start: 12px; }
+.sum-meet-syl:not(:has(.sum-meet-play)) { padding-inline-start: 12px; }
 .sum-meet-play { inline-size: 44px; block-size: 44px; min-inline-size: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--accent, var(--ink)); cursor: pointer; padding: 0; }
 .sum-meet-play:disabled { opacity: 0.4; cursor: default; }
 .sum-meet-play svg { inline-size: 20px; block-size: 20px; }
 .sum-meet-go { min-height: 44px; }
+.lesson-summary .ww-read { width: 100%; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: start; }
+.lesson-summary .ww-read .ww-h2 { font-size: 1rem; font-weight: 600; }
+.lesson-summary .ww-write-this { gap: 8px; }
 
 /* design 2 A3: at 200 % on a small phone (under 240 px) the sheet spans the screen, Continue stays inside
    it, the correct answer comes straight after "Not quite" and the body gets most of the height */
@@ -253,7 +341,7 @@
   .fb-actions .btn { min-width: 0; flex: 1; }
   .fb-state .fb-icon { display: none; }
   .fb-body > .fb-answer { order: -1; }
-  .fb-body > .fb-state { order: -2; }
+  .fb-body > .fb-head { order: -2; }
   .fb-answer .stack-row { flex-wrap: wrap; }
 }
 
@@ -264,19 +352,27 @@
   background: var(--surface); color: var(--ink); font-size: var(--en-small); border: 1px solid var(--border); }
 .fb-more .icon { width: 16px; height: 16px; }
 .fb-more[hidden] { display: none; }
+/* S38 V15: the cue and "More" stand side by side: "More" at the left edge, the cue after it, never one on the other */
+.fb > .fb-actions > .fb-open { order: -2; margin-inline-end: 0; }
+.fb > .fb-actions { justify-content: flex-start; }
+.fb > .fb-actions > .fb-continue { margin-inline-start: auto; }
+/* text at 200 %: the two share the row above Continue; the cue is its arrow alone (its words stay its name) */
+.fb > .fb-actions { container-type: inline-size; }
 @media (max-width: 21.24875em) {
   .fb-actions .btn:not(.fb-more) { min-width: 0; }   /* the 160 px floor pushed the cue off the sheet at 240 px */
-  .fb-actions .fb-more { padding: 4px; justify-content: center; }
-  .fb-actions .fb-more > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .fb-actions .fb-more .icon { width: 20px; height: 20px; }
+}
+/* S39 L2: in a narrow sheet (large text, a very small phone) "More" and the cue have a row of their own, each on its half,
+   and Continue the full width */
+@container (max-width: 17.25rem) {
+  .fb > .fb-actions > .fb-open, .fb > .fb-actions > .fb-more { flex: 1 1 auto; justify-content: center; min-width: 0; max-width: 100%; margin: 0; padding-inline: 8px; }
+  .fb > .fb-actions > .fb-continue { flex: 1 1 100%; min-width: 0; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+}
+/* too narrow for both words in that row: the cue is its arrow alone (its words stay its name) */
+@container (max-width: 12rem) {
+  .fb > .fb-actions > .fb-more { flex: none; min-width: 44px; padding: 4px; }
+  .fb-actions > .fb-more > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 
-/* design 2 #3: a stat never breaks inside its value; the row wraps whole tiles instead */
-.sum-stats { flex-wrap: wrap; }
-.sum-stats li { flex: 1 1 5.5em; }
-.sum-num { white-space: nowrap; }
-/* design 3 (sweep at 180 px): the summary ring and its muggu shrink with the screen instead of running off it */
 @media (max-width: 14.99875em) {
-  .sum-ring-wrap { width: min(200px, 100%); height: auto; aspect-ratio: 1; }
   .sum-actions .btn { min-width: 0; width: 100%; }
 }

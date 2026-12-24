@@ -34,17 +34,20 @@
 // their speed, over the model's stroke demo when there is stroke data), a start ring in Fade and Copy
 // ("Hints", settings.writeHints), "I wrote it right" after a failed Recall, diagnostics (write/diag.js).
 
-import { h, icon, makeCtx, romMode, confidenceLabel } from '../ex/common.js';
+import { h, icon, makeCtx, romMode, confidenceMark } from '../ex/common.js';
 import { noteNode } from '../ex/letter.js';
 import { teNode } from '../ui/te.js';
-import { mountDraw, drawStyles, CONF_LOW, confidenceKind } from '../ui/draw.js';
+import { mountDraw, drawStyles, confidenceKind } from '../ui/draw.js';
 import { placePhrase, pairSentence, regionName } from './shape.js';
 import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
 import * as content from '../content.js';
 import { gradeShape, fitCosts, nameLookAlike, SHAPE as SHAPE_CFG } from './shape.js';
-import { syllableRivals } from './rivals.js';
+import { syllableRivals, rivalIds } from './rivals.js';
+import { isIrregular } from './signs.js';
+import { isMine } from './mywords.js';
+import { keepInk } from './week.js';
 import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
@@ -53,9 +56,10 @@ import { gradeWord, fitFor, ordinal } from './word.js';
 import * as prog from './progress.js';
 import * as diag from './diag.js';
 
-export const STAGE_NAMES = ['Watch', 'Trace', 'Fade', 'Copy', 'Recall', 'Listen'];
+export const STAGE_NAMES = ['Watch', 'Trace', 'Fade', 'Copy', 'From memory', 'Listen'];
 const KEYS = prog.STAGES;
 const hasAudio = a => !!(a && (a.f || a.m || typeof a === 'string'));
+export const SEE_NAME = 'How it joins';   // S39 S6: shown first for a joined letter, nothing is written
 export const topStage = item => (item && item.word && item.word.item && hasAudio(item.word.item.audio) ? 5 : 4);
 export const memoryStage = key => key === 'recall' || key === 'listen';
 // the grader knows four stage settings: Listen is graded as Recall
@@ -91,9 +95,9 @@ export const LOOK_POOR = 60;
  *  than the column). PAD_CHROME is what the tallest writing screen (a letter lesson step: lesson bar, heading,
  *  ladder, target, instruction, tools, verdict, sticky bar) needs around the pad on a phone. */
 export const PAD_CHROME = 470;
-export function padSide(vh, colW, twoCol = false) {
+export function padSide(vh, colW, twoCol = false, chrome = twoCol ? 330 : PAD_CHROME) {
   const w = Math.max(0, Math.floor(colW));
-  const room = Math.floor(vh - (twoCol ? 330 : PAD_CHROME));
+  const room = Math.floor(vh - chrome);
   return Math.max(Math.min(200, w), Math.min(480, w, room));
 }
 /** design 5: a word's pad. A word needs more around the pad than a letter: WORD_ROWS for its longer target (Listen:
@@ -105,14 +109,14 @@ export function padSide(vh, colW, twoCol = false) {
  *  reaches 200 px (a very narrow or zoomed window) the letter's side stays and what is below is scrolled into view.
  *  Returns {pad, side, rows, stripW}. */
 export const WORD_ROWS = 32, STRIP_ROW = 58, STRIP_CELL = 44, STRIP_GAP = 4, STRIP_PAD_GAP = 8;
-export function wordPad(vh, colW, n) {
+export function wordPad(vh, colW, n, chrome = PAD_CHROME, rowsPx = WORD_ROWS) {
   const w = Math.max(0, Math.floor(colW));
-  const p0 = padSide(vh, w);
-  const stackedRoom = Math.floor(vh - PAD_CHROME - WORD_ROWS - STRIP_ROW);
+  const p0 = padSide(vh, w, false, chrome);
+  const stackedRoom = Math.floor(vh - chrome - rowsPx - STRIP_ROW);
   if (p0 <= stackedRoom) return { pad: p0, side: false, rows: 0, stripW: 0 };
   const stacked = Math.min(480, w, stackedRoom);
   let side = 0, rows = 0, stripW = 0;
-  let p = Math.min(480, w, Math.max(200, Math.floor(vh - PAD_CHROME - WORD_ROWS)));
+  let p = Math.min(480, w, Math.max(200, Math.floor(vh - chrome - rowsPx)));
   for (let k = 0; k < 4 && p >= 200; k++) {
     const r = Math.max(1, Math.floor((p + STRIP_GAP) / (STRIP_CELL + STRIP_GAP)));
     const cols = Math.ceil(Math.max(1, n) / r);
@@ -223,9 +227,13 @@ export function mountLadder(root, item, opts = {}) {
   const to = Math.min(top, opts.to ?? top);
   if (stageI > to) stageI = to;
   const record = opts.record !== false;
+  // S36 WRT-02: no pad without look-alikes: a caller that names none gets the letter's own list
+  const itemRivals = opts.rivals || (item.word || item.syllable || item.cluster ? []
+    : rivalIds(item.id, item.letters || opts.letters || []).map(id => describe(id, { letters: item.letters || opts.letters || [], carrier: 'న' }, null)).filter(Boolean));
   let passed = 0, skipped = 0;
   let fails = 0, timer = 0, sub = null, pad = null, graded = null, shownHelp = false, busy = false;
   let tools = null;          // the tools row's refresh function for the current pad stage
+  let row = null;            // the buttons under the pad: writing, after a failed drawing, or during Show me
   const timers = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (alive) fn(); }, ms); timers.add(t); return t; };
 
@@ -235,7 +243,7 @@ export function mountLadder(root, item, opts = {}) {
   // S25 A3: the stages this context really runs, as numbered dots with names for assistive tech; only the
   // current one is printed in full ("Trace · step 2 of 5")
   // (a context that names its first stage shows from there; otherwise the item's whole ladder, passed stages
-  // marked as past, so "Recall · step 5 of 5" stays true)
+  // marked as past, so "From memory · step 5 of 5" stays true)
   const shownFrom = opts.from != null ? Math.min(stageI, Math.max(first, opts.from)) : first;
   const dots = h('ol', { class: 'wl-dots', 'aria-label': 'Stages' }, STAGE_NAMES.slice(0, top + 1).map((n, i) => {
     const li = h('li', { 'data-i': String(i) },
@@ -244,6 +252,8 @@ export function mountLadder(root, item, opts = {}) {
     return li;
   }));
   const stageNow = h('p', { class: 'wl-stage-now', 'aria-hidden': 'true' });
+  // S39 S7: beside the pad on a wide window: how the letter is made (hidden while it is to be remembered; write.css)
+  const about = !opts.inLesson && item.letter && item.letter.shape_note ? noteNode('p', 'wl-about', item.letter.shape_note) : null;
   const top_ = h('div', { class: 'wl-top' }, opts.close || null, h('div', { class: 'wl-ladder' }, dots, stageNow));
   // S25 B1: the target head, one component on every stage (Telugu, romanization, meaning, speaker)
   const target = h('div', { class: 'wl-target' });
@@ -252,24 +262,24 @@ export function mountLadder(root, item, opts = {}) {
   const body = h('div', { class: 'wl-body' });
   const actions = h('div', { class: 'wl-actions', role: 'group', 'aria-label': 'Writing box' });
   const padCol = h('div', { class: 'wl-padcol' }, body, actions);
-  // S25 B2: the verdict slot is always there (two lines reserved): the legend of the marks, the message,
-  // the stars, "How they differ", the help after three fails
-  const legend = h('ul', { class: 'wl-legend', hidden: true, 'aria-label': 'Marks on the box' });
+  // S36 item 4: one slot above the pad holds the instruction or the message (two lines reserved), so a failed
+  // drawing never makes the page longer
   const sayEl = h('p', { class: 'wl-say', tabindex: '-1' });
   const result = h('div', { class: 'wl-result', hidden: true });
   const diffOpen = h('button', { type: 'button', class: 'btn btn-secondary wl-diff-open', hidden: true, text: 'How they differ' });
   const help = h('div', { class: 'wl-help', hidden: true });
-  const verdict = h('div', { class: 'wl-verdict' }, legend, sayEl, result, diffOpen, help);
+  const verdict = h('div', { class: 'wl-verdict' }, sayEl, result);
+  const slot_ = h('div', { class: 'wl-slot' }, head, verdict);
   const toolRow = h('div', { class: 'wl-tools', role: 'group', 'aria-label': 'Writing help' });
-  // S25 B6: "unverified" once per screen, one line
   const confKind = item.entry ? confidenceKind(item.entry, item.id) : 'low';
-  // design 2 #6: the chip alone; its sentence opens from it
-  const conf = h('div', { class: 'wl-conf ww-honest', 'data-confidence': confKind }, confidenceLabel(confKind, null, confKind === 'low' ? { help: CONF_LOW } : {}));
-  if (opts.conf === false || opts.inLesson) conf.hidden = true;   // a lesson step keeps its short tab loop
+  // S35: one small mark, no text label; a tap says what it means
+  const conf = confidenceMark(confKind);
+  const foot = h('div', { class: 'wl-foot' }, opts.conf === false || opts.inLesson ? null : conf, toolRow);
   // S25 D6: "How they differ" is a sheet over the screen (the lesson feedback sheet's look); "Got it" closes it
   const diffBox = h('div', { class: 'wl-sheet wl-diff', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `wl-diff-t-${++uid}` });
   const sheet = h('div', { class: 'wl-sheet-backdrop', hidden: true }, diffBox);
-  el.append(top_, target, head, padCol, verdict, toolRow, conf, sheet, live);
+  if (!opts.close) top_.dataset.bare = '';
+  el.append(...[top_, target, slot_, padCol, about, foot, sheet, live].filter(Boolean));
   root.replaceChildren(el);
 
   // the instruction line: plain text, set once per stage
@@ -281,6 +291,7 @@ export function mountLadder(root, item, opts = {}) {
   function say(text, hint = false, speak = false) {
     sayEl.replaceChildren(...(Array.isArray(text) ? text : [text]).filter(x => x !== null && x !== undefined));
     sayEl.toggleAttribute('data-hint', hint);
+    slot_.toggleAttribute('data-said', !!sayEl.textContent);   // the message takes the instruction's place
     delete sayEl.dataset.look;
     const spoken = sayEl.textContent;
     live.textContent = '';
@@ -322,6 +333,7 @@ export function mountLadder(root, item, opts = {}) {
       if (i === stageI) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
     });
     const n = to - shownFrom + 1, k = Math.min(n, stageI - shownFrom + 1);
+    dots.hidden = false;
     stageNow.textContent = stageI > to ? '' : n > 1 ? `${STAGE_NAMES[stageI]} · step ${k} of ${n}` : STAGE_NAMES[stageI];
   }
   function setAttr() {
@@ -335,9 +347,11 @@ export function mountLadder(root, item, opts = {}) {
     if (pad) { pad.destroy(); pad = null; }
     body.replaceChildren(); actions.replaceChildren(); toolRow.replaceChildren();
     result.hidden = true; result.replaceChildren(); help.hidden = true; help.replaceChildren(); showDiff(null);
-    diffOpen.hidden = true; setLegend(null); say('');
-    el.removeAttribute('data-result'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
-    fails = 0; shownHelp = false; graded = null; tools = null;
+    diffOpen.hidden = true; say('');
+    const pl = slot_.querySelector('.draw-line');
+    if (pl) pl.remove();
+    el.removeAttribute('data-result'); el.removeAttribute('data-close'); el.removeAttribute('data-showing'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
+    fails = 0; shownHelp = false; graded = null; tools = null; row = null;
     head.hidden = false;
   }
 
@@ -580,11 +594,12 @@ export function mountLadder(root, item, opts = {}) {
     if (stageI > to) { finish(); return; }
     const key = KEYS[stageI];
     buildTarget(key);
-    if (key === 'trace' && item.cluster && !seenIt()) { seeIt(); return; }
+    if ((key === 'trace' && item.cluster || item.syllable) && !seenIt()) { seeIt(); later(sizePad, 0); return; }
     if ((key === 'watch' || key === 'trace') && item.entry) strokeStage();
     else if (key === 'watch') watchPlain();
     else padStage(key);
     speakLine();
+    sizePad();
     later(sizePad, 0);
   }
 
@@ -593,25 +608,36 @@ export function mountLadder(root, item, opts = {}) {
   function seenIt() {
     if (opts.seeIt === false || SEEN.has(item.id)) return true;
     const r = prog.getItem(item.id);
-    return !!(r.passes || r.fails || r.skips || r.last);
+    if (r.passes || r.fails || r.skips || r.last) return true;
+    // S36 item 6: a sign is shown joining its letter once, the first time any syllable with it is written;
+    // a syllable whose shape changes is always shown
+    if (!item.syllable || isIrregular(item.id)) return false;
+    const end = `+${item.parts[1]}`;
+    return [...Object.keys(prog.allItems()), ...SEEN].some(id => id.startsWith('S:') && id.endsWith(end));
   }
   function seeIt() {
     el.dataset.stage = 'see';
+    // S39 S6: this step only shows, so it has its own name; the numbered stages begin after it
+    dots.hidden = true;
+    stageNow.textContent = SEE_NAME;
+    const syl = !!item.syllable, odd = syl && isIrregular(item.id);
     let firstEver = false;
     try { const s = store.get('writing') || {}; firstEver = !s.joinedIntro; } catch { firstEver = false; }
-    const parts = (item.cluster && item.cluster.ids || []).map(id => (item.letters || []).find(l => l.id === id)).filter(Boolean);
-    instruct('See it: two letters join into one.');
+    const parts = (syl ? item.parts : item.cluster && item.cluster.ids || []).map(id => (item.letters || []).find(l => l.id === id)).filter(Boolean);
+    instruct(parts.length < 2 ? 'Look at the joined letter.' : odd ? 'Together, the letter and the sign take a new shape.' : syl ? 'The letter and the sign become one syllable.'
+      : 'The two letters on the left are written as the one on the right.');
     const sum = parts.length >= 2
       ? h('p', { class: 'wl-see-sum', lang: 'te' }, teNode(parts[0].glyph, { class: 'wl-see-te' }), h('span', { class: 'wl-see-op', 'aria-label': 'plus', text: '+' }),
         teNode(parts[1].glyph, { class: 'wl-see-te' }), h('span', { class: 'wl-see-op', 'aria-label': 'makes', text: '=' }), teNode(item.display, { class: 'wl-see-te wl-see-joined' }))
       : h('p', { class: 'wl-see-sum' }, teNode(item.display, { class: 'wl-see-te wl-see-joined' }));
-    const note = item.letter && item.letter.shape_note ? noteNode('p', 'wl-note', item.letter.shape_note) : null;
-    const intro = firstEver ? h('p', { class: 'wl-see-intro', text: 'Joined letters: when two consonants meet with no vowel between them, the second is written small, below or beside the first.' }) : null;
+    // in a lesson the card just before this step has said it
+    const note = !opts.inLesson && item.letter && item.letter.shape_note ? noteNode('p', 'wl-note', item.letter.shape_note) : null;
+    const intro = firstEver && !syl ? h('p', { class: 'wl-see-intro', text: 'Joined letters: when two consonants meet with no vowel between them, the second is written small, below or beside the first.' }) : null;
     body.append(h('div', { class: 'wl-see' }, intro, sum, note));
-    const go = btn('Next: Trace', 'btn-main wl-next wl-see-next', () => {
+    const go = btn(`Next: ${STAGE_NAMES[stageI]}`, 'btn-main wl-next wl-see-next', () => {
       SEEN.add(item.id);
       if (record) prog.record(item.id, stageI, 'shown');
-      try { const s = store.get('writing') || { items: {} }; s.joinedIntro = true; store.set('writing', s); } catch { /* banner */ }
+      if (!syl) try { const s = store.get('writing') || { items: {} }; s.joinedIntro = true; store.set('writing', s); } catch { /* banner */ }
       start(); focus(head);
     });
     actions.append(go);
@@ -654,7 +680,7 @@ export function mountLadder(root, item, opts = {}) {
     head.hidden = true;   // the panel has its own instruction line; one line, not two
     let traceFails = 0;
     sub = mountDraw(slot, item.id, {
-      ladder: true, letter: item.letter, data: opts.strokes ? opts.strokes : undefined,
+      ladder: true, lineHost: slot_, letter: item.letter, data: opts.strokes ? opts.strokes : undefined,
       onStage: s => {
         if (s === 'trace' && stageI === 0) {
           if (record) prog.record(item.id, 0, 'pass');
@@ -676,6 +702,7 @@ export function mountLadder(root, item, opts = {}) {
       onTraced: () => {
         const res = { q: Math.max(40, 100 - 12 * traceFails), stars: traceFails === 0 ? 3 : traceFails <= 2 ? 2 : 1 };
         stageDone('pass', res, traceFails === 0);
+        if (opts.inLesson && record) prog.atCopy(item.id);   // S36 item 9: its own practice starts at Copy
         showPass(res, traceFails === 0 ? 'Every stroke right first time.' : 'Traced. Each stroke is right now.');
       },
     });
@@ -683,6 +710,7 @@ export function mountLadder(root, item, opts = {}) {
       if (!alive) return;
       if (!ok) { sub = null; head.hidden = false; if (stageI === 0) watchPlain(); else padStage('trace'); return; }
       if (stageI === 1) { const b = slot.querySelector('.draw-myturn'); if (b) b.click(); }
+      sizePad();
     });
   }
 
@@ -744,8 +772,9 @@ export function mountLadder(root, item, opts = {}) {
     // S25 D5: Trace: the model filled (3:1 on the pad); Fade: a dotted outline until most of it is written
     const startAlpha = key === 'trace' || key === 'fade' ? 1 : 0;
     const startStyle = key === 'fade' ? 'outline' : 'fill';
-    const undo = btn('Undo', 'btn-secondary wl-undo', () => { pad.undo(); clearTimeout(timer); el.removeAttribute('data-result'); setUndo(); fadeModel(); });
-    const clear = btn('Clear', 'btn-secondary wl-clear', () => { pad.clear(); clearTimeout(timer); el.removeAttribute('data-result'); clearVerdict(); setUndo(); fadeModel(); });
+    const undo = btn('Undo', 'btn-secondary wl-undo', () => { pad.undo(); clearTimeout(timer); unfail(); setUndo(); fadeModel(); });
+    const wipe = () => { pad.clear(); clearTimeout(timer); unfail(); clearVerdict(); setUndo(); fadeModel(); };
+    const clear = btn('Clear', 'btn-secondary wl-clear', wipe);
     function fadeModel() {
       if (key !== 'fade' || !pad) return;
       const done = t0 && pad.inkLength() >= FADE_AT * Math.max(1, t0.len);
@@ -757,7 +786,27 @@ export function mountLadder(root, item, opts = {}) {
       if (pad) pad.setHint(none ? hintPoint(key) : null);
       if (tools) tools();
     }
-    actions.append(undo, clear, chk);
+    // S36 item 4: after a failed drawing "Try again" (it clears) stands where Check was, with "Show me" beside it.
+    // A second tap meant for Check must not wipe the box before the message is read.
+    let failedAt = 0;
+    const retry = btn('Try again', 'btn-main wl-retry', () => { if (performance.now() - failedAt > 400) { wipe(); focusPad(); } });
+    const show = btn('Show me', 'btn-secondary wl-showme', () => showModelHelp());
+    const mine = btn('My turn', 'btn-main wl-myturn', () => { endShowing(); wipe(); focusPad(); });
+    actions.append(undo, clear, show, chk, retry, mine);
+    let rowNow = '';
+    row = () => {
+      const st = el.hasAttribute('data-showing') ? 'show' : el.dataset.result === 'fail' ? 'fail' : 'write';
+      if (st === rowNow) return;
+      const had = actions.contains(document.activeElement);
+      rowNow = st;
+      if (st === 'fail') failedAt = performance.now();
+      for (const b of [undo, clear, chk]) b.hidden = st !== 'write';
+      for (const b of [show, retry]) b.hidden = st !== 'fail';
+      mine.hidden = st !== 'show';
+      // the button just used went away: focus goes to the one in its place
+      if (had) { if (st === 'fail') focus(retry); else if (st === 'show') focus(mine); else focusPad(); }
+    };
+    row();
 
     const mount = () => {
       if (pad) pad.destroy();
@@ -772,12 +821,14 @@ export function mountLadder(root, item, opts = {}) {
           clearTimeout(timer);
           endShowing();
           if (pad && (pad.marked() || pad.comparing())) {
-            const wasMarked = pad.marked();
-            pad.unmark(); pad.compare(null); el.removeAttribute('data-result'); setLegend(null);
-            if (recall && wasMarked) pad.clear();
+            pad.unmark(); pad.compare(null);
           }
+          // from memory, the next stroke after a wrong try starts a new drawing (with or without marks shown)
+          if (pad && recall && el.dataset.result === 'fail') pad.clear();
+          if (el.dataset.result === 'fail') { unfail(); say(''); diffOpen.hidden = true; if (tools) tools(); }
           if (pad) pad.setHint(null);
         },
+        onResting: () => say('Another finger is resting on the pad.', false, true),
         onPenUp: () => {
           fadeModel();
           setUndo();
@@ -870,11 +921,12 @@ export function mountLadder(root, item, opts = {}) {
     return c;
   }
 
-  // the tools row: Hints (Fade / Copy with stroke data), Compare, Replay mine, I wrote it right
+  // S36 item 4: the tools row under the buttons: "I wrote it right" or "How they differ" after a failed drawing,
+  // and "More", which holds the rest (Hints, Compare, Replay mine, Skip)
+  function unfail() { el.removeAttribute('data-result'); el.removeAttribute('data-close'); if (row) row(); }
+  function focusPad() { const cv = el.querySelector('[data-pad] canvas'); if (cv) focus(cv); }
   function toolsFor(key) {
     const recall = memoryStage(key);
-    // S18: in a lesson the row stays short (shorter Tab loop): no Hints toggle (the Write screen's setting
-    // applies), and Compare / Replay mine only after a failed check
     const lesson = !!opts.inLesson;
     const hintsBtn = (key === 'fade' || key === 'copy') && item.entry && !lesson
       ? btn('', 'btn-quiet wl-hints', () => {
@@ -887,50 +939,59 @@ export function mountLadder(root, item, opts = {}) {
     if (hintsBtn) hintsBtn.textContent = hintsOn() ? 'Hints: on' : 'Hints: off';
     const cmp = btn('Compare', 'btn-quiet wl-compare', () => compare(), { 'aria-pressed': 'false' });
     const rep = btn('Replay mine', 'btn-quiet wl-replay', () => replayMine());
+    const skip = btn('Skip for now', 'btn-quiet wl-skip', () => skipItem());
+    skip.setAttribute('aria-label', 'Skip for now: it comes back in your next practice');
     const ok = btn('I wrote it right', 'btn-quiet wl-override', () => override());
+    const list = [hintsBtn, cmp, rep, skip].filter(Boolean);
+    const menu = h('div', { class: 'wl-menu', id: `wl-menu-${++uid}`, role: 'group', 'aria-label': 'More help', hidden: true }, list);
+    const more = btn('More', 'btn-quiet wl-more', () => openMenu(menu.hidden), { 'aria-expanded': 'false', 'aria-controls': menu.id });
+    const wrap = h('div', { class: 'wl-more-wrap' }, menu, more);
+    function openMenu(on) {
+      menu.hidden = !on;
+      more.setAttribute('aria-expanded', String(on));
+      if (on) { const f = list.find(b => !b.hidden); if (f) focus(f); }
+    }
+    // a choice, a press elsewhere, Escape or leaving with Tab closes it
+    menu.addEventListener('click', e => { if (e.target.closest('button')) { const back = menu.contains(document.activeElement); openMenu(false); if (back) focus(more); } });
+    wrap.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); e.stopPropagation(); openMenu(false); focus(more); } });
+    wrap.addEventListener('focusout', e => { if (e.relatedTarget && !wrap.contains(e.relatedTarget)) openMenu(false); });
+    closeMenu = e => { if (!menu.hidden && !(e && wrap.contains(e.target))) openMenu(false); };
+    toolRow.replaceChildren(diffOpen, ok, wrap);
     return () => {
+      if (row) row();
       const has = !!(pad && pad.count());
       const failed = el.dataset.result === 'fail';
       const passedNow = el.dataset.result === 'pass';
-      // Recall: the model only after a fail or a pass (never on demand before)
-      const showCmp = has && (!recall || failed || passedNow) && (!lesson || failed);
-      cmp.hidden = !showCmp;
+      // From memory: the model only after a fail or a pass (never on demand before)
+      cmp.hidden = !(has && (!recall || failed || passedNow) && (!lesson || failed));
       // S25 F6: the on state shows by more than an outline: pressed look, aria-pressed, "Hide model"
       const on = !!(pad && pad.comparing());
       cmp.setAttribute('aria-pressed', String(on));
       cmp.classList.toggle('is-on', on);
       cmp.textContent = on ? 'Hide model' : 'Compare';
       rep.hidden = !has || (lesson && !failed);
-      ok.hidden = !(recall && failed && !passedNow);
-      const list = [hintsBtn, cmp, rep, ok].filter(Boolean);
-      if (toolRow.children.length !== list.length) toolRow.replaceChildren(...list);
-      toolRow.hidden = list.every(b => b.hidden);
+      skip.hidden = passedNow || (lesson && !fails);   // a lesson step has its own "Can't draw now"
+      ok.hidden = !(recall && failed);
+      wrap.hidden = list.every(b => b.hidden);
     };
   }
+  let closeMenu = null;
+  const onOutside = e => { if (closeMenu) closeMenu(e); };
+  document.addEventListener('pointerdown', onOutside, true);
 
   async function compare() {
     if (!pad || !pad.count()) return;
-    if (pad.comparing()) { pad.compare(null); legendMarks.delete('model'); setLegend(legendMarks); if (tools) tools(); return; }
+    if (pad.comparing()) { pad.compare(null); if (el.dataset.result !== 'fail') say(''); if (tools) tools(); return; }
     let res = graded;
     if (!res || res.__strokes !== pad.count()) { try { res = await grade(); } catch { res = null; } }
     if (!res || !pad) return;
     pad.compare(res.fits);
-    if (res.fits && res.fits.length) { legendMarks.add('model'); setLegend(legendMarks); }
     if (tools) tools();
-    if (el.dataset.result !== 'fail') say('The dotted outline under your writing is the model.', false, true);
+    if (el.dataset.result !== 'fail') say('The dotted outline is the model.', false, true);
   }
 
-  // S25 D2: the legend line lists only the marks now on the pad, each with a small sample and one word
-  let legendMarks = new Set();
-  const LEGEND = [['missing', 'missing'], ['extra', 'extra'], ['differs', 'differs'], ['model', 'model']];
-  function setLegend(marks) {
-    legendMarks = marks instanceof Set ? marks : new Set(marks || []);
-    const list = LEGEND.filter(([k]) => legendMarks.has(k));
-    legend.replaceChildren(...list.map(([k, w]) => h('li', { 'data-mark': k }, h('span', { class: 'wl-lg-sample', 'aria-hidden': 'true' }), h('span', { text: w }))));
-    legend.hidden = !list.length;
-  }
   function clearVerdict() {
-    say(''); setLegend(null); diffOpen.hidden = true;
+    say(''); diffOpen.hidden = true;
     if (pad) pad.compare(null);
     if (tools) tools();
   }
@@ -952,18 +1013,38 @@ export function mountLadder(root, item, opts = {}) {
     }
     return Math.max(0, used);
   }
-  // design 2 #4: one pad side per window size, the same in a lesson and in the trainer, for the Watch/Trace
-  // panel and the pad alike. It comes from the window and the column only: a verdict, a "Stuck?" panel or a
-  // sheet that appears later never resizes it (what appears below the pad is scrolled into view instead).
+  // S36 item 8 (WRT-18): the pad takes the free space: the window less everything around it, measured. It is
+  // measured when a stage opens and when the window changes, never after a check: the message has its own two
+  // lines, so nothing moves while the learner writes.
   function sizePad() {
     if (!alive) return;
     const twoCol = getComputedStyle(el).getPropertyValue('--wl-cols').trim() === '2';
     // two columns: the pad column takes what the 260 px text column and the 24 px gap leave
     const colW = Math.floor(twoCol ? (el.clientWidth || 640) - 260 - 24 : (padCol.clientWidth || el.clientWidth || 320));
-    // design 5: a word reserves its strip and longer rows (wordPad); on a short phone the strip goes beside the pad
-    const wp = item.word && !twoCol ? wordPad(window.innerHeight, colW, item.word.units.length) : null;
-    el.style.setProperty('--wl-pad', `${wp ? wp.pad : padSide(window.innerHeight, colW, twoCol)}px`);
-    if (wp && wp.side && body.querySelector('.wl-strip')) {
+    const vh = window.innerHeight;
+    const strip = body.querySelector('.wl-strip');
+    const box = body.querySelector('.wl-box, .draw-box, .wl-watch-box');
+    let chrome;   // undefined: nothing to measure yet, the old fixed allowance
+    if (box && el.isConnected && el.getBoundingClientRect().height) {
+      // a lesson step and the review tail have their own buttons under the ladder
+      const outer = (!twoCol && el.closest('.ex-draw, .ww-tail')) || (twoCol ? padCol : el);
+      const bars = bottomBars();
+      const bodyH = body.getBoundingClientRect().height;
+      // a word's strip is reckoned in wordPad; the stroke panel's own buttons are part of what is around the pad
+      const low = outer.getBoundingClientRect().bottom + window.scrollY - bodyH + (strip ? 0 : bodyH - box.getBoundingClientRect().height);
+      const tail = outer.querySelector('.ex-actions');
+      // the step's own bar sticks to the bottom: it is part of `outer`, not on top of it
+      // a small gap, and room for a message of three lines (two have their place already)
+      chrome = Math.ceil(low + (tail && outer.contains(tail) ? 0 : bars) + (item.word ? 28 : 23));   // a word's line holds Telugu: taller
+      if (vh - chrome < 0) chrome = undefined;
+    }
+    const nu = item.word ? item.word.units.length : 0;
+    const more = nu ? (Math.ceil(nu / Math.max(1, Math.floor((colW + 6) / 50))) - 1) * 50 : 0;   // a long word's second strip row
+    const wp = nu && strip && !twoCol ? wordPad(vh, colW, nu, chrome, chrome === undefined ? WORD_ROWS : more) : null;
+    const side = wp ? wp.pad : padSide(vh, colW, twoCol, chrome === undefined ? undefined : chrome + (item.word && strip ? STRIP_ROW : 0));
+    const px = `${side}px`;
+    if (el.style.getPropertyValue('--wl-pad') !== px) el.style.setProperty('--wl-pad', px);
+    if (wp && wp.side) {
       el.dataset.strip = 'side';
       el.style.setProperty('--wl-strip-rows', String(wp.rows));
       el.style.setProperty('--wl-strip-w', `${wp.stripW}px`);
@@ -1018,15 +1099,17 @@ export function mountLadder(root, item, opts = {}) {
     const t = await getTarget(text);
     const rivals = [];
     let parts = [];
-    if (!seq) for (const r of opts.rivals || []) { try { rivals.push(await getTarget(r.text, { carrier: item.sign ? null : r.carrier })); } catch { /* skip */ } }
+    if (!seq) for (const r of itemRivals) { try { rivals.push(await getTarget(r.text, { carrier: item.sign ? null : r.carrier })); } catch { /* skip */ } }
     // a word's akshara, one at a time: its look-alikes (first letter or a vowel sign swapped)
     if (seq) for (const x of syllableRivals(text, item.word.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
     // S20: an akshara holding a joined letter: the part check and look-alike joined letters, as in a word cell
-    let subRivals = [];
+    let subRivals = [], seqNear = [];
     if (seq) {
       const cc = await cellTargets(t, text, item.word.letters || []);
       for (const r of cc.rivals) if (!rivals.includes(r)) rivals.push(r);
       parts = cc.parts; subRivals = cc.rivals;
+      seqNear = cc.near.filter(r => !rivals.includes(r));   // S38: the other joined letters of the course
+      rivals.push(...seqNear);
     }
     // S19: a syllable item gets the same look-alikes; a joined letter its look-alikes and the base-alone check
     // S20: and the kind's measured settings (targets.js CL.over / SYL.over), as checks/write/accuracy.html runs them
@@ -1037,13 +1120,21 @@ export function mountLadder(root, item, opts = {}) {
       parts = xp; kindOver = xo;
     }
     await frameRivals(t, rivals);   // S20: look-alikes in the target's frame for the difference-region check
-    const r = gradeShape(t, pad.strokes(), gradeKey(key), { ...kindOver, rivals, parts, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
-      ...(seq ? { subRivals, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
+    const r = gradeShape(t, pad.strokes(), gradeKey(key), { ...kindOver, rivals, parts,
+      entry: !seq && !item.syllable && !item.cluster ? item.entry || null : null, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
+      ...(seq ? { subRivals, near: seqNear, nearK: CL.cellNearK, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
     if (r.diff) r.diff.pl = t.pl;
     // marks on the pad: the missing runs undo the grader's normalise, so they sit on the aligned model
     const off = r.map([0, 0]), s = r.s || 1;
-    const inv = q => [(q[0] - off[0]) / s, (q[1] - off[1]) / s];
-    r.padMarks = { missing: (r.missing || []).map(run => run.map(inv)), extra: r.extra || [] };
+    const inv = typeof r.inv === 'function' ? r.inv : q => [(q[0] - off[0]) / s, (q[1] - off[1]) / s];
+    // a stroke that was left out is drawn whole; otherwise the unwritten runs
+    const gone = r.missingStroke && r.missingStroke.pts ? [r.missingStroke.pts] : (r.missing || []);
+    r.padMarks = { missing: gone.map(run => run.map(inv)), extra: r.extra || [] };
+    if (r.place && r.place.box) {   // the one spot to look at, ringed
+      const [a, b, c, d] = r.place.box, q = [[a, b], [c, b], [a, d], [c, d]].map(inv);
+      r.padSpot = [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))];
+    }
+    r.padFirst = r.first && r.first.at ? inv(r.first.at) : null;
     const f = fitFor(r, t.pl);
     r.fits = f ? [f] : [];
     r.__strokes = pad.count();
@@ -1091,7 +1182,7 @@ export function mountLadder(root, item, opts = {}) {
       play.addEventListener('click', () => { try { audio.play(info, soundSettings()); } catch { /* no sound */ } });
     }
     return ['That looks like ', teNode(text, { class: 'wl-inline-te' }), ' ', h('span', { class: 'wl-look-rom', text: info.rom }), play,
-      '. Look at the model again.'];
+      '. Look at the model.'];
   }
 
   function diagInk(res) {
@@ -1119,16 +1210,22 @@ export function mountLadder(root, item, opts = {}) {
         all = { ...res, q: Math.round(seq.res.reduce((a, r) => a + r.q, 0) / seq.res.length), stars: Math.min(...seq.res.map(r => r.stars || 1)) };
       }
       const firstTry = fails === 0;
-      if (res.borderline) diag.log({ id: item.id, stage: key, kind: 'borderline', text: item.text, scores: all, ...diagInk(res) });
-      if (fails >= 2) diag.log({ id: item.id, stage: key, kind: 'tries', tries: fails + 1, text: item.text, scores: all, ...diagInk(res) });
+      if (res.borderline && !own) diag.log({ id: item.id, stage: key, kind: 'borderline', text: item.text, scores: all, ...diagInk(res) });
+      if (fails >= 2 && !own) diag.log({ id: item.id, stage: key, kind: 'tries', tries: fails + 1, text: item.text, scores: all, ...diagInk(res) });
       stageDone('pass', all, firstTry);
-      showPass(all, praise(all));
+      // right shape, another order: say where the usual writing starts, once, with a dot there
+      const odd = !seq && res.order === 'other' && res.first && res.first.phrase;
+      showPass(all, odd ? `Right shape. Usual order: start ${res.first.phrase}.` : praise(all));
+      if (odd && res.padFirst && pad) pad.setHint(res.padFirst);
       return;
     }
     if (auto) return;   // an automatic check only ever passes; a fail needs the learner's Check
-    wsound.fail();
-    fails += 1; setAttr();
+    // a close call (one look-alike is the only doubt) is a question, not a failure: nothing is counted
+    const close = !!res.close;
+    if (!close) { wsound.fail(); fails += 1; }
+    setAttr();
     el.dataset.result = 'fail';
+    el.toggleAttribute('data-close', close);
     // S20: a look-alike fail shows how the two differ (under the buttons); the line names the look-alike
     const cell = layout && res.cells ? res.cells[res.bad] : null;
     // not at Recall: the panel draws the target, which Recall hides until a pass (S17)
@@ -1155,24 +1252,20 @@ export function mountLadder(root, item, opts = {}) {
       const byCost = !!(me && me.cost < costs.own * SHAPE_CFG.rivalK - SHAPE_CFG.rivalD);
       if (nameLookAlike(costs, rivalText, !byCost)) named = rivalText;
     }
-    const useDif = dif && dif.pl && named ? dif : null;
+    const useDif = dif && dif.pl && named && !res.missingStroke && !res.mirrored ? dif : null;
     const src = cell || res;
     const poorFit = !named && costs && costs.own > LOOK_POOR;
-    const marks = { ...(res.padMarks || res), spot: useDif ? spot : null, spotTight: !!(useDif && spot && dif.tight) };
-    pad.mark(marks);
+    const marks = { ...(res.padMarks || res), spot: useDif ? spot : (!cell && !res.missingStroke && res.padSpot) || null, spotTight: !!(useDif && spot && dif.tight) };
+    // nothing like the letter: the outline alone, not a dozen marks
+    if (!poorFit || res.missingStroke) pad.mark(marks);
     pad.compare(res.fits);
-    if (memoryStage(key) && fails === 1 && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
-    const tail = memoryStage(key) ? 'Write it again.' : 'Write over it or clear and try again.';
-    // the legend: only the marks now on the pad
-    const lg = new Set();
-    if ((marks.missing || []).some(m => m && m.length)) lg.add('missing');
-    if (marks.spot) lg.add('differs');
-    else if ((marks.extra || []).some(m => m && m.length)) lg.add('extra');
-    if (res.fits && res.fits.length && pad.comparing()) lg.add('model');
-    setLegend(lg);
+    if (memoryStage(key) && fails === 1 && !close && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
     let hint = named ? (cell ? cell.hint : res.hint) : (src.plainHint || res.hint);
-    if (named) hint = lookLine(named, info);
-    else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), ' yet. Clear and try again, or tap Show me.'];
+    // on Check, in this order: a stroke left out, a mirrored letter, a close call, then the older rules
+    if (res.missingStroke || res.mirrored) hint = res.hint || hint;
+    else if (close && named) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), '? Look at the ring.'];
+    else if (named) hint = lookLine(named, info);
+    else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), ' yet.'];
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
     showDiff(useDif);
@@ -1181,20 +1274,15 @@ export function mountLadder(root, item, opts = {}) {
       if (!PAIRS_SHOWN.has(pk)) { PAIRS_SHOWN.add(pk); openSheet(); } else diffOpen.hidden = false;
     }
     const hintParts = h => (Array.isArray(h) ? h : [h || 'Not quite.']);
-    // design 2 #5: one instruction, not two ("... try again. Write it again.")
-    const saysAgain = /\b(again|clear)\b/i.test(hintParts(hint).map(x => (typeof x === 'string' ? x : '')).join(''));
-    const tailNow = saysAgain ? '' : ` ${tail}`;
     if (item.word) {
-      const i = layout ? res.bad : seq.j;
-      const te = item.word.units[i];
-      const empty = (res.why || []).includes('empty');
-      say([`The ${ordinal(i)} syllable, `, teNode(te, { class: 'wl-inline-te' }), `, needs work. `, ...hintParts(hint), empty ? '' : tailNow], true);
-    } else say([...hintParts(hint), tailNow], true);
+      const te = item.word.units[layout ? res.bad : seq.j];
+      // the sentences about its looks already name the syllable
+      say((named || poorFit) && !res.missingStroke && !res.mirrored ? hintParts(hint) : [teNode(te, { class: 'wl-inline-te' }), ': ', ...hintParts(hint)], true);
+    } else say(hintParts(hint), true);
     sayEl.dataset.look = named ? 'named' : poorFit ? 'poor' : 'plain';   // design 3 #1: which message rule spoke
     revealAfterCheck();
     if (tools) tools();
     showVerdict();
-    if (fails >= FAILS_FOR_HELP && !shownHelp) offerHelp(() => showModelHelp());
   }
 
   // met: taught by a finished letter lesson (the taught set), or the item now being practised. A syllable or
@@ -1238,7 +1326,7 @@ export function mountLadder(root, item, opts = {}) {
     if (!pad) return;
     clearTimeout(timer);
     const key = KEYS[stageI];
-    pad.unmark(); pad.compare(null); setLegend(null);
+    pad.unmark(); pad.compare(null);
     // design 3 #5: help clears the fail state (border, verdict), so My turn is the one primary
     el.removeAttribute('data-result'); diffOpen.hidden = true; showDiff(null);
     const strokesOf = fit && item.entry && !seq ? item.entry.strokes.map(s => s.map(fit.map)) : null;
@@ -1253,25 +1341,8 @@ export function mountLadder(root, item, opts = {}) {
       });
     } else pad.setModel(1, 'fill');
     el.dataset.showing = '';
-    say('Here it is. Look, listen, then tap My turn.', false, true);
+    say('Look at it, then tap My turn.', false, true);
     playSound();
-    const mine = btn('My turn', 'btn-main wl-myturn', () => {
-      delete el.dataset.showing;
-      if (pad) {
-        pad.clear();
-        if (key === 'trace') pad.setModel(1, 'fill');
-        else if (key === 'fade') pad.setModel(1, 'outline');
-        else pad.setModel(0);
-      }
-      el.removeAttribute('data-result');
-      mine.remove();
-      say('');
-      if (tools) tools();
-      const cv = el.querySelector('[data-pad] canvas');
-      if (cv) focus(cv);
-    });
-    const ha = help.querySelector('.wl-help-actions');
-    if (ha && !ha.querySelector('.wl-myturn')) ha.prepend(mine);
     if (tools) tools();
   }
   // drawing during Show me is the learner's turn: the model goes back to the stage's own, the ink stays
@@ -1284,9 +1355,8 @@ export function mountLadder(root, item, opts = {}) {
       else if (key === 'fade') pad.setModel(1, 'outline');
       else pad.setModel(0);
     }
-    const m = help.querySelector('.wl-myturn');
-    if (m) m.remove();
     say('');
+    if (tools) tools();
   }
 
   function unitPassed(res) {
@@ -1294,9 +1364,9 @@ export function mountLadder(root, item, opts = {}) {
     if (!seq.ink) seq.ink = [];
     if (pad) seq.ink[seq.j] = pad.strokes();
     seq.j += 1;
-    setLegend(null); diffOpen.hidden = true; showDiff(null);
+    diffOpen.hidden = true; showDiff(null);
     fails = 0; setAttr();
-    el.removeAttribute('data-result');
+    unfail();
     say(`Good. Now the ${ordinal(seq.j)} syllable.`, false, true);
     if (seqMount) seqMount();
     if (tools) tools();
@@ -1305,24 +1375,22 @@ export function mountLadder(root, item, opts = {}) {
   function override() {
     if (!pad || el.dataset.result !== 'fail' || !memoryStage(KEYS[stageI])) return;
     const res = graded;
-    diag.log({ id: item.id, stage: KEYS[stageI], kind: 'override', tries: fails, text: item.text, scores: res || {}, ...diagInk(res) });
+    if (!own) diag.log({ id: item.id, stage: KEYS[stageI], kind: 'override', tries: fails, text: item.text, scores: res || {}, ...diagInk(res) });
     const r = { q: 0, stars: 1, override: true };
+    // in a word it speaks for this syllable only: the others are still to write
+    if (seq && seq.j < item.word.units.length - 1) { unitPassed(r); return; }
     stageDone('pass', r, false, true);
-    showPass(r, 'Counted as right, with one star. Thank you: this helps make the checker fairer.');
+    showPass(r, 'Counted as right, with one star.');
   }
 
   function offerHelp(showMe) {
     shownHelp = true;
     help.hidden = false;
-    // design 4 #5: one compact row ("Stuck?" + Show me + Skip) that fits under the verdict line at 360x740,
-    // so the page does not scroll and the pad stays put; Skip names what it does in its accessible name
-    // (and in the note after it: "It comes back in your next practice").
+    // the stroke panel (Watch, Trace) has no "Try again": after three wrong strokes its help comes into the tools row
     help.replaceChildren(
-      h('p', { class: 'wl-help-text', text: 'Stuck?' }),
-      h('div', { class: 'wl-help-actions' },
-        btn('Show me', 'btn-secondary wl-showme', () => showMe()),
-        btn('Skip', 'btn-quiet wl-skip', () => skipItem(), { 'aria-label': 'Skip for now: it comes back in your next practice' })));
-    showVerdict();
+      btn('Show me', 'btn-secondary wl-showme', () => showMe()),
+      btn('Skip for now', 'btn-quiet wl-skip', () => skipItem()));
+    toolRow.append(help);
   }
 
   function showPass(res, text) {
@@ -1337,12 +1405,13 @@ export function mountLadder(root, item, opts = {}) {
     // Recall hides the target until it is written; after the pass it shows in the target head
     result.replaceChildren(starsNode(n), h('p', { class: 'wl-praise', text }));
     say(`${STAGE_NAMES[stageI]} passed.`, false, true);
-    setLegend(null); diffOpen.hidden = true; closeSheet(false);
+    diffOpen.hidden = true; closeSheet(false);
     revealAfterCheck();
     if (KEYS[stageI] === 'listen') showMeaning();   // after the pass the meaning is shown too
     if (pad && pad.marked()) pad.unmark();
     if (pad && pad.comparing()) pad.compare(null);
     if (seq) { if (pad && seq.ink) seq.ink[seq.j] = pad.strokes(); seq.j = item.word.units.length; stripNode(true); }
+    if (seq && seq.ink) keepInk(item, seq.ink);   // S36 item 12: for the week's picture
     help.hidden = true;
     const nb = nextBtn();
     actions.replaceChildren(...(nb ? [nb] : []));
@@ -1362,6 +1431,7 @@ export function mountLadder(root, item, opts = {}) {
     pad: () => pad,
     diff: () => lastDiff,
   };
+  const own = isMine(item.id);   // a family name never goes into the writing log
 
   const ready = fontReady().then(() => { if (alive) start(); return true; });
   return {
@@ -1371,6 +1441,7 @@ export function mountLadder(root, item, opts = {}) {
       clearTimeout(timer);
       for (const t of timers) clearTimeout(t);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('pointerdown', onOutside, true);
       if (sub) sub.destroy();
       if (pad) pad.destroy();
     },

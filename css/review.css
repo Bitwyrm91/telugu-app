@@ -12,7 +12,6 @@
   gap: 8px;
 }
 @media (min-width: 820px) { .rv-card, .st-card { padding: 24px; } }
-.rv-due { border-left: 4px solid var(--primary); }
 .rv-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
 .rv-count { color: var(--primary); font-weight: 700; }
 .rv-sub, .rv-next { margin: 0; color: var(--ink-2); }
@@ -21,6 +20,8 @@
 .rv-start { min-width: min(100%, 220px); }
 
 .rv-h2, .st-h2 { margin: 0 0 8px; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+.rv-mistakes { margin-top: 32px; }   /* S38 V15: the gap every section has */
+.review .part-missing { margin-bottom: 16px; }
 .rv-mistakes { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .rv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .rv-item {
@@ -41,25 +42,36 @@
 
 /* ---- stats ---- */
 .st-empty-line { margin: 0 0 16px; color: var(--ink-2); }
-.st-empty-line a { color: var(--primary); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
-.st-grid { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 720px) { .st-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.st-grid.st-grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.st-empty-line + p { margin: 0 0 24px; }
+/* plain numbers inside a card: no box in a box (S35) */
+.st-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5em), 1fr)); }   /* em: large text gives fewer columns (S39) */
 .st-tile {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.st-num { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
+.st-num { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 .st-label { color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
 /* design 3: at 150-200 % zoom on a phone the tiles stack, so a value like "12 days" never breaks inside a word */
-@media (max-width: 18.74875em) { .st-grid, .st-grid.st-grid-cards { grid-template-columns: minmax(0, 1fr); } }
-.st-card { margin-bottom: 24px; align-items: stretch; }
+@media (max-width: 18.74875em) { .st-grid { grid-template-columns: minmax(0, 1fr); } }
+.st-card { margin-bottom: 16px; align-items: stretch; }
+.st-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.st-goal { margin: 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.st-goal-more { margin: 0 0 12px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.st-goal[data-met] { color: var(--primary); font-weight: 600; }
+.st-say-list { list-style: none; margin: 0; padding: 0; }
+.st-say-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.st-say-row[hidden] { display: none; }
+.st-say-row + .st-say-row { border-top: 1px solid var(--line); }
+.st-say-text { min-width: 0; flex: 1 1 auto; }
+.st-say-row > .audio-pair { flex: none; max-width: 40%; }
+.st-say-row .audio-btn { flex: none; }
+.st-say-can { margin: 0 0 4px; font-weight: 600; overflow-wrap: break-word; }
+.st-say-text .tew { justify-content: flex-start; color: var(--ink-2); }
+.st-say-en { margin: 2px 0 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+.st-say-more { align-self: center; }
+
 .st-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
 .st-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .st-mark {

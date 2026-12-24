@@ -55,7 +55,7 @@ export async function mountSamples(page, P) {
       const yes = h('button', { type: 'button', class: 'btn btn-secondary sm-confirm-yes', text: 'Delete all' });
       const no = h('button', { type: 'button', class: 'btn btn-main sm-confirm-no', text: 'Keep them' });
       const box = h('div', { class: 'sm-confirm', role: 'alertdialog', 'aria-label': 'Delete samples' },
-        h('p', { class: 'sm-say', text: `Delete all ${plural(n, 'sample')} from this phone? This cannot be undone.` }),
+        h('p', { class: 'sm-say', text: `Delete all ${plural(n, 'sample')} from this device? This cannot be undone.` }),
         h('div', { class: 'sm-confirm-row' }, no, yes));
       no.addEventListener('click', () => { slot.replaceChildren(); del.hidden = false; del.focus(); });
       yes.addEventListener('click', () => { sm.clearAll(); startView('Your samples are deleted.'); });
@@ -81,7 +81,7 @@ export async function mountSamples(page, P) {
     body.replaceChildren(h('div', { class: 'sm-start-box' },
       note ? h('p', { class: 'sm-say sm-note', role: 'status', text: note }) : null,
       h('p', { class: 'sm-intro', text: 'Optional. You copy letters and words once each, the way you usually write. Nothing is marked and nothing counts towards your writing practice.' }),
-      h('p', { class: 'sm-intro', text: 'Your writing stays on this phone. It only leaves when you press Share samples and send the file to the app’s maker, who uses it to make the checker fairer.' }),
+      h('p', { class: 'sm-intro', text: 'Your writing stays on this device. It only leaves when you press Share samples and send the file to the app’s maker, who uses it to make the checker fairer.' }),
       h('p', { class: 'sm-say sm-count', text: r.samples.length ? `${plural(r.samples.length, 'sample')} saved (the phone keeps up to ${sm.CAP}).` : 'No samples saved yet.' }),
       warn ? h('p', { class: 'sm-warn', role: 'note' }, icon('info'),
         h('span', { text: ` This set will remove your oldest samples (set ${warn.set}, ${plural(warn.count, 'sample')}) to make room. Share them first if you have not.` })) : null,
@@ -183,7 +183,7 @@ export async function mountSamples(page, P) {
     again.addEventListener('click', () => startView());
     body.replaceChildren(h('div', { class: 'sm-done', 'data-full': full ? 'true' : 'false' },
       h('h2', { class: 'sm-done-title', text: full ? `Set ${r.set} done. Thank you.` : 'Stopped. Thank you.' }),
-      h('p', { class: 'sm-say', text: `${plural(mine, 'sample')} in this set, ${r.samples.length} saved in all. They stay on this phone until you share them.` }),
+      h('p', { class: 'sm-say', text: `${plural(mine, 'sample')} in this set, ${r.samples.length} saved in all. They stay on this device until you share them.` }),
       again,
       share(false),
       h('a', { class: 'btn btn-quiet sm-settings', href: '#/settings', text: 'Back to Settings' })));

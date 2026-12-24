@@ -7,6 +7,7 @@
 //   loadStrokes()  -> content/strokes.json (S16 letter drawing; may be missing)
 //   loadWriteWords() -> content/write-words.json (S22 writing word pool; may be missing)
 //   contentIds(units, letters) -> Set of every item id, letter id, 'L:'+letter id and lesson id
+//   missingFiles() -> the files whose last load failed (S37)
 //   audioUrl(path) -> absolute URL of an audio path written by the build
 //
 // Each file is fetched once and kept in memory. The folder is `content/` unless the page
@@ -34,6 +35,7 @@ export function audioUrl(path, loc = globalThis.location) {
 }
 
 const cache = new Map(); // url -> Promise of parsed JSON
+const missing = new Set(); // files whose last load failed
 
 function load(rel) {
   const url = new URL(rel, contentBase()).href;
@@ -42,11 +44,18 @@ function load(rel) {
       if (!r.ok) throw new Error(`Could not load ${rel} (${r.status})`);
       return r.json();
     });
-    p.catch(() => cache.delete(url)); // a failed load can be tried again
+    p.then(() => missing.delete(rel), (e) => {
+      cache.delete(url);              // a failed load can be tried again
+      missing.add(rel);
+      e.load = rel;                   // tells main.js: not a bug in the screen, the file did not arrive
+    });
     cache.set(url, p);
   }
   return cache.get(url);
 }
+
+/** The files whose last load failed: 'letters.json', 'units/u02.json' (js/ui/load-failed.js says it in words). */
+export const missingFiles = () => [...missing];
 
 export const loadIndex = () => load('index.json');
 export const loadUnit = (id) => load(`units/${encodeURIComponent(id)}.json`);
@@ -77,4 +86,4 @@ export function contentIds(units = [], letters = null) {
 }
 
 // Tests only.
-export function _clearCache() { cache.clear(); }
+export function _clearCache() { cache.clear(); missing.clear(); }

@@ -13,20 +13,21 @@
 // Continue is a secondary button; with none, Continue is the primary. The bar is not sticky here, so it never
 // covers the panel's buttons (critic issue 1).
 
-import { h, ensureStyles, title } from './common.js';
+import { h, addStyles, ensureStyles, title } from './common.js';
 import { drawStyles } from '../ui/draw.js';
 import * as content from '../content.js';
 import { describe, mountLadder } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
-import { writeStyles } from '../ui/write.js';
+import { padInView, writeStyles } from '../ui/write.js';
 
 let uid = 0;
 export const NOTE = "Trace the letter first, or choose Can't draw now.";
 
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
+  // the ladder is drawn once its sheets are in, so the Watch step does not jump
+  const styles = Promise.all([addStyles(new URL('../../css/draw.css', import.meta.url)), writeStyles()]);
   drawStyles();
-  writeStyles();
   const id = exercise.letterId || String((exercise.itemIds || [])[0] || '').replace(/^L:/, '');
   const noteId = `draw-note-${++uid}`;
   const root = h('section', { class: 'ex ex-draw', 'data-type': 'letter_draw', 'data-letter': id });
@@ -75,6 +76,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     let L = null, S = ctx.strokes || null;
     try { L = await content.loadLetters(); } catch { L = null; }
     if (!S) { try { S = await content.loadStrokes(); } catch { S = null; } }
+    await styles;
     if (!alive) return;
     const letter = typeof ctx.letter === 'function' ? ctx.letter(id) : null;
     const LL = L || { letters: letter ? [letter] : [], carrier: 'న' };
@@ -86,6 +88,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       onStage: (i, outcome) => { if (i >= 1 && (outcome === 'pass' || outcome === 'skip')) open(); },
       onFinish: () => open(),
     });
+    padInView(slot.querySelector('[data-ladder]'));
   })();
 
   return { root, showResult() {}, destroy() { alive = false; mo.disconnect(); if (m) m.destroy(); } };
