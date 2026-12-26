@@ -113,7 +113,7 @@
    "items": [
     [
      {
-      "s": "With your partner's parents and with elders, use the "
+      "s": "With your partner’s parents and with elders, use the "
      },
      {
       "i": "-aṇḍi"
@@ -233,7 +233,7 @@
       "i": "śubhōdayam"
      },
      {
-      "s": " for “good morning”. People at home don't say it: "
+      "s": " for “good morning”. People at home don’t say it: "
      },
      {
       "i": "namaskāram"
@@ -274,7 +274,7 @@
      "i": "is"
     },
     {
-     "s": ": “no, it isn't”, “no, that's not right”. “I don't want it” and “there isn't any” are different words, and they come later."
+     "s": ": “no, it isn’t”, “no, that’s not right”. “I don’t want it” and “there isn’t any” are different words, and they come later."
     }
    ]
   },
@@ -294,7 +294,7 @@
    "t": "p",
    "spans": [
     {
-     "s": "People avoid a bare “I'm going”: it sounds final. The usual goodbye, said by the person who is leaving, means “I'll go and come back”."
+     "s": "People avoid a bare “I’m going”: it sounds final. The usual goodbye, said by the person who is leaving, means “I’ll go and come back”."
     }
    ]
   },
@@ -452,13 +452,13 @@
     "u01.thanks",
     "u01.sorry"
    ],
-   "can": "say thanks, say sorry, and answer “it's okay”",
+   "can": "say thanks, say sorry, and answer “it’s okay”",
    "tonight": "u01.thanks",
    "show": "u01.s14"
   },
   {
    "id": "u01.l4",
-   "title": "When you're stuck",
+   "title": "When you’re stuck",
    "items": [
     "u01.konchem",
     "u01.telugu-konchem",
@@ -474,7 +474,7 @@
    "steps": 24,
    "secs": 360,
    "skipped": [],
-   "can": "say you didn't understand and ask to hear it again",
+   "can": "say you didn’t understand and ask to hear it again",
    "tonight": "u01.telugu-konchem",
    "show": "u01.s8"
   },
@@ -530,6 +530,7 @@
     "ref": "2-5#23"
    },
    "note": "Works at any time of day, for arriving and for leaving. Often said with the palms together. You will also hear the shorter namastē, a lot of it in Hyderabad; both are fine.",
+   "group": "greetings",
    "similar": [
     "u01.vellostanu"
    ],
@@ -630,7 +631,16 @@
     "m": "../audio/u01/79de0d097f6d4797.m.mp3?v=e552e330"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "namastē": {
+     "te": "నమస్తే",
+     "audio": {
+      "f": "../audio/u01/422a60e266b0c4e8.f.mp3?v=9f609ccf",
+      "m": "../audio/u01/2e707eef6e149d2e.m.mp3?v=bfed2e13"
+     }
+    }
+   }
   },
   {
    "id": "u01.bagunnara",
@@ -676,6 +686,7 @@
     "kind": "authored"
    },
    "note": "Word for word: “are you well?”. The final -ā turns a statement into a yes/no question. You will also hear elā unnāru? (“how are you?”); it is just as common and is answered the same way.",
+   "group": "questions",
    "similar": [
     "u01.s1"
    ],
@@ -1013,7 +1024,17 @@
     "m": "../audio/u01/975d4248e1229aa8.m.mp3?v=2a3777d1"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "elā unnāru": {
+     "te": "ఎలా ఉన్నారు",
+     "audio": {
+      "f": "../audio/u01/3d0e62bf7ff03484.f.mp3?v=70bb7281",
+      "m": "../audio/u01/81d6adf8c10e56a8.m.mp3?v=acd11f1d"
+     },
+     "id": "u01.bagunnara"
+    }
+   }
   },
   {
    "id": "u01.bagunnanu",
@@ -1054,6 +1075,7 @@
     "kind": "authored"
    },
    "note": "To an elder you can add the respectful ending: bāgunnānaṇḍi.",
+   "group": "answers",
    "similar": [],
    "contrast": [
     {
@@ -1393,7 +1415,16 @@
     "m": "../audio/u01/1ae54d0259408845.m.mp3?v=d9418f2f"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "bāgunnānaṇḍi": {
+     "te": "బాగున్నానండి",
+     "audio": {
+      "f": "../audio/u01/48d2f0c554000f4c.f.mp3?v=68023a3c",
+      "m": "../audio/u01/34dfc4234c382938.m.mp3?v=ee0c488d"
+     }
+    }
+   }
   },
   {
    "id": "u01.miru",
@@ -1417,6 +1448,7 @@
     "ref": "2-2#1"
    },
    "note": "Used for one person you respect, and for any group of people. The close-friend “you” comes later.",
+   "group": "persons",
    "similar": [
     "u01.mari-miru"
    ],
@@ -1501,6 +1533,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "questions",
    "similar": [
     "u01.miru"
    ],
@@ -3996,6 +4029,7 @@
     "ref": "3-3#18"
    },
    "note": null,
+   "group": "answers",
    "similar": [],
    "contrast": [
     {
@@ -4189,6 +4223,7 @@
     "kind": "authored"
    },
    "note": "“Yes” with the respectful ending -aṇḍi. This is the one to use with elders.",
+   "group": "answers",
    "similar": [],
    "contrast": [
     {
@@ -4360,12 +4395,13 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Only denies what something is. “I don't want” and “there isn't” are other words that come later.",
+   "note": "Only denies what something is. “I don’t want” and “there isn’t” are other words that come later.",
+   "group": "answers",
    "similar": [],
    "contrast": [
     {
      "id": "u02.kaadaa",
-     "why": "kādu says no. kādā? asks “it isn't?”."
+     "why": "kādu says no. kādā? asks “it isn’t?”."
     },
     {
      "id": "u02.kuda",
@@ -4522,6 +4558,7 @@
     "ref": "7-3#53"
    },
    "note": null,
+   "group": "answers",
    "similar": [
     "u01.manchidi",
     "u01.parvaledu",
@@ -4687,7 +4724,8 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Said to approve of a plan or of news: “good”, “that's fine then”.",
+   "note": "Said to approve of a plan or of news: “good”, “that’s fine then”.",
+   "group": "answers",
    "similar": [
     "u01.parvaledu",
     "u01.s5",
@@ -5732,7 +5770,25 @@
     "m": "../audio/u01/1809a6db7e8b4ef2.m.mp3?v=f37c951a"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "sarē": {
+     "te": "సరే",
+     "audio": {
+      "f": "../audio/u01/50290acd742bbda8.f.mp3?v=bf767a4b",
+      "m": "../audio/u01/08de37d643578d58.m.mp3?v=23e64f0e"
+     },
+     "id": "u01.sare"
+    },
+    "sarēnaṇḍi": {
+     "te": "సరేనండి",
+     "audio": {
+      "f": "../audio/u01/935a863847106ab3.f.mp3?v=215017d6",
+      "m": "../audio/u01/0face9956c2278d0.m.mp3?v=280292b5"
+     },
+     "id": "u01.sare"
+    }
+   }
   },
   {
    "id": "u01.dhanyavadalu",
@@ -5760,6 +5816,7 @@
     "kind": "authored"
    },
    "note": "Formal. Right for an elder you have just met, a speech, or a letter. At home people say the everyday word.",
+   "group": "thanks",
    "similar": [
     "u01.thanks"
    ],
@@ -5978,6 +6035,7 @@
     "kind": "authored"
    },
    "note": "The English word, said the Telugu way. This is what most people say day to day.",
+   "group": "thanks",
    "similar": [
     "u01.dhanyavadalu"
    ],
@@ -6099,7 +6157,8 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: “please forgive”. A formal apology. It is not normally used to get someone's attention.",
+   "note": "Word for word: “please forgive”. A formal apology. It is not normally used to get someone’s attention.",
+   "group": "thanks",
    "similar": [
     "u01.sorry"
    ],
@@ -6197,6 +6256,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "thanks",
    "similar": [
     "u01.kshaminchandi"
    ],
@@ -6286,6 +6346,7 @@
     "kind": "authored"
    },
    "note": "The usual answer to “sorry” and to “thanks”. You will see it spelled several ways; all are the same word.",
+   "group": "answers",
    "similar": [
     "u01.manchidi",
     "u01.sare"
@@ -8498,7 +8559,25 @@
     "m": "../audio/u01/ac98aac09976fc60.m.mp3?v=847a5e80"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "sarē": {
+     "te": "సరే",
+     "audio": {
+      "f": "../audio/u01/50290acd742bbda8.f.mp3?v=bf767a4b",
+      "m": "../audio/u01/08de37d643578d58.m.mp3?v=23e64f0e"
+     },
+     "id": "u01.sare"
+    },
+    "sarēnaṇḍi": {
+     "te": "సరేనండి",
+     "audio": {
+      "f": "../audio/u01/935a863847106ab3.f.mp3?v=215017d6",
+      "m": "../audio/u01/0face9956c2278d0.m.mp3?v=280292b5"
+     },
+     "id": "u01.sare"
+    }
+   }
   },
   {
    "id": "u01.s14",
@@ -9029,7 +9108,17 @@
     "m": "../audio/u01/60bcf618e27543cb.m.mp3?v=fb7a48f9"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "parvālēdu": {
+     "te": "పర్వాలేదు",
+     "audio": {
+      "f": "../audio/u01/e5f7d14e799c0007.f.mp3?v=59f1b65e",
+      "m": "../audio/u01/941bae33ab2204a2.m.mp3?v=2f15fb3b"
+     },
+     "id": "u01.parvaledu"
+    }
+   }
   },
   {
    "id": "u01.konchem",
@@ -9061,6 +9150,7 @@
     "ref": "3-3#27"
    },
    "note": null,
+   "group": "amounts",
    "similar": [],
    "contrast": [],
    "rom": "koñchem",
@@ -9979,7 +10069,7 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Word for word: “to me it didn't become meaning”: it didn't make sense to me. People often drop the first word.",
+   "note": "Word for word: “to me it didn’t become meaning”: it didn’t make sense to me. People often drop the first word.",
    "similar": [
     "u01.s8"
    ],
@@ -10340,6 +10430,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "requests",
    "similar": [
     "u01.s10"
    ],
@@ -10624,6 +10715,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "requests",
    "similar": [],
    "contrast": [
     {
@@ -13740,7 +13832,8 @@
    "source": {
     "kind": "authored"
    },
-   "note": "What the person leaving says. A bare “I'm going” is avoided because it sounds final. When two or more of you leave together, say veḷḷostām (“we'll go and come back”).",
+   "note": "What the person leaving says. A bare “I’m going” is avoided because it sounds final. When two or more of you leave together, say veḷḷostām (“we’ll go and come back”).",
+   "group": "greetings",
    "similar": [
     "u01.malli-kaluddam",
     "u01.namaskaram",
@@ -14132,7 +14225,12 @@
     "m": "../audio/u01/d6ef556bf1714b9f.m.mp3?v=6f54d991"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "veḷḷostām": {
+     "te": "వెళ్ళొస్తాం"
+    }
+   }
   },
   {
    "id": "u01.malli-kaluddam",
@@ -14166,6 +14264,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "greetings",
    "similar": [
     "u01.s12",
     "u01.vellostanu"
@@ -14459,6 +14558,7 @@
     "kind": "authored"
    },
    "note": "The word means “care, caution”. Said by itself to someone who is leaving, mostly to someone your own age or younger, and as a warning: “careful!”.",
+   "group": "greetings",
    "similar": [],
    "contrast": [
     {
@@ -14548,6 +14648,7 @@
     "ref": "2-2#105"
    },
    "note": "What a host says at the door. Often doubled: “raṇḍi, raṇḍi”.",
+   "group": "requests",
    "similar": [],
    "contrast": [],
    "rom": "raṇḍi",
@@ -14676,6 +14777,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "requests",
    "similar": [],
    "contrast": [],
    "rom": "kūrchōṇḍi",
@@ -16423,14 +16525,19 @@
     "m": "../audio/u01/39c926d99fa69b77.m.mp3?v=80f9fd23"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "kaluddāmaṇḍi": {
+     "te": "కలుద్దామండి"
+    }
+   }
   }
  ],
  "situations": [
   {
    "id": "u01.p1",
    "after": "u01.l2",
-   "who": "your partner's mother",
+   "who": "your partner’s mother",
    "ask": "say “yes”",
    "answer": "u01.avunandi",
    "others": [
@@ -16441,7 +16548,7 @@
   {
    "id": "u01.p2",
    "after": "u01.l2",
-   "who": "your partner's father",
+   "who": "your partner’s father",
    "ask": "say “okay, good”",
    "answer": "u01.s5",
    "others": [
@@ -16496,7 +16603,7 @@
   {
    "id": "u01.p7",
    "after": "u01.l3",
-   "who": "your partner's mother",
+   "who": "your partner’s mother",
    "ask": "turn down her offer of help",
    "answer": "u01.s14",
    "others": [
@@ -16511,7 +16618,7 @@
    "id": "u01.d1",
    "title": "Saying hello",
    "after": "u01.l1",
-   "setting": "You meet one of your partner's relatives.",
+   "setting": "You meet one of your partner’s relatives.",
    "you": "b",
    "speakers": {
     "a": {
@@ -16636,7 +16743,7 @@
    "id": "u01.d3",
    "title": "Too fast for me",
    "after": "u01.l4",
-   "setting": "A relative asks you something and you don't catch it.",
+   "setting": "A relative asks you something and you don’t catch it.",
    "you": "b",
    "speakers": {
     "a": {
@@ -16730,7 +16837,7 @@
    "id": "u01.d4",
    "title": "Welcome in",
    "after": "u01.l5",
-   "setting": "You arrive at a relative's home.",
+   "setting": "You arrive at a relative’s home.",
    "you": "b",
    "speakers": {
     "a": {

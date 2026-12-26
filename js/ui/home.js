@@ -33,6 +33,7 @@ import { plan, learnFacts, daysAway, writeTurn, talkTurn, AWAY_DAYS } from '../t
 import { isDone, lessonDone } from '../talk.js';
 import { partMissing, retryPart } from './load-failed.js'; // S37: "Unit 2 could not load."
 import { endArt } from './end-art.js';
+import { emptyKolam } from './kolam.js';
 import { homeExtras } from './home-notices.js'; // F5/F7: update line, save reminder
 import { dataStyles } from './data-views.js';
 import '../live.js'; // S37: drawn again when another page saved something, or the date changed
@@ -589,7 +590,7 @@ export async function render(el) {
     h('h1', { class: 'screen-title', text: 'Learn' }));
 
   if (!model.units.length) {
-    el.append(header, h('section', { class: 'state-empty' },
+    el.append(header, h('section', { class: 'state-empty' }, emptyKolam(),
       h('p', { text: 'No lessons are here yet.' }),
       h('a', { class: 'btn btn-secondary', href: '#/letters' }, 'Go to Letters')));
     return;

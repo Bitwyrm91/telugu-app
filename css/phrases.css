@@ -75,7 +75,7 @@
 }
 
 /* ---- empty states ---- */
-.pb-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-block: 8px; }
+.pb-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 8px; text-align: center; }
 .pb-empty p { margin: 0; color: var(--ink); overflow-wrap: break-word; }
 
 /* ---- the list ---- */
@@ -189,9 +189,10 @@
 /* ---- narrow (200 % zoom on a phone) ---- */
 @media (max-width: 18.75em) {
   .pb-chev { display: none; }
-  /* the play button goes under the row's words so the Telugu keeps the whole width */
-  .pb-head { flex-wrap: wrap; justify-content: flex-end; padding: 2px 4px 6px 2px; gap: 0; }
-  .pb-main { flex-basis: 100%; padding: 6px 2px 2px 8px; }
+  /* S40: the play button stands beside the Telugu, at the row's end */
+  .pb-head { flex-direction: row-reverse; align-items: flex-start; padding: 2px 4px 6px 2px; gap: 0; }
+  .pb-main { padding: 6px 2px 2px 8px; }
+  .pb-play { margin-top: 4px; }
   .pb-panel { padding: 4px 8px 12px 8px; }
   .pb-house-card { padding: 10px 12px; gap: 8px; }
   .pb-house-icon { width: 40px; height: 40px; }
@@ -205,6 +206,16 @@
   :root:not([data-theme="light"]) .pb-rows, :root:not([data-theme="light"]) .pb-house-card { box-shadow: none; }
 }
 :root[data-theme="dark"] .pb-rows, :root[data-theme="dark"] .pb-house-card { box-shadow: none; }
+/* S40 #12: two columns from 900 px. A grid and not CSS columns, so that opening a row never moves another one
+   to the other side. In em too: at 200 % text one column stays. */
+@media (min-width: 900px) and (min-width: 56.25em) {
+  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"][data-route] .main { max-width: calc(960px + 2 * 24px); }
+  .pb:not(.pb-house) { max-width: 960px; }
+  .pb-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--pb-half, 1), auto); grid-auto-flow: column; }
+  .pb-row[data-col-top] { border-top: 0; }
+  .pb-row[data-col-two] { border-left: 1px solid var(--line); }
+  .pb-row[data-only] { grid-column: 1 / -1; }
+}
 /* design 3 #11: with the left-aligned desktop column (1100 px and wider) the Phrasebook keeps its 720 px list */
 @media (min-width: 1100px) {
   .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"] .main { max-width: calc(720px + 40px + 24px); }

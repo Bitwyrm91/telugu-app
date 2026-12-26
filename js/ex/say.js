@@ -7,7 +7,7 @@
 // "Show answer", hears the model once and rates the try. Nothing is graded by machine, so onAnswer
 // gets the finished result and not an answer for grade.js:
 //   Not yet {correct: false, close: false}   Nearly {correct: false, close: true}   Got it {correct: true}
-//   "Can't speak now" {skipped: true, quiet: true}: the caller leaves out the later speaking steps too.
+//   "Can’t speak now" {skipped: true, quiet: true}: the caller leaves out the later speaking steps too.
 // All of them have self: true. The recording lives in memory until the step is left.
 //
 // For tests: root.dataset.part = ask | rate | done; .mic, .bytes and .played as in ex/speak.js.
@@ -68,7 +68,7 @@ export function sayStep(el, opts) {
 
   // ---- action bar: show the answer or leave it, then the three ratings in the same place ----
   const showBtn = h('button', { type: 'button', class: 'btn btn-main say-show', text: 'Show answer' });
-  const skipBtn = h('button', { type: 'button', class: 'btn btn-quiet speak-skip', text: opts.skipText || "Can't speak now" });
+  const skipBtn = h('button', { type: 'button', class: 'btn btn-quiet speak-skip', text: opts.skipText || "Can’t speak now" });
   const q = h('p', { class: 'say-rate-q', id: 'say-rate-q', text: 'How close were you?' });
   const rateBtns = RATES.map(r => {
     const b = h('button', { type: 'button', class: `btn ${r.look} say-rate-btn`, 'data-rate': r.id, text: r.text });

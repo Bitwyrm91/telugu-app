@@ -250,11 +250,12 @@ body { min-height: 100vh; min-height: 100dvh; }
   border: 2px solid var(--surface);
 }
 .nav-dot[hidden] { display: none; }
-/* S27 A (critic issue 14) / design 3 F4: under 300 px (a phone at 150 % or 200 %) icons only, labels kept as names */
+/* S27 A (critic issue 14) / design 3 F4: under 300 px (a phone at 150 % or 200 %) icons only, labels kept as names.
+   S40 #14: the tab you are on keeps its word (it gets the room the others leave) */
 @media (max-width: 18.74875em) {
-  .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
-  .nav-item { min-height: 48px; padding: 4px 2px; }
-  .nav-item .nav-label {
+  .nav-item { min-width: 44px; min-height: 56px; padding: 4px 2px; }
+  .nav-item[aria-current="page"] { flex: 1 0 auto; line-height: 1.2; }
+  .nav-item:not([aria-current="page"]) .nav-label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
@@ -301,6 +302,24 @@ body { min-height: 100vh; min-height: 100dvh; }
 .back-link .icon { width: 20px; height: 20px; }
 .back-link:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 
+/* S39 S5, S40: the words a note names in Latin letters, in script, each with its clip (js/ui/note-words.js) */
+.notes-said { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+li > .notes-said { margin-top: 8px; }
+.intro-card:not(.pat-card) > .notes-said { justify-content: center; }   /* a lesson card keeps one axis */
+.notes-said > li { min-width: 0; max-width: 100%; }
+.notes-word-box { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.notes-word {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; max-width: 100%; padding: 4px 14px 4px 12px; border-radius: 16px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+}
+.notes-word:hover { border-color: var(--primary); }
+.notes-word .icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
+.notes-word-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.notes-word .te { font-size: var(--te-sm); line-height: var(--te-sm-lh); }
+.notes-word .rom { font-size: var(--rom); line-height: 1.3; }
+.notes-word.is-still { min-height: 44px; border-style: dashed; cursor: default; }
+.notes-word.is-still:hover { border-color: var(--line); }
+
 /* S39: "not found" and "not open yet", one card on every screen (js/ui/back.js notFound) */
 .not-found {
   max-width: 28rem; margin: 20vh auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
@@ -308,7 +327,7 @@ body { min-height: 100vh; min-height: 100dvh; }
 }
 .not-found p { margin: 0; color: var(--ink-2); }
 .not-found .screen-title { margin: 0; text-wrap: balance; }
-.not-found-kolam { width: 64px; height: 64px; }
+.not-found .not-found-kolam { width: 88px; height: 88px; color: var(--primary); }   /* S40: as on the empty screens */
 @media (max-height: 540px) { .not-found { margin-top: 16px; } }
 
 /* S39: the kolam floor under a short page on a wide window (back.js kolamGround). The page fills the window and the floor
@@ -413,6 +432,13 @@ body { min-height: 100vh; min-height: 100dvh; }
 .muggu { color: var(--line); flex: none; }
 .muggu .muggu-line { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .muggu .muggu-dot { fill: var(--accent); }
+/* S40: the small drawing at the head of an empty or failed screen (js/ui/kolam.js emptyKolam); the words and the one button stand under it */
+.empty-kolam { display: block; width: 88px; height: 88px; margin: 0 auto 16px; color: var(--primary); }
+.empty-kolam .muggu-line { stroke-width: 1.8; }
+.empty-kolam .muggu-dot { r: 3px; }
+.state-empty:has(> .empty-kolam) { max-width: 26rem; margin: clamp(8px, 8vh, 72px) auto 0; padding-block: 16px 24px; text-align: center; text-wrap: balance; }
+.rv-card:has(> .empty-kolam) { max-width: 26rem; align-items: center; margin: clamp(8px, 8vh, 72px) auto 16px; padding-block: 16px 24px; text-align: center; text-wrap: balance; background: none; border-color: transparent; box-shadow: none; }   /* one empty screen, wherever it stands */
+.load-failed:has(> .empty-kolam) { max-width: 26rem; margin: clamp(8px, 10vh, 88px) auto 0; justify-items: center; text-align: center; text-wrap: balance; }
 
 /* design 4 #4 (S10 auto romanization): a word the learner can read keeps its romanization until the line is
    tapped; a short dotted dash sits where it will appear, so the line reads as "tap to show", not as missing */

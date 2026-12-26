@@ -19,7 +19,7 @@
     },
     {
      "id": "u01.l4",
-     "title": "When you're stuck"
+     "title": "When you’re stuck"
     },
     {
      "id": "u01.l5",
@@ -171,7 +171,7 @@
   },
   {
    "id": "u02",
-   "title": "Who's who",
+   "title": "Who’s who",
    "section": 1,
    "lessons": [
     {
@@ -208,12 +208,12 @@
    "dialogues": [
     {
      "id": "u02.d1",
-     "title": "What's your name?",
+     "title": "What’s your name?",
      "after": "u02.l1"
     },
     {
      "id": "u02.d2",
-     "title": "Who's who at the wedding",
+     "title": "Who’s who at the wedding",
      "after": "u02.l4"
     },
     {

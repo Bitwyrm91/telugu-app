@@ -25,6 +25,7 @@ import { readThis, wordToWrite, listJoin } from '../write/words.js';
 import { addMyWord, removeMyWord, isMine, MY_MAX, LABEL_MAX } from '../write/mywords.js';
 import { weekWords, weekTitle, drawWeek, dropInk, FROM as WEEK_FROM } from '../write/week.js';
 import { backLink, kolamGround, notFound } from './back.js';
+import { emptyKolam } from './kolam.js';
 import { mountPad, letterLayout } from '../write/pad.js';
 import { fontReady } from '../write/glyph.js';
 import * as prog from '../write/progress.js';
@@ -60,7 +61,14 @@ export function padInView(lad) {
     const pad = lad.querySelector('.wl-box, .draw-box');
     const last = [...lad.querySelectorAll('.wl-actions .btn, .draw-actions .btn')].filter(b => b.offsetParent).pop() || pad;
     if (!pad) return;
-    const by = Math.min(last.getBoundingClientRect().bottom + 8 - innerHeight, pad.getBoundingClientRect().top - 8);
+    // S40 #14: "Copy the letter shown above": that letter stays in view, above the pad
+    // where the window has room for all of it: a word's name and meaning make room for it; the pad and its buttons come first
+    const model = lad.dataset.stage === 'copy' ? lad.querySelector('.wl-target-te') : null;
+    const topOf = () => model.getBoundingClientRect().top - 8;
+    const fits = () => last.getBoundingClientRect().bottom + 8 - innerHeight <= topOf();
+    lad.classList.remove('is-tight', 'is-tightest');
+    for (const c of ['is-tight', 'is-tightest']) if (model && !fits()) lad.classList.add(c);
+    const by = Math.min(model && fits() ? topOf() : Infinity, last.getBoundingClientRect().bottom + 8 - innerHeight, pad.getBoundingClientRect().top - 8);
     if (by > 0) scrollBy({ top: by, behavior: 'auto' });
   }, 80);   // after the ladder has measured itself
   show();
@@ -146,7 +154,7 @@ export async function render(el, route) {
     const item = desc(id);
     if (!item) {
       const word = id.startsWith('W:');
-      page.replaceChildren(notFound({ title: word ? 'That word is not open yet' : "We can't find that letter", to: '#/write', label: 'Back to Writing', nav: 'practice',
+      page.replaceChildren(notFound({ title: word ? 'That word is not open yet' : "We can’t find that letter", to: '#/write', label: 'Back to Writing', nav: 'practice',
         ...(word ? { text: 'It opens when you have finished its lesson and can copy its letters.' } : {}) }));
       return;
     }
@@ -182,9 +190,16 @@ export async function render(el, route) {
     return b;
   }
 
+  // the shell's layout: 'focus' hides the main navigation (main.js SCREENS); the router sets it again on every address
+  function layoutOf(kind) {
+    const shell = document.getElementById('shell');
+    if (shell) shell.dataset.layout = kind;
+  }
+
   // ---- the hub ----
   function grid() {
     stop();
+    layoutOf('nav');
     const t0 = performance.now();
     const { letters, syllables, words, clusters } = P;
     const now = Date.now();
@@ -196,9 +211,9 @@ export async function render(el, route) {
     flash = null;
     live.textContent = '';
     if (!letters.length) {
-      page.replaceChildren(back, head, note || '', h('div', { class: 'state-empty ww-first', 'data-first-day': '' },
+      page.replaceChildren(back, head, note || '', h('div', { class: 'state-empty ww-first', 'data-first-day': '' }, emptyKolam(),
         h('p', { class: 'ww-first-lead', text: 'Writing opens once you meet a letter in a lesson. You trace it, copy it, then write it from memory.' }),
-        h('a', { class: 'btn btn-main', href: '#/letters' }, 'Go to Letters')), row('My words', '#/write/my', { 'data-row-my': '' }), freeBtn, kolamGround());
+        h('a', { class: 'btn btn-main', href: '#/' }, 'Go to Learn')), row('My words', '#/write/my', { 'data-row-my': '' }), freeBtn, kolamGround());
       page.classList.add('has-ground');
       return;
     }
@@ -256,7 +271,11 @@ export async function render(el, route) {
     return b;
   }
   function top(title) { return [backLink('#/write', 'Writing'), h('h1', { class: 'screen-title ww-title', tabindex: '-1', text: title })]; }
-  function focusTitle() { try { page.querySelector('.ww-title').focus({ preventScroll: true }); } catch { /* ignore */ } }
+  // S40: an empty list says what fills it and leads there
+  function nothing(text, href, label) {
+    return h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam(), h('p', { text }), h('a', { class: 'btn btn-main', href, text: label }));
+  }
+  function focusTitle() { try { page.querySelector('.ww-title, .screen-title').focus({ preventScroll: true }); } catch { /* ignore */ } }
 
   // a word as a list row: open it, hear it
   function wordRow(w, extra = null) {
@@ -281,7 +300,7 @@ export async function render(el, route) {
     page.replaceChildren(...[...top('Words'), live,
       list(`I can write: ${yes.length} word${yes.length === 1 ? '' : 's'}`, yes),
       list(yes.length ? 'Not from memory yet' : 'Ready to write', rest),
-      all.length ? null : h('p', { class: 'ww-intro', text: 'A word opens when you have finished its lesson and can copy its letters.' })].filter(Boolean));
+      all.length ? null : nothing('A word opens when you have finished its lesson and can copy its letters.', '#/', 'Go to Learn')].filter(Boolean));
     focusTitle();
   }
 
@@ -329,7 +348,7 @@ export async function render(el, route) {
         no.focus();
       });
       return li;
-    })) : null;
+    })) : h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam(), h('p', { text: 'No words here yet. The ones you add stand here, ready to write.' }));   // the form's own Add is its button
     page.replaceChildren(...[...top('My words'),
       h('p', { class: 'ww-intro', id: 'my-note', text: 'Your family’s names, to write by hand. Ask someone who writes Telugu for the spelling. Kept only on this device and in your backup.' }),
       status, live, full ? h('p', { class: 'ww-intro', text: `You have ${MY_MAX} words. Remove one to add another.` }) : form, list].filter(Boolean));
@@ -341,7 +360,7 @@ export async function render(el, route) {
   async function week() {
     stop();
     const ws = weekWords(Date.now(), new Set(P.wordMap.keys()));
-    if (!ws.length) { page.replaceChildren(...top('Words this week'), h('p', { class: 'ww-intro', text: 'Write a word first. It shows here in your own hand.' })); return; }
+    if (!ws.length) { page.replaceChildren(...top('Words this week'), nothing('Write a word first. It shows here in your own hand.', '#/write/words', 'Choose a word')); focusTitle(); return; }
     const { pictureBlock } = await import('./write-share.js');
     const canvas = drawWeek(ws);
     canvas.className = 'ww-week';
@@ -364,9 +383,11 @@ export async function render(el, route) {
     if (!list.length && meet) { location.hash = '#/'; return; }   // nothing left to write: back to Home
     if (!list.length) {
       page.replaceChildren(backLink('#/write', 'Writing'), h('h1', { class: 'screen-title', text: 'Writing' }),
-        h('div', { class: 'state-empty' }, h('p', { text: 'Nothing to write yet. Meet a letter in a lesson first.' })));
+        nothing('Nothing to write yet. Meet a letter in a lesson first.', '#/', 'Go to Learn'));
       return;
     }
+    // S40: a run has the whole window, as #/write/<id> has (DESIGN 5): the tab bar comes back at its end
+    layoutOf('focus');
     newSession();   // S25 D6: the difference sheet opens by itself again once per pair
     let at = 0, passed = 0, skipped = 0;
     const rows = [];   // {id, before, after, stars}
@@ -376,11 +397,13 @@ export async function render(el, route) {
     const bar = h('div', { class: 'ww-bar', role: 'progressbar', 'aria-label': 'Practice', 'aria-valuemin': '0', 'aria-valuemax': String(list.length) },
       h('span', { class: 'ww-bar-fill' }));
     const quit = h('button', { type: 'button', class: 'btn btn-quiet ww-quit', text: 'End practice' });
-    quit.addEventListener('click', () => (rows.some(r => r.done) ? done() : fromHome ? (location.hash = '#/') : grid()));
+    quit.addEventListener('click', () => (rows.some(r => r.done) ? done() : fromHome ? (location.hash = '#/') : (grid(), focusTitle())));
     const slot = h('div', { class: 'ww-slot' });
     const headRow = h('div', { class: 'ww-session-head' }, count, quit);
     box.append(title, headRow, bar, slot);
     page.replaceChildren(box);
+    page.classList.remove('has-ground');
+    window.scrollTo(0, 0);   // the row that starts it can be far down the hub
     const nextItem = () => {
       stop();
       if (at >= list.length) { done(); return; }
@@ -407,6 +430,8 @@ export async function render(el, route) {
         // S25 G6: Skip ends this item's turn (no stage change) and goes on to the next item
         onSkip: () => { at += 1; nextItem(); },
       });
+      // the button just pressed (Start, Next item) went with the old page
+      if (!document.activeElement || document.activeElement === document.body) { try { title.focus({ preventScroll: true }); } catch { /* ignore */ } }
     };
     const done = () => {
       stop();
@@ -427,7 +452,7 @@ export async function render(el, route) {
         sum,
         meet ? h('a', { class: 'btn btn-main', href: '#/', text: 'Back to Home' }) : h('a', { class: 'btn btn-main', href: '#/write', text: 'Back to writing' }));
       if (meet) { try { sessionStorage.removeItem('telugu.write-meet'); } catch { /* storage blocked */ } }
-      else msg.querySelector('a.btn-main').addEventListener('click', e => { e.preventDefault(); if (location.hash !== '#/write') location.hash = '#/write'; else grid(); });
+      else msg.querySelector('a.btn-main').addEventListener('click', e => { e.preventDefault(); if (location.hash !== '#/write') location.hash = '#/write'; else { grid(); focusTitle(); } });
       slot.replaceChildren(msg);
       // S25 F6: the finished run has no "Done" / "End practice" in its header
       count.textContent = '';

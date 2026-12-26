@@ -7,7 +7,7 @@
    "type": "consonant",
    "say": "న",
    "rom": "na",
-   "shape_note": "A small open hook at the lower left that swings into one smooth bowl. The bowl's right side runs up into the tick. Most consonants wear this tick; a vowel sign usually takes its place.",
+   "shape_note": "A small open hook at the lower left that swings into one smooth bowl. The bowl’s right side runs up into the tick. Most consonants wear this tick; a vowel sign usually takes its place.",
    "confusable": "na-sa",
    "audio": {
     "f": "../audio/letters/61d9c96bbccc61ec.f.mp3?v=56539f73",
@@ -90,7 +90,7 @@
    "type": "sign",
    "say": "నా",
    "rom": "nā",
-   "shape_note": "The long 'ā' sign. The tick on top is replaced by a bar that runs out to the right and ends in a small ring hanging from it.",
+   "shape_note": "The long “ā” sign. The tick on top is replaced by a bar that runs out to the right and ends in a small ring hanging from it.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/9ca232bd4f0c74b2.f.mp3?v=3f5b35fa",
@@ -125,7 +125,7 @@
    "type": "vowel",
    "say": "అ",
    "rom": "a",
-   "shape_note": "The short vowel 'a' written by itself, as at the start of a word. No tick. It sounds like the 'u' of 'but', never the 'a' of 'cat'.",
+   "shape_note": "The short vowel “a” written by itself, as at the start of a word. No tick. It sounds like the “u” of “but”, never the “a” of “cat”.",
    "confusable": "a-aa",
    "audio": {
     "f": "../audio/letters/16abfbefb1606a59.f.mp3?v=3f3ea743",
@@ -176,7 +176,7 @@
    "type": "vowel",
    "say": "ఆ",
    "rom": "ā",
-   "shape_note": "The long vowel 'ā' by itself. It is అ with the right side pinched in at the middle: the top-right curl closes into a ring with a short tail, and the bowl ends under it. It sounds like the 'a' of 'father'.",
+   "shape_note": "The long vowel “ā” by itself. It is అ with the right side pinched in at the middle: the top-right curl closes into a ring with a short tail, and the bowl ends under it. It sounds like the “a” of “father”.",
    "confusable": "a-aa",
    "audio": {
     "f": "../audio/letters/90e72983072aa550.f.mp3?v=4b772ce4",
@@ -210,7 +210,7 @@
    "type": "mark",
    "say": "నం",
    "rom": "nam",
-   "shape_note": "A circle as tall as the letter's body, written after the letter. It adds an 'm' or 'n' sound after the vowel; at the end of a word it sounds like 'm'.",
+   "shape_note": "A circle as tall as the letter’s body, written after the letter. It adds an “m” or “n” sound after the vowel; at the end of a word it sounds like “m”.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/1fa2d965668bbd1d.f.mp3?v=d5c08769",
@@ -295,7 +295,7 @@
    "type": "consonant",
    "say": "వ",
    "rom": "va",
-   "shape_note": "A small closed loop at the lower left, then a bowl whose right side runs up into the tick, so the top is closed. The sound is between English 'v' and 'w'.",
+   "shape_note": "A small closed loop at the lower left, then a bowl whose right side runs up into the tick, so the top is closed. The sound is between English “v” and “w”.",
    "confusable": "pa-va",
    "audio": {
     "f": "../audio/letters/ba8b5c165ee5c312.f.mp3?v=5cf24f8f",
@@ -337,7 +337,7 @@
    "type": "sign",
    "say": "ని",
    "rom": "ni",
-   "shape_note": "The short 'i' sign. The tick is replaced by a small closed curl on top of the letter.",
+   "shape_note": "The short “i” sign. The tick is replaced by a small closed curl on top of the letter.",
    "confusable": "sign-i-ii",
    "audio": {
     "f": "../audio/letters/e7381d9b53fa52f5.f.mp3?v=4db0a3cd",
@@ -380,7 +380,7 @@
    "type": "vowel",
    "say": "ఇ",
    "rom": "i",
-   "shape_note": "The short vowel 'i' by itself. It sounds like the 'i' of 'pin'.",
+   "shape_note": "The short vowel “i” by itself. It sounds like the “i” of “pin”.",
    "confusable": "i-ii",
    "audio": {
     "f": "../audio/letters/e350a0bf44cc8057.f.mp3?v=459844e8",
@@ -463,7 +463,7 @@
    "type": "sign",
    "say": "నీ",
    "rom": "nī",
-   "shape_note": "The long 'ī' sign. Like the short 'i' curl on top, but the curl carries on into a second small twist.",
+   "shape_note": "The long “ī” sign. Like the short “i” curl on top, but the curl carries on into a second small twist.",
    "confusable": "sign-i-ii",
    "audio": {
     "f": "../audio/letters/e689cf5fdb73471a.f.mp3?v=49c27369",
@@ -498,7 +498,7 @@
    "type": "vowel",
    "say": "ఈ",
    "rom": "ī",
-   "shape_note": "The long vowel 'ī' by itself. Not built from ఇ: learn it as its own shape. It sounds like the 'ee' of 'see'.",
+   "shape_note": "The long vowel “ī” by itself. Not built from ఇ: learn it as its own shape. It sounds like the “ee” of “see”.",
    "confusable": "i-ii",
    "audio": {
     "f": "../audio/letters/dae9689639d83d91.f.mp3?v=84c978f0",
@@ -616,7 +616,7 @@
    "type": "sign",
    "say": "ను",
    "rom": "nu",
-   "shape_note": "The short 'u' sign: a hook added on the right side of the letter. The tick on top stays.",
+   "shape_note": "The short “u” sign: a hook added on the right side of the letter. The tick on top stays.",
    "confusable": "sign-u-uu",
    "audio": {
     "f": "../audio/letters/1e4934949aa22cd9.f.mp3?v=3bad7661",
@@ -659,7 +659,7 @@
    "type": "vowel",
    "say": "ఉ",
    "rom": "u",
-   "shape_note": "The short vowel 'u' by itself. It sounds like the 'u' of 'put'.",
+   "shape_note": "The short vowel “u” by itself. It sounds like the “u” of “put”.",
    "confusable": "u-uu",
    "audio": {
     "f": "../audio/letters/838016310aed804d.f.mp3?v=2abe53ce",
@@ -744,7 +744,7 @@
    "type": "sign",
    "say": "నూ",
    "rom": "nū",
-   "shape_note": "The long 'ū' sign: the short 'u' hook on the right, plus a bar that runs on to the right and ends in a small hanging ring, like the 'ā' sign.",
+   "shape_note": "The long “ū” sign: the short “u” hook on the right, plus a bar that runs on to the right and ends in a small hanging ring, like the “ā” sign.",
    "confusable": "sign-u-uu",
    "audio": {
     "f": "../audio/letters/f81075bf1de7505a.f.mp3?v=317c3211",
@@ -787,7 +787,7 @@
    "type": "vowel",
    "say": "ఊ",
    "rom": "ū",
-   "shape_note": "The long vowel 'ū' by itself. It is ఉ with a second upright stroke on top and an extra curl on the right. It sounds like the 'oo' of 'moon'.",
+   "shape_note": "The long vowel “ū” by itself. It is ఉ with a second upright stroke on top and an extra curl on the right. It sounds like the “oo” of “moon”.",
    "confusable": "u-uu",
    "audio": {
     "f": "../audio/letters/0d1662858773d0ac.f.mp3?v=33d3a367",
@@ -829,7 +829,7 @@
    "type": "cluster",
    "say": "మ్మ",
    "rom": "mma",
-   "shape_note": "Doubled 'm', held a little longer. The second మ changes shape: at the lower right it is a round curl with a small ring inside.",
+   "shape_note": "Doubled “m”, held a little longer. The second మ changes shape: at the lower right it is a round curl with a small ring inside.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/14278fae41968aae.f.mp3?v=9b4c5004",
@@ -870,7 +870,7 @@
    "type": "cluster",
    "say": "న్న",
    "rom": "nna",
-   "shape_note": "Doubled 'n'. The second న hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
+   "shape_note": "Doubled “n”. The second న hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/30e05c12deebdd73.f.mp3?v=b6fdbfb3",
@@ -911,7 +911,7 @@
    "type": "cluster",
    "say": "క్క",
    "rom": "kka",
-   "shape_note": "Doubled 'k'. The second క changes shape: at the lower right it is a tall hook with a flat bar on top.",
+   "shape_note": "Doubled “k”. The second క changes shape: at the lower right it is a tall hook with a flat bar on top.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/6b29e5d7888e79e8.f.mp3?v=f0733b48",
@@ -952,7 +952,7 @@
    "type": "cluster",
    "say": "ల్ల",
    "rom": "lla",
-   "shape_note": "Doubled 'l'. The second ల changes shape: underneath it is a small arch with two humps.",
+   "shape_note": "Doubled “l”. The second ల changes shape: underneath it is a small arch with two humps.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/52bdc9061e0492a5.f.mp3?v=cb8d3ff6",
@@ -1002,7 +1002,7 @@
    "type": "cluster",
    "say": "వ్వ",
    "rom": "vva",
-   "shape_note": "Doubled 'v', as in నువ్వు, the close-friend 'you'. The second వ hangs at the lower right, nearly full size and without its tick; its long arm sweeps up the right side of the first and ends in a hook.",
+   "shape_note": "Doubled “v”, as in నువ్వు, the close-friend “you”. The second వ hangs at the lower right, nearly full size and without its tick; its long arm sweeps up the right side of the first and ends in a hook.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/998a7db699d93775.f.mp3?v=98f0f12d",
@@ -1086,7 +1086,7 @@
    "type": "consonant",
    "say": "చ",
    "rom": "cha",
-   "shape_note": "Like ద, but the left side starts with a flat bar sticking out to the left, and the body stays open above that bar. The tick is on top. It is the 'ch' of 'church'; in some words you will hear it nearer 'ts'.",
+   "shape_note": "Like ద, but the left side starts with a flat bar sticking out to the left, and the body stays open above that bar. The tick is on top. It is the “ch” of “church”; in some words you will hear it nearer “ts”.",
    "confusable": "cha-chha",
    "audio": {
     "f": "../audio/letters/d3a02f01f454d7ad.f.mp3?v=0bf33a52",
@@ -1129,7 +1129,7 @@
    "type": "sign",
    "say": "నె",
    "rom": "ne",
-   "shape_note": "The short 'e' sign. The tick is replaced by a flat bar on top that sticks out to the left.",
+   "shape_note": "The short “e” sign. The tick is replaced by a flat bar on top that sticks out to the left.",
    "confusable": "sign-e-ee",
    "audio": {
     "f": "../audio/letters/56354355cd7cee4e.f.mp3?v=13430596",
@@ -1171,7 +1171,7 @@
    "type": "vowel",
    "say": "ఎ",
    "rom": "e",
-   "shape_note": "The short vowel 'e' by itself. It sounds like the 'e' of 'pen'.",
+   "shape_note": "The short vowel “e” by itself. It sounds like the “e” of “pen”.",
    "confusable": "e-ee",
    "audio": {
     "f": "../audio/letters/20be7a3af19db459.f.mp3?v=03f1b96a",
@@ -1220,7 +1220,7 @@
    "type": "consonant",
    "say": "డ",
    "rom": "ḍa",
-   "shape_note": "A 'd' made with the tongue curled back. Like ద on the left and along the bottom, but the right side differs: the top stroke ends in a free tip at the upper right instead of coming down, and the bottom right curls into a small closed loop.",
+   "shape_note": "A “d” made with the tongue curled back. Like ద on the left and along the bottom, but the right side differs: the top stroke ends in a free tip at the upper right instead of coming down, and the bottom right curls into a small closed loop.",
    "confusable": "da-dda",
    "audio": {
     "f": "../audio/letters/39161a81a4b0a7b6.f.mp3?v=7251dcbd",
@@ -1263,7 +1263,7 @@
    "type": "sign",
    "say": "నే",
    "rom": "nē",
-   "shape_note": "The long 'ē' sign. Like the short 'e' stroke on top, with an extra upward tail.",
+   "shape_note": "The long “ē” sign. Like the short “e” stroke on top, with an extra upward tail.",
    "confusable": "sign-e-ee",
    "audio": {
     "f": "../audio/letters/b24560cbc71c45dd.f.mp3?v=e96316e3",
@@ -1306,7 +1306,7 @@
    "type": "vowel",
    "say": "ఏ",
    "rom": "ē",
-   "shape_note": "The long vowel 'ē' by itself. It is ఎ with one extra stroke on top. It sounds like the 'ay' of 'day', held steady.",
+   "shape_note": "The long vowel “ē” by itself. It is ఎ with one extra stroke on top. It sounds like the “ay” of “day”, held steady.",
    "confusable": "e-ee",
    "audio": {
     "f": "../audio/letters/2f9cffa2baa5e310.f.mp3?v=1952691e",
@@ -1341,7 +1341,7 @@
    "type": "cluster",
    "say": "త్త",
    "rom": "tta",
-   "shape_note": "Doubled 't'. The second త changes shape: underneath it is a flat line that curls into one loop at the right, not a small త.",
+   "shape_note": "Doubled “t”. The second త changes shape: underneath it is a flat line that curls into one loop at the right, not a small త.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/ab6e162ab6267012.f.mp3?v=3ba31dc1",
@@ -1382,7 +1382,7 @@
    "type": "cluster",
    "say": "ప్ప",
    "rom": "ppa",
-   "shape_note": "Doubled 'p'. The second ప hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
+   "shape_note": "Doubled “p”. The second ప hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/8482f574962fba57.f.mp3?v=c84f2bf2",
@@ -1424,7 +1424,7 @@
    "type": "cluster",
    "say": "ద్ద",
    "rom": "dda",
-   "shape_note": "Doubled 'd'. The second ద is written small underneath, without its tick.",
+   "shape_note": "Doubled “d”. The second ద is written small underneath, without its tick.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/72105594eec8b339.f.mp3?v=c563191f",
@@ -1466,7 +1466,7 @@
    "type": "cluster",
    "say": "చ్చ",
    "rom": "chcha",
-   "shape_note": "Doubled 'ch'. The second చ hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
+   "shape_note": "Doubled “ch”. The second చ hangs at the lower right without its tick, and its long arm sweeps up the right side of the first.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/aa2690bf8a8ffa60.f.mp3?v=74845555",
@@ -1607,7 +1607,7 @@
    "type": "sign",
    "say": "నొ",
    "rom": "no",
-   "shape_note": "The short 'o' sign. The tick is replaced by a curl on top that swings over to the right and ends in a small ring.",
+   "shape_note": "The short “o” sign. The tick is replaced by a curl on top that swings over to the right and ends in a small ring.",
    "confusable": "sign-o-oo",
    "audio": {
     "f": "../audio/letters/6ac2c59c6cee17d4.f.mp3?v=4b88b712",
@@ -1658,7 +1658,7 @@
    "type": "vowel",
    "say": "ఒ",
    "rom": "o",
-   "shape_note": "The short vowel 'o' by itself. It sounds like the 'o' of 'go', but cut short, with no glide at the end.",
+   "shape_note": "The short vowel “o” by itself. It sounds like the “o” of “go”, but cut short, with no glide at the end.",
    "confusable": "o-oo",
    "audio": {
     "f": "../audio/letters/267d91bef6550681.f.mp3?v=e6e27368",
@@ -1699,7 +1699,7 @@
    "type": "consonant",
    "say": "ట",
    "rom": "ṭa",
-   "shape_note": "A 't' made with the tongue curled back. An open cup with no tick. A short upright stroke stands on a ring at its top left.",
+   "shape_note": "A “t” made with the tongue curled back. An open cup with no tick. A short upright stroke stands on a ring at its top left.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/5a6672e0addbedca.f.mp3?v=88d13bcc",
@@ -1741,7 +1741,7 @@
    "type": "sign",
    "say": "నో",
    "rom": "nō",
-   "shape_note": "The long 'ō' sign. Like the short 'o' curl on top, with an extra upward tail.",
+   "shape_note": "The long “ō” sign. Like the short “o” curl on top, with an extra upward tail.",
    "confusable": "sign-o-oo",
    "audio": {
     "f": "../audio/letters/34040be9d24b7aea.f.mp3?v=81b1a1c8",
@@ -1784,7 +1784,7 @@
    "type": "vowel",
    "say": "ఓ",
    "rom": "ō",
-   "shape_note": "The long vowel 'ō' by itself. It is ఒ with one extra stroke on top. It sounds like the 'o' of 'go', held steady.",
+   "shape_note": "The long vowel “ō” by itself. It is ఒ with one extra stroke on top. It sounds like the “o” of “go”, held steady.",
    "confusable": "o-oo",
    "audio": {
     "f": "../audio/letters/6c5b4aef133f5aed.f.mp3?v=8c1d36e7",
@@ -1826,7 +1826,7 @@
    "type": "cluster",
    "say": "య్య",
    "rom": "yya",
-   "shape_note": "Doubled 'y'. The second య is not written underneath: it becomes a long tail on the right. You will see the same tail in అన్నయ్య, the usual way to call an older brother.",
+   "shape_note": "Doubled “y”. The second య is not written underneath: it becomes a long tail on the right. You will see the same tail in అన్నయ్య, the usual way to call an older brother.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/b1f0372e3dd9a16e.f.mp3?v=4e8c93bb",
@@ -1911,7 +1911,7 @@
    "type": "consonant",
    "say": "జ",
    "rom": "ja",
-   "shape_note": "Close to బ, but the top-left curl runs on to the right and ends in a second hook at the top right, and the right arm stays short beneath that hook. It has no tick. It is the 'j' of 'jam'; in some words you will hear it nearer 'dz'.",
+   "shape_note": "Close to బ, but the top-left curl runs on to the right and ends in a second hook at the top right, and the right arm stays short beneath that hook. It has no tick. It is the “j” of “jam”; in some words you will hear it nearer “dz”.",
    "confusable": "ba-bha",
    "audio": {
     "f": "../audio/letters/b678e2c75cf775a8.f.mp3?v=aa8e3ee2",
@@ -1954,7 +1954,7 @@
    "type": "sign",
    "say": "నై",
    "rom": "nai",
-   "shape_note": "The 'ai' sign has two parts: the 'e' stroke on top and a second mark under the letter, a loop with a flat line running right.",
+   "shape_note": "The “ai” sign has two parts: the “e” stroke on top and a second mark under the letter, a loop with a flat line running right.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/93b1f391e2446665.f.mp3?v=252b1d1b",
@@ -1996,7 +1996,7 @@
    "type": "vowel",
    "say": "ఐ",
    "rom": "ai",
-   "shape_note": "The vowel 'ai' by itself (as in English 'my').",
+   "shape_note": "The vowel “ai” by itself (as in English “my”).",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/2ffc0c5a1e4799ee.f.mp3?v=14be2aaf",
@@ -2038,7 +2038,7 @@
    "type": "consonant",
    "say": "ళ",
    "rom": "ḷa",
-   "shape_note": "An 'l' made with the tongue curled back. It has a tick on top.",
+   "shape_note": "An “l” made with the tongue curled back. It has a tick on top.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/a96ea54dc534a2ad.f.mp3?v=67936df5",
@@ -2081,7 +2081,7 @@
    "type": "consonant",
    "say": "ణ",
    "rom": "ṇa",
-   "shape_note": "An 'n' made with the tongue curled back. A wide letter with no tick.",
+   "shape_note": "An “n” made with the tongue curled back. A wide letter with no tick.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/fd96f95fc177cbfc.f.mp3?v=c905101f",
@@ -2131,7 +2131,7 @@
    "type": "sign",
    "say": "నౌ",
    "rom": "nau",
-   "shape_note": "The 'au' sign. It replaces the tick with the 'e' bar sticking out to the left, which runs on to the right and ends in a small hanging ring.",
+   "shape_note": "The “au” sign. It replaces the tick with the “e” bar sticking out to the left, which runs on to the right and ends in a small hanging ring.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/0e31323b5d85fa29.f.mp3?v=f07a4ef3",
@@ -2181,7 +2181,7 @@
    "type": "vowel",
    "say": "ఔ",
    "rom": "au",
-   "shape_note": "The vowel 'au' by itself (as in English 'now').",
+   "shape_note": "The vowel “au” by itself (as in English “now”).",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/203438b3a8e3f480.f.mp3?v=c4a64af1",
@@ -2266,7 +2266,7 @@
    "type": "consonant",
    "say": "శ",
    "rom": "śa",
-   "shape_note": "A soft 'sh'. It has a tick on top.",
+   "shape_note": "A soft “sh”. It has a tick on top.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/fd6ae32c4319248a.f.mp3?v=11fcf541",
@@ -2309,7 +2309,7 @@
    "type": "consonant",
    "say": "ష",
    "rom": "ṣa",
-   "shape_note": "A 'sh' made with the tongue curled back. It is ప with one extra stroke that crosses the lower right corner and hangs below with a hook.",
+   "shape_note": "A “sh” made with the tongue curled back. It is ప with one extra stroke that crosses the lower right corner and hangs below with a hook.",
    "confusable": "pa-va",
    "audio": {
     "f": "../audio/letters/1233c1de1fa5b4a3.f.mp3?v=d883c6a6",
@@ -2359,7 +2359,7 @@
    "type": "final",
    "say": "న్",
    "rom": "n",
-   "shape_note": "This mark removes the 'a' that a plain consonant carries: the consonant is said with no vowel after it. On a letter with a tick it takes the tick's place. Seen mostly at the end of borrowed words.",
+   "shape_note": "This mark removes the “a” that a plain consonant carries: the consonant is said with no vowel after it. On a letter with a tick it takes the tick’s place. Seen mostly at the end of borrowed words.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/19d6fd07d72c9827.f.mp3?v=6b6628b8",
@@ -2395,7 +2395,7 @@
    "type": "cluster",
    "say": "ప్ర",
    "rom": "pra",
-   "shape_note": "A consonant followed by 'r'. The ర turns into a wide cup drawn under the whole letter. It does not look like ర.",
+   "shape_note": "A consonant followed by “r”. The ర turns into a wide cup drawn under the whole letter. It does not look like ర.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/548249915904f375.f.mp3?v=3afb1d40",
@@ -2573,7 +2573,7 @@
    "type": "cluster",
    "say": "స్స",
    "rom": "ssa",
-   "shape_note": "Doubled 's'. The second స hangs at the lower right as a smaller స without its tick, and its long arm sweeps up the right side of the first.",
+   "shape_note": "Doubled “s”. The second స hangs at the lower right as a smaller స without its tick, and its long arm sweeps up the right side of the first.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/3cc41439c456e7db.f.mp3?v=c99af561",
@@ -2657,7 +2657,7 @@
    "type": "consonant",
    "say": "ఖ",
    "rom": "kha",
-   "shape_note": "'k' with a puff of air. Its own shape, not built from క. It has no tick, and a small stroke underneath like most of the other breathy letters.",
+   "shape_note": "“k” with a puff of air. Its own shape, not built from క. It has no tick, and a small stroke underneath like most of the other breathy letters.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/10b036f6ed15774f.f.mp3?v=ed3e52d8",
@@ -2700,7 +2700,7 @@
    "type": "consonant",
    "say": "ఘ",
    "rom": "gha",
-   "shape_note": "'g' with a puff of air. It has a small stroke underneath, the usual sign of a breathy letter.",
+   "shape_note": "“g” with a puff of air. It has a small stroke underneath, the usual sign of a breathy letter.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/ee0b8ec492ce52c9.f.mp3?v=a8bb221d",
@@ -2743,7 +2743,7 @@
    "type": "consonant",
    "say": "థ",
    "rom": "tha",
-   "shape_note": "'t' with a puff of air (never the English 'th'). A round body with a dot in the middle and a small stroke underneath.",
+   "shape_note": "“t” with a puff of air (never the English “th”). A round body with a dot in the middle and a small stroke underneath.",
    "confusable": "tha-dha",
    "audio": {
     "f": "../audio/letters/4911de3a7b523aec.f.mp3?v=fc88bad2",
@@ -2784,7 +2784,7 @@
    "type": "consonant",
    "say": "ధ",
    "rom": "dha",
-   "shape_note": "'d' with a puff of air. It is ద with a small stroke underneath. థ has the same stroke and a dot in the middle as well.",
+   "shape_note": "“d” with a puff of air. It is ద with a small stroke underneath. థ has the same stroke and a dot in the middle as well.",
    "confusable": "tha-dha",
    "audio": {
     "f": "../audio/letters/c79e35a1b79aea6f.f.mp3?v=c1768898",
@@ -2825,7 +2825,7 @@
    "type": "consonant",
    "say": "ఛ",
    "rom": "chha",
-   "shape_note": "'ch' with a puff of air. It is చ with a small stroke underneath.",
+   "shape_note": "“ch” with a puff of air. It is చ with a small stroke underneath.",
    "confusable": "cha-chha",
    "audio": {
     "f": "../audio/letters/fd36dce2df82aae6.f.mp3?v=b9de6003",
@@ -2860,7 +2860,7 @@
    "type": "consonant",
    "say": "ఝ",
    "rom": "jha",
-   "shape_note": "'j' with a puff of air. A rare letter: learn to recognise it.",
+   "shape_note": "“j” with a puff of air. A rare letter: learn to recognise it.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/5f85f9903e5a3285.f.mp3?v=73a6a22b",
@@ -2876,7 +2876,7 @@
    "type": "cluster",
    "say": "న్య",
    "rom": "nya",
-   "shape_note": "A consonant followed by 'y'. The య becomes the same long tail on the right as in య్య.",
+   "shape_note": "A consonant followed by “y”. The య becomes the same long tail on the right as in య్య.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/efdb19c3aed8bac0.f.mp3?v=dcbf046b",
@@ -2919,7 +2919,7 @@
    "type": "cluster",
    "say": "త్వ",
    "rom": "tva",
-   "shape_note": "A consonant followed by 'v'. The వ hangs at the lower right without its tick; its long arm sweeps up the right side of the first letter and ends in a hook.",
+   "shape_note": "A consonant followed by “v”. The వ hangs at the lower right without its tick; its long arm sweeps up the right side of the first letter and ends in a hook.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/5caf0082081044e5.f.mp3?v=047ec5d8",
@@ -3011,7 +3011,7 @@
    "type": "cluster",
    "say": "గ్గ",
    "rom": "gga",
-   "shape_note": "Doubled 'g'. The second గ is written small underneath, without its tick.",
+   "shape_note": "Doubled “g”. The second గ is written small underneath, without its tick.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/eb9a05c0f7b4060b.f.mp3?v=e6335ee7",
@@ -3096,7 +3096,7 @@
    "type": "cluster",
    "say": "బ్బ",
    "rom": "bba",
-   "shape_note": "Doubled 'b'. The second బ hangs at the lower right, and its long arm sweeps up the right side of the first.",
+   "shape_note": "Doubled “b”. The second బ hangs at the lower right, and its long arm sweeps up the right side of the first.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/5415ed476bd62838.f.mp3?v=dec932e9",
@@ -3138,7 +3138,7 @@
    "type": "consonant",
    "say": "ఫ",
    "rom": "pha",
-   "shape_note": "'p' with a puff of air; in borrowed words it is said as 'f'. It is ప with a small stroke underneath.",
+   "shape_note": "“p” with a puff of air; in borrowed words it is said as “f”. It is ప with a small stroke underneath.",
    "confusable": "pa-va",
    "audio": {
     "f": "../audio/letters/8821b6f1aaa18ad4.f.mp3?v=cd57aa3a",
@@ -3175,7 +3175,7 @@
    "type": "consonant",
    "say": "భ",
    "rom": "bha",
-   "shape_note": "'b' with a puff of air. It is బ with a tick on top and a small stroke underneath.",
+   "shape_note": "“b” with a puff of air. It is బ with a tick on top and a small stroke underneath.",
    "confusable": "ba-bha",
    "audio": {
     "f": "../audio/letters/9f110e3691035c6a.f.mp3?v=db232384",
@@ -3303,7 +3303,7 @@
    "type": "consonant",
    "say": "ఱ",
    "rom": "ṟa",
-   "shape_note": "An old second letter for 'r'. Modern writing uses ర instead: learn only to recognise it.",
+   "shape_note": "An old second letter for “r”. Modern writing uses ర instead: learn only to recognise it.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/b659980f35ee6d1b.f.mp3?v=3d39f7a3",
@@ -3319,7 +3319,7 @@
    "type": "cluster",
    "say": "జ్జ",
    "rom": "jja",
-   "shape_note": "Doubled 'j'. The second జ is written small underneath.",
+   "shape_note": "Doubled “j”. The second జ is written small underneath.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/d041c94911fd1e01.f.mp3?v=da519e84",
@@ -3361,7 +3361,7 @@
    "type": "cluster",
    "say": "ర్థ",
    "rom": "rtha",
-   "shape_note": "ర with a small థ underneath: 'r' followed by a breathy 't'.",
+   "shape_note": "ర with a small థ underneath: “r” followed by a breathy “t”.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/409505a9139ed8a9.f.mp3?v=f21bae4d",
@@ -3403,7 +3403,7 @@
    "type": "sign",
    "say": "నృ",
    "rom": "nṛ",
-   "shape_note": "A sign found in Sanskrit words, said 'ru' in everyday speech. A large hook that drops from the right side well below the letter and curls back; the tick stays.",
+   "shape_note": "A sign found in Sanskrit words, said “ru” in everyday speech. A large hook that drops from the right side well below the letter and curls back; the tick stays.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/af152804777dce16.f.mp3?v=a582eb18",
@@ -3446,7 +3446,7 @@
    "type": "vowel",
    "say": "ఋ",
    "rom": "ṛ",
-   "shape_note": "A vowel found in a few Sanskrit words, said 'ru'.",
+   "shape_note": "A vowel found in a few Sanskrit words, said “ru”.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/2d2e7c87277198d4.f.mp3?v=c4a02dc1",
@@ -3496,7 +3496,7 @@
    "type": "mark",
    "say": "నః",
    "rom": "naḥ",
-   "shape_note": "Two small circles, one above the other, after the letter: a light 'h' after the vowel. Rare, in Sanskrit words.",
+   "shape_note": "Two small circles, one above the other, after the letter: a light “h” after the vowel. Rare, in Sanskrit words.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/89d85d5de371d215.f.mp3?v=b45629ba",
@@ -3540,7 +3540,7 @@
    "type": "cluster",
    "say": "క్ష",
    "rom": "kṣa",
-   "shape_note": "'k' and 'sh' together. It is written as one special shape: learn it whole.",
+   "shape_note": "“k” and “sh” together. It is written as one special shape: learn it whole.",
    "confusable": "ksa-ksha",
    "audio": {
     "f": "../audio/letters/fac06d62f975d852.f.mp3?v=3cda12d6",
@@ -3582,7 +3582,7 @@
    "type": "consonant",
    "say": "ఙ",
    "rom": "ṅa",
-   "shape_note": "The 'ng' sound of 'sing'. Almost never written by itself: recognise it only.",
+   "shape_note": "The “ng” sound of “sing”. Almost never written by itself: recognise it only.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/128a65adac634ffe.f.mp3?v=ee03d509",
@@ -3598,7 +3598,7 @@
    "type": "consonant",
    "say": "ఞ",
    "rom": "ña",
-   "shape_note": "The 'ny' sound of 'canyon'. Seen almost only inside జ్ఞ.",
+   "shape_note": "The “ny” sound of “canyon”. Seen almost only inside జ్ఞ.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/ccfccd8d36d6a412.f.mp3?v=a25a4c8c",
@@ -3614,7 +3614,7 @@
    "type": "cluster",
    "say": "జ్ఞ",
    "rom": "jña",
-   "shape_note": "జ with a small ఞ underneath. In everyday speech it is said 'gny' or 'gy', not 'jny'.",
+   "shape_note": "జ with a small ఞ underneath. In everyday speech it is said “gny” or “gy”, not “jny”.",
    "confusable": null,
    "audio": {
     "f": "../audio/letters/237ee110edb6221a.f.mp3?v=91be5a54",
@@ -3657,7 +3657,7 @@
    "type": "cluster",
    "say": "క్స",
    "rom": "ksa",
-   "shape_note": "క with a smaller స hanging at the lower right, its long arm sweeping up the right side of క. It turns up in English loans: 'taxi', 'box', 'thanks'. Don't mix it up with క్ష, which has its own shape.",
+   "shape_note": "క with a smaller స hanging at the lower right, its long arm sweeping up the right side of క. It turns up in English loans: “taxi”, “box”, “thanks”. Don’t mix it up with క్ష, which has its own shape.",
    "confusable": "ksa-ksha",
    "audio": {
     "f": "../audio/letters/909dfbd24fcace4f.f.mp3?v=b5e70ca5",
@@ -5765,8 +5765,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 20,
-   "secs": 232
+   "steps": 21,
+   "secs": 240
   },
   {
    "id": "u01.a2",
@@ -5817,8 +5817,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 19,
-   "secs": 210
+   "steps": 20,
+   "secs": 218
   },
   {
    "id": "u02.a1",
@@ -5883,8 +5883,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u02.a2",
@@ -5948,8 +5948,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 20,
-   "secs": 218
+   "steps": 21,
+   "secs": 226
   },
   {
    "id": "u03.a1",
@@ -6014,8 +6014,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u03.a2",
@@ -6080,8 +6080,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 25,
-   "secs": 272
+   "steps": 26,
+   "secs": 280
   },
   {
    "id": "u03.a3",
@@ -6133,8 +6133,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u04.a1",
@@ -6199,8 +6199,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u04.a2",
@@ -6264,8 +6264,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 21,
-   "secs": 226
+   "steps": 22,
+   "secs": 234
   },
   {
    "id": "u04.a3",
@@ -6317,8 +6317,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u05.a1",
@@ -6383,8 +6383,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 24,
-   "secs": 264
+   "steps": 25,
+   "secs": 272
   },
   {
    "id": "u05.a2",
@@ -6449,8 +6449,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 24,
-   "secs": 264
+   "steps": 25,
+   "secs": 272
   },
   {
    "id": "u06.a1",
@@ -6515,8 +6515,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 24,
-   "secs": 264
+   "steps": 25,
+   "secs": 272
   },
   {
    "id": "u06.a2",
@@ -6581,8 +6581,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u07.a1",
@@ -6647,8 +6647,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 23,
-   "secs": 256
+   "steps": 24,
+   "secs": 264
   },
   {
    "id": "u07.a2",
@@ -6700,8 +6700,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u07.a3",
@@ -6817,8 +6817,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 24,
-   "secs": 264
+   "steps": 25,
+   "secs": 272
   },
   {
    "id": "u08.a2",
@@ -6883,8 +6883,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 23,
-   "secs": 256
+   "steps": 24,
+   "secs": 264
   },
   {
    "id": "u08.a3",
@@ -6936,8 +6936,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u09.a1",
@@ -7002,8 +7002,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 26,
-   "secs": 280
+   "steps": 27,
+   "secs": 288
   },
   {
    "id": "u09.a2",
@@ -7054,8 +7054,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 18,
-   "secs": 202
+   "steps": 19,
+   "secs": 210
   },
   {
    "id": "u10.a1",
@@ -7107,8 +7107,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 22,
-   "secs": 248
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u10.a2",
@@ -7147,8 +7147,8 @@
      "confidence": "low"
     }
    ],
-   "steps": 23,
-   "secs": 256
+   "steps": 24,
+   "secs": 264
   }
  ],
  "audio_bytes": 3104332

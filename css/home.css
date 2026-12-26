@@ -116,9 +116,10 @@
 .node-bubble {           /* design 2 #2: in the label column, never over the line */
   align-self: flex-start;
   margin-bottom: 4px;
-  padding: 2px 12px;
+  padding: 1px 11px;
+  border: 1px solid var(--primary);
   border-radius: 999px;
-  background: var(--primary-bg);   /* S35: the Today card has the only filled button */
+  background: var(--surface);   /* S35, S40 #12: outlined, the Today card has the only filled Start */
   color: var(--primary);
   font-size: var(--en-small);
   line-height: var(--en-small-lh);

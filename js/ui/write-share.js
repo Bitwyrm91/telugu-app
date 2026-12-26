@@ -33,7 +33,7 @@ export function shareBlock({ label = 'Share results', file, build, empty = () =>
     const dl = h('button', { type: 'button', class: 'btn btn-secondary sh-download', text: 'Download file' });
     const cp = h('button', { type: 'button', class: 'btn btn-secondary sh-copy', text: 'Copy as text' });
     const msg = h('div', { class: 'sh-msg' });
-    dl.addEventListener('click', () => { download(file(), text); msg.replaceChildren(say('ok', `Saved ${file()}. Send that file to the app's maker.`)); });
+    dl.addEventListener('click', () => { download(file(), text); msg.replaceChildren(say('ok', `Saved ${file()}. Send that file to the app’s maker.`)); });
     cp.addEventListener('click', async () => {
       if (await copyText(text)) { msg.replaceChildren(say('ok', 'Copied. Paste it into a message.')); return; }
       const ta = h('textarea', { class: 'sh-text', readonly: '', rows: '5', 'aria-label': 'The results as text' });

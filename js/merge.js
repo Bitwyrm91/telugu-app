@@ -97,6 +97,22 @@ export function mergeMistakes(a, b) {
   return out;
 }
 
+/**
+ * S40: a file cannot say that a mistake was put right, only that the list does not have it. A mistake that only
+ * one side lists is dropped when the other side has answered that card since: there it is settled.
+ */
+export function settledMistakes(merged, a, aCards, b, bCards) {
+  const out = { ...merged };
+  for (const [id, v] of Object.entries(out)) {
+    const inA = isObj(a) && isObj(a[id]), inB = isObj(b) && isObj(b[id]);
+    if (inA === inB) continue;
+    const other = inA ? bCards : aCards;
+    const seen = isObj(other) && isObj(other[id]) ? time(other[id].last) : null, at = time(v.at);
+    if (seen !== null && at !== null && seen > at) delete out[id];
+  }
+  return out;
+}
+
 export function mergeReports(a, b) {
   const out = Array.isArray(a) ? a.map((r) => ({ ...r })) : [];
   if (!Array.isArray(b)) return out;

@@ -341,14 +341,14 @@ function draw(el) {
     let obj = null;
     try { obj = JSON.parse(await f.text()); } catch { obj = null; }
     if (!isObj(obj) || !KEYS.some(k => k in obj)) {
-      importStatus.replaceChildren(statusRow('error', "That file couldn't be read. Choose a progress file saved from this app."));
+      importStatus.replaceChildren(statusRow('error', "That file couldn’t be read. Choose a progress file saved from this app."));
       return;
     }
     // S37 ENG-12: first what it would add, then the question
     let p = null;
     try { p = store.importPreview(obj, { settings: take.checked }); } catch (e) {
       importStatus.replaceChildren(statusRow('error', e && e.code === 'newer' ? 'Update the app first. This file is from a newer version.'
-        : "That file couldn't be read. Choose a progress file saved from this app."));
+        : "That file couldn’t be read. Choose a progress file saved from this app."));
       return;
     }
     if (!p.changes) { importStatus.replaceChildren(statusRow('ok', p.text)); return; }
@@ -372,7 +372,7 @@ function draw(el) {
     }
     const msg = added.length
       ? `Added ${added.join(' and ')}. Your own progress was kept.`
-      : 'Merged. Nothing new to add; your own progress was kept.';
+      : 'Added. No new lessons or words; your own progress was kept.';
     // Re-draw so the controls show the settings now stored, then report the result.
     const took = take.checked;
     draw(el);
@@ -457,7 +457,7 @@ function reportsCard() {
     card.querySelectorAll(':scope > :not(.set-h2)').forEach(n => n.remove());
     const list = [...(store.get('reports') || [])].sort((a, b) => String(b.at).localeCompare(String(a.at)));
     if (!list.length) {
-      card.append(h('p', { class: 'set-help set-reports-empty', text: 'No reports yet. Use "Report" in a lesson when something looks wrong.' }));
+      card.append(h('p', { class: 'set-help set-reports-empty', text: 'No reports yet. Use “Report” in a lesson when something looks wrong.' }));
       return;
     }
     // S37 ENG-08: only a copy of the app on the home network has a PC to send to
@@ -532,7 +532,7 @@ function offlineCard() {
       if (check.parentNode !== actions) actions.replaceChildren(check, remove, confirmSlot);   // left in place: a button keeps its focus
     } else {
       stateLine.replaceChildren(icon('info'), h('span', { text: 'Not available on this address' }));
-      help.textContent = 'Saving for offline use needs the app\'s https address.';
+      help.textContent = 'Saving for offline use needs the app’s https address.';
       actions.replaceChildren();
     }
     const d = pwa.lastChecked();

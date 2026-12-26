@@ -6,6 +6,7 @@
 
 import * as choice from './choice.js';
 import { noteNode } from './letter.js';
+import { noteWords } from '../ui/note-words.js';
 import {
   h, ensureStyles, makeCtx, teWords, audioButtons, hasAudio, title, shortcutOk, romLine, audioMsg, playWithMsg, soundOn,
 } from './common.js';
@@ -33,7 +34,8 @@ function card(exercise, el, onAnswer, ctx) {
     h('div', { class: 'intro-card pat-card', 'data-card': '' },
       h('h2', { class: 'pat-title', text: exercise.title || '' }),
       noteNode('p', 'pat-text', exercise.text),
-      h('ul', { class: 'pat-list' }, rows)),
+      h('ul', { class: 'pat-list' }, rows),
+      noteWords(exercise.note_forms, cx)),
     h('div', { class: 'ex-actions' }, next));
   el.replaceChildren(root);
   const onKey = e => { if (e.key === 'Enter' && !next.disabled && shortcutOk(e, root)) { e.preventDefault(); next.click(); } };

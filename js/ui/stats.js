@@ -12,6 +12,7 @@ import { goalText, goalMore } from '../today.js';
 import { shortEn } from '../phrases.js';
 import { dueCount } from '../reviewpick.js';
 import { backLink } from './back.js';
+import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
 import { h, ensureStyles, icon, makeCtx, teWords, audioButtons } from '../ex/common.js';
 
@@ -138,8 +139,9 @@ export async function render(el) {
   if (st.empty) {
     const first = (index.units && index.units[0] && index.units[0].lessons && index.units[0].lessons[0]) || null;
     page.append(
-      h('p', { class: 'st-empty-line', text: 'What you can say will be listed here after your first lesson.' }),
-      h('p', {}, h('a', { href: first ? `#/lesson/${encodeURIComponent(first.id)}` : '#/', class: 'btn btn-main st-start', text: 'Start your first lesson' })),
+      h('div', { class: 'state-empty' }, emptyKolam(),
+        h('p', { class: 'st-empty-line', text: 'What you can say will be listed here after your first lesson.' }),
+        h('a', { href: first ? `#/lesson/${encodeURIComponent(first.id)}` : '#/', class: 'btn btn-main st-start', text: 'Start your first lesson' })),
       whole ? course : '');
     return;
   }

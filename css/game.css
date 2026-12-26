@@ -191,6 +191,7 @@
 .game-play { flex: none; width: 48px; padding: 0; justify-content: center; }
 .game-none { color: var(--ink-2); }
 .game-end-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 8px; }
+.game-end-actions > :nth-child(3) { grid-column: 1 / -1; }   /* S40: Play again, Play Relaxed, and Done under them */
 
 @media (prefers-reduced-motion: reduce) {
   .game-chip { box-shadow: none; }

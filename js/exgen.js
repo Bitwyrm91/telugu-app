@@ -18,6 +18,8 @@
 // (letters.json `letters`) or ids, with or without the 'L:' prefix; ids are
 // looked up in opts.letters (the letters.json list, in teaching order).
 
+import { rivals } from './grade.js';
+
 const CHOICE_ROT = ['choice_te_en', 'choice_en_te', 'listen_choice'];
 const BANK_ROT = ['bank_te_en', 'bank_en_te', 'listen_bank'];
 const ARTICLES = new Set(['a', 'an', 'the']);
@@ -131,11 +133,44 @@ export function blocksOf(items) {
   return out;
 }
 
+// ---- the kind of thing a word means (S40 point 3) --------------------------------------
+// `group` of an item (content-src; tools/build_content.py GROUPS is the same list). After it, the nearest others,
+// nearest first: a wrong choice comes from the word's own group, then from these, then from anywhere.
+export const GROUPS = {
+  people: ['things', 'persons', 'places', 'owners', 'pointing'],
+  persons: ['owners', 'people', 'pointing'],
+  owners: ['persons', 'pointing', 'people'],
+  pointing: ['owners', 'persons', 'things'],
+  things: ['people', 'places', 'pointing', 'owners'],
+  places: ['things', 'people', 'times'],
+  times: ['amounts', 'places'],
+  amounts: ['times', 'describing', 'answers', 'pointing'],
+  questions: ['answers', 'greetings', 'pointing'],
+  greetings: ['thanks', 'requests', 'questions', 'answers'],
+  thanks: ['greetings', 'answers', 'requests'],
+  answers: ['describing', 'thanks', 'questions', 'greetings'],
+  describing: ['answers', 'amounts', 'things'],
+  requests: ['actions', 'greetings', 'thanks'],
+  actions: ['requests', 'describing'],
+};
+const FAR = 99;
+/** 0 = the same group, then 1, 2, ... by nearness; FAR when either has no group or they are not near. */
+function groupGap(a, b) {
+  if (!a || !b) return FAR;
+  return a === b ? 0 : ((GROUPS[a] || []).indexOf(b) + 1) || FAR;
+}
+// Nearest first; the shuffled order stays among equals (sort is stable), so the seed still decides.
+const byGap = (list, gap) => list.map(x => [gap(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+// "this (thing)" and "this (before a noun)" read the same without the note
+const bareEn = s => low(String(s ?? '').replace(/\([^)]*\)/g, ' ')).replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim();
+
 // ---- item exercises ------------------------------------------------------------------
 
 // ctx: {rng, mode, cands(): introduced candidate items, tileItems(): items for extra tiles,
 //       names, loan, bankAvoid, known(): items for the bank synonym rule,
-//       met(id): the item when the learner knows it already, used: steps made so far}
+//       met(id): the item when the learner knows it already, used: steps made so far,
+//       recall: the caller can show `say_recall`, say: it may stand in for a one-tile build (realTypes)}
 
 const MIN_WRONG = 2;   // S32 rule 16: a choice has at least 3 options
 const MEMORY = new Set(['typein', 'listen_type', 'bank_en_te', 'say_recall']);   // from memory (as in session.js)
@@ -150,7 +185,9 @@ function pickDistractors(ctx, target, telugu, contrast = false) {
     && !tooClose(target, c)
     && (!telugu || !teBad.has(nfc(c.te).trim())));
   const same = ok.filter(c => c.kind === target.kind), other = ok.filter(c => c.kind !== target.kind);
-  const order = [...shuffle(same, ctx.rng), ...shuffle(other, ctx.rng)];
+  const right = new Set([target.en, ...(target.en_alt || [])].map(bareEn));
+  const order = byGap([...shuffle(same, ctx.rng), ...shuffle(other, ctx.rng)], c => groupGap(target.group, c.group))
+    .filter(c => !right.has(bareEn(c.en)));
   if (contrast && Array.isArray(target.contrast)) {
     const twins = target.contrast.map(c => ctx.met(c && c.id)).filter(c => c && c.id !== target.id
       && isSent === (c.kind === 'sentence') && !sharesEn(target, c) && !teBad.has(nfc(c.te).trim()));
@@ -205,24 +242,47 @@ function typeEx(ctx, it, type, mode, isNew) {
   const ex = { type, itemIds: [it.id], isNew };
   if (type === 'typein') ex.prompt = { en: it.en, register: it.register || 'neutral' };
   else ex.audio = it.id;
+  const others = rivals(accept, ctx.known());
+  if (others.length) ex.rivals = others;
   Object.assign(ex, { accept, names: { ...ctx.names }, loan: { ...ctx.loan }, mode,
                       tiles: tilesFor(ctx, it, accept) });
   return ex;
 }
 
+// Spare word tiles (S40 point 3): the groups of the words in the answer, and how near a tile's word is to them.
+// A word taught by itself has its own group; another word has the group of the phrase it stands in.
+function wordGroups(ctx) {
+  const te = new Map(), en = new Map();
+  for (const c of ctx.known()) {
+    if (!c.group) continue;
+    const t = tokenTexts(c), e = enTiles(c.en).map(low);
+    if (t.length === 1 && !te.has(t[0])) te.set(t[0], c.group);
+    if (e.length === 1 && !en.has(e[0])) en.set(e[0], c.group);
+  }
+  return { te, en };
+}
+function spareGap(ctx, it) {
+  const own = wordGroups(ctx);
+  const want = new Set([it.group, ...tokenTexts(it).map(t => own.te.get(t))].filter(Boolean));
+  return (map, word, carrier) => {
+    const g = map === 'en' ? own.en.get(low(word)) : own.te.get(nfc(word));
+    return Math.min(FAR, ...[...want].map(w => groupGap(w, g || carrier.group)));
+  };
+}
+
 function enBankEx(ctx, it, isNew) {
   const answer = enTiles(it.en);
   const bad = new Set([it.en, ...(it.en_alt || [])].flatMap(enTiles).map(w => w.toLowerCase()));
-  const words = [], seen = new Set();
+  const words = [], seen = new Set(), gap = spareGap(ctx, it);
   for (const c of ctx.cands()) {
     if (c.id === it.id) continue;
     for (const w of enTiles(c.en)) {
       const k = w.toLowerCase();
       if (bad.has(k) || ARTICLES.has(k) || seen.has(k)) continue;
-      seen.add(k); words.push(w);
+      seen.add(k); words.push({ w, gap: gap('en', w, c) });
     }
   }
-  const ds = shuffle(words, ctx.rng).slice(0, 3);
+  const ds = byGap(shuffle(words, ctx.rng), x => x.gap).slice(0, 3).map(x => x.w);
   if (!ds.length && answer.length === 1) return null;   // one tile is no question
   return { type: 'bank_te_en', itemIds: [it.id], isNew, prompt: T(it),
            bank: shuffle([...answer, ...ds], ctx.rng), accept: [it.en, ...(it.en_alt || [])] };
@@ -240,16 +300,16 @@ function teBankEx(ctx, it, type, isNew) {
   for (const x of known) {
     if (anchors.some(y => y.id !== x.id && tooClose(x, y))) for (const t of tokenTexts(x)) banned.add(t);
   }
-  const toks = [], seen = new Set();
+  const toks = [], seen = new Set(), gap = spareGap(ctx, it);
   for (const c of ctx.cands()) {
     if (c.id === it.id) continue;
     for (const t of tokensOf(c)) {
       const k = nfc(t.te);
       if (inAnswer.has(k) || avoid.has(k) || banned.has(k) || seen.has(k)) continue;
-      seen.add(k); toks.push(t);
+      seen.add(k); toks.push({ t, gap: gap('te', t.te, c) });
     }
   }
-  const ds = shuffle(toks, ctx.rng).slice(0, 3);
+  const ds = byGap(shuffle(toks, ctx.rng), x => x.gap).slice(0, 3).map(x => x.t);
   if (!ds.length && answer.length === 1) return null;
   const ex = { type, itemIds: [it.id], isNew };
   if (type === 'bank_en_te') ex.prompt = { en: it.en, register: it.register || 'neutral' };
@@ -259,22 +319,37 @@ function teBankEx(ctx, it, type, isNew) {
   return ex;
 }
 
+// S40 point 3b: an answer of one tile is nothing to build. A one-word bank becomes a typed step; a word of one letter
+// tile (నా, ఫోన్) is said from memory where it is its turn to be said (ctx.say), else picked, and typed on the keyboard
+// only when both picks were used: a learner who builds with tiles has not asked for a keyboard.
+const oneWord = it => tokensOf(it).length === 1 && ordersOf(it).every(o => o.length === 1);
+const oneTile = (it, mode) => mode === 'tiles' && unitCount(it) === 1;
+const SPELLED = { bank_en_te: ['typein', 'listen_type'], listen_bank: ['listen_type', 'typein'] };
+function realTypes(ctx, it, type, mode) {
+  // only where the bank could have been made: else the next of the caller's types has its turn, as before
+  const list = !SPELLED[type] || !oneWord(it) ? [type] : teBankEx(ctx, it, type, false) ? SPELLED[type] : [];
+  if (!oneTile(it, mode)) return list;
+  return list.flatMap(t => (t === 'typein' || t === 'listen_type' ? [...(ctx.say ? ['say_recall'] : []), 'choice_en_te', 'listen_choice', t] : [t]));
+}
+
 /**
  * The first of `types` that can be made for this item and was not yet given in this run (S26 rule 8), else
  * null. Every item step goes through here.
  */
 function firstStep(ctx, it, types, isNew, contrast = false, mode = ctx.mode) {
-  for (const type of types) {
-    if (ctx.used.has(`${it.id}|${type}`)) continue;
-    if (type === 'typein' && !typeable(it)) continue;
-    const ex = type === 'bank_te_en' ? enBankEx(ctx, it, isNew)
-      : type === 'bank_en_te' || type === 'listen_bank' ? teBankEx(ctx, it, type, isNew)
-      : type === 'typein' || type === 'listen_type' ? typeEx(ctx, it, type, mode, isNew)
-      : type === 'say_recall' ? { type, itemIds: [it.id], item: it, isNew }
-      : choiceEx(ctx, it, type, true, isNew, contrast);
-    if (!ex) continue;
-    ctx.used.add(`${it.id}|${type}`);
-    return ex;
+  for (const t of types) {
+    for (const type of realTypes(ctx, it, t, mode)) {
+      if (ctx.used.has(`${it.id}|${type}`)) continue;
+      if (type === 'typein' && !typeable(it)) continue;
+      const ex = type === 'bank_te_en' ? enBankEx(ctx, it, isNew)
+        : type === 'bank_en_te' || type === 'listen_bank' ? teBankEx(ctx, it, type, isNew)
+        : type === 'typein' || type === 'listen_type' ? typeEx(ctx, it, type, oneTile(it, mode) ? 'keyboard' : mode, isNew)
+        : type === 'say_recall' ? { type, itemIds: [it.id], item: it, isNew }
+        : choiceEx(ctx, it, type, true, isNew, contrast);
+      if (!ex) continue;
+      ctx.used.add(`${it.id}|${type}`);
+      return ex;
+    }
   }
   return null;
 }
@@ -285,12 +360,12 @@ function firstStep(ctx, it, types, isNew, contrast = false, mode = ctx.mode) {
  */
 const EASY = new Set(['choice_te_en', 'choice_en_te', 'listen_choice', 'bank_te_en']);
 function withAgain(list, ctx, seed, find) {
-  const own = { ...ctx, rng: mulberry32((Math.trunc(Number(seed) || 0) ^ 0x5bd1e995) >>> 0) };
+  const own = { ...ctx, say: false, rng: mulberry32((Math.trunc(Number(seed) || 0) ^ 0x5bd1e995) >>> 0) };
   return list.map(ex => {
     const it = EASY.has(ex.type) ? find(ex.itemIds[0]) : null;
     if (!it) return ex;
     const types = it.kind === 'sentence' || tokenTexts(it).length > 1 ? ['bank_en_te', 'listen_type'] : ['typein', 'listen_type'];
-    const again = firstStep({ ...own, used: new Set() }, it, types, ex.isNew);
+    const again = firstStep({ ...own, used: new Set([`${it.id}|${ex.type}`]) }, it, types, ex.isNew);
     return again ? { ...ex, again: { id: `${ex.id}+`, ...again } } : ex;
   });
 }
@@ -392,7 +467,7 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const priorMap = new Map(priorItems.map(it => [it.id, it]));
   const mine = new Set([...news, ...practice].map(it => it.id));
   const ctx = {
-    rng, mode,
+    rng, mode, recall, say: recall,
     cands: () => [...introduced.values()],
     tileItems: () => [...introduced.values()].filter(it => unitItem.has(it.id)),
     known: () => [...introduced.values(), ...news, ...priorItems],
@@ -417,13 +492,16 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const free = () => news.filter(it => !late.has(it.id));
   const pick = list => (list.length ? list[Math.floor(rng() * list.length)] : null);
   const typed = [];
+  // S40: a word of one letter tile is not one of the typed ones (nothing to build); it is said from memory first
+  const tiny = it => oneTile(it, mode);
+  const spare = (list, ok) => (list.some(ok) ? list.filter(ok) : list);
   {
     // a long sentence is only typed when the lesson has nothing shorter
-    const first = pick(news.filter(isPhrase));
+    const first = pick(spare(news.filter(isPhrase), it => !tiny(it)));
     if (first) { late.set(first.id, TYPED[0]); typed.push(first); }
     while (typed.length < 2) {
       const words = free().filter(it => it.kind === 'word');
-      const next = pick(words) || short(free())[0];
+      const next = pick(spare(words, it => !tiny(it))) || short(free())[0];
       if (!next) break;
       late.set(next.id, TYPED[typed.length]); typed.push(next);
     }
@@ -435,7 +513,7 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const longer = pick(free().filter(it => it.kind !== 'word'));
   if (longer) { late.set(longer.id, said(longer)); saidLeft--; }
   else if (practice.length) { sentence = pick(short(practice).slice(0, 2)); saidLeft--; }
-  while (saidLeft > 0 && free().length) { const it = pick(free()); late.set(it.id, said(it)); saidLeft--; }
+  while (saidLeft > 0 && free().length) { const it = pick(recall ? spare(free(), tiny) : free()); late.set(it.id, said(it)); saidLeft--; }
   for (const it of free()) {
     late.set(it.id, tokenTexts(it).length > 1 ? ['bank_en_te', 'choice_en_te', 'listen_choice'] : ['choice_en_te', 'listen_choice']);
   }
@@ -551,7 +629,7 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
 
   // the pattern the lesson's sentences follow, once they have been met
   if (opts.patterns) for (const p of (unit.patterns || []).filter(x => x && x.after === lessonId)) {
-    out.push({ type: 'pattern', pattern: p.id, itemIds: [], isNew: true, title: p.title, text: p.text, pairs: p.pairs || [] });
+    out.push({ type: 'pattern', pattern: p.id, itemIds: [], isNew: true, title: p.title, text: p.text, pairs: p.pairs || [], ...(p.note_forms ? { note_forms: p.note_forms } : {}) });
     // then the learner changes a sentence by it (LRN-17); it grades no card. The content lists the right choice first.
     for (const a of p.asks || []) {
       const choices = shuffle(a.choices, rng);
@@ -732,9 +810,22 @@ export function forLetters(lesson, known = [], opts = {}) {
   const rank = l => (order.has(l.id) ? order.get(l.id) : 1e9);
 
   const out = [];
+  // S40 point 6: two new letters, then one easy question about them before the next one. Its random stream is its
+  // own, so the rest of the lesson stays as it was.
+  const early = mulberry32((Math.trunc(Number(opts.seed) || 0) ^ 0x2545f491) >>> 0);
+  const askEarly = n => {
+    const sofar = [...K, ...L.slice(0, n)];
+    for (const l of shuffle(L.slice(n - 2, n), early)) for (const type of ['letter_sound', 'letter_name']) {
+      const ex = letterChoice(l, type, sofar, early, true);
+      if (ex) return ex;
+    }
+    return null;
+  };
   // S17: a `letter_draw` right after every new letter's intro (stroke data or not: shape stages work for
   // all letters; opts.strokes only tells whether the Watch uses the stroke demo). opts.draw === false: none.
-  for (const l of L) {
+  for (const [i, l] of L.entries()) {
+    const ask = i > 0 && i % 2 === 0 ? askEarly(i) : null;
+    if (ask) out.push(ask);
     out.push({ type: 'letter_intro', itemIds: ['L:' + l.id], isNew: true, letter: l });
     if (opts.draw !== false) out.push({ type: 'letter_draw', itemIds: ['L:' + l.id], isNew: true, letterId: l.id });
   }
@@ -818,7 +909,7 @@ export function forReview(items, pool = [], opts = {}) {
   const stab = x => { const c = cardOf(x); return Number(c && c.fsrs && c.fsrs.stability) || 0; };
   const mode = opts.typing === 'keyboard' ? 'keyboard' : 'tiles';
   const ctx = {
-    rng, mode,
+    rng, mode, recall: opts.recall === true && opts.speak !== false,
     cands: () => [...itemMap.values()],
     tileItems: () => [...itemMap.values()],
     known: () => [...itemMap.values()],
@@ -834,7 +925,7 @@ export function forReview(items, pool = [], opts = {}) {
   // S32 rule 21: who is said from memory: phrases and sentences first, the firmest first, never a weak
   // card and never one whose last step was this one.
   const said = new Set();
-  if (opts.recall === true && opts.speak !== false) {
+  if (ctx.recall) {
     const n = Math.min(RECALL_MAX, Math.floor(entries.length / RECALL_PER));
     const list = shuffle(entries.filter(x => !isLetterObj(x) && tierOf(stab(x)) > 1 && lt(x) !== 'say_recall'), rng)
       .sort((a, b) => ((a.kind === 'word') - (b.kind === 'word')) || (tierOf(stab(b)) - tierOf(stab(a))));

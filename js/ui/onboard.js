@@ -121,7 +121,7 @@ export async function render(el) {
       b.addEventListener('click', () => tapPlay(b, hello, cx, { onOk: msg.ok, onFail: () => msg.fail() }));
       body.append(h('p', { class: 'ob-p', text: 'Start with hello. Tap to hear it.' }), b, msg);
     }
-    frame('Learn to talk with your partner\'s family.', body, [next()]);
+    frame('Learn to talk with your partner’s family.', body, [next()]);
     root.querySelector('.ob-title').before(brandMark('ob-brand'));   // design 3 #10
     // S37: an empty phone that still holds a copy of earlier progress offers it; null otherwise
     welcomeOffer().then(x => { if (x && body.isConnected) body.append(x); }).catch(() => {});

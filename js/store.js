@@ -20,10 +20,10 @@
 // ENG-02: a value that cannot be read, or has the wrong shape, is kept under 'telugu.bad.<key>' and taken from
 // the newest safety copy. ENG-03: in a damaged card only what is missing is filled in (srs.js).
 // If localStorage throws (private mode, full, blocked), the app shows the banner
-// "Progress can't be saved in this browser" and carries on in memory.
+// "Progress can’t be saved in this browser" and carries on in memory.
 
 import { merge3, onlyNew, mergeMap, mergeLesson, mergeLetter, mergeCard, mergeStreak, mergeReports, mergeGame,
-  mergeWriting, mergeMistakes } from './merge.js';
+  mergeWriting, mergeMistakes, settledMistakes } from './merge.js';
 import { mergeTalkMap } from './talk.js';   // S23: progress.talk import merge (pure, no imports)
 import { mergeStars } from './phrases.js';   // S24: progress.stars import merge (pure, no imports)
 import { validCard, repairCard } from './srs.js';
@@ -90,7 +90,7 @@ export function showBanner() {
       + '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>'
       + '<path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     const t = document.createElement('span');
-    t.textContent = "Progress can't be saved in this browser";
+    t.textContent = "Progress can’t be saved in this browser";
     b.append(t);
     document.body.prepend(b);
   };
@@ -495,7 +495,7 @@ function mergedWith(obj, opts = {}) {
     reports: mergeReports(get('reports'), obj.reports),
     game: mergeGame(get('game'), obj.game),
     writing: mergeWriting(get('writing'), obj.writing),
-    mistakes: mergeMistakes(get('mistakes'), obj.mistakes),
+    mistakes: settledMistakes(mergeMistakes(get('mistakes'), obj.mistakes), get('mistakes'), get('cards'), obj.mistakes, obj.cards),
   };
   if (opts && opts.settings && isObj(obj.settings)) next.settings = { ...get('settings'), ...obj.settings };
   return next;
@@ -526,7 +526,7 @@ export function importPreview(obj, opts = {}) {
     days > current(mine.streak, today) && `${days} day streak`].filter(Boolean);
   const text = parts.length ? `${parts.join(', ')}. Add?`
     : other.length === 1 && other[0] === 'settings' ? 'Only the settings are different. Use them?'
-    : changes ? 'No new lessons or words, but some newer results. Add?' : 'Nothing new in this file.';
+    : changes ? 'No new lessons or words, but some results that are not on this device. Add?' : 'Nothing new in this file.';
   return { lessons, words, letters, days, changes, text };
 }
 

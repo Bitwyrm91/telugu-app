@@ -7,6 +7,7 @@
 // retry() may be async; when it fails too, the button comes back and the line says so.
 
 import { missingFiles } from '../content.js';
+import { emptyKolam } from './kolam.js';
 
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
@@ -33,6 +34,7 @@ function retryButton(retry, say) {
 export function loadFailed(retry, { title = '', home = true } = {}) {
   const text = el('p', {}, 'Could not load this. Check your connection.');
   const box = el('section', { class: 'state-error load-failed', role: 'alert' });
+  box.append(emptyKolam());   // S40: the same small drawing as an empty screen
   if (title) box.append(el('h1', { class: 'screen-title' }, title));
   box.append(text, retryButton(retry, t => { text.textContent = t; }));
   if (home) box.append(el('a', { class: 'btn btn-quiet', href: '#/' }, 'Go to Learn'));

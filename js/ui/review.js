@@ -19,6 +19,8 @@ import { countWords } from '../today.js';
 import { renderReview } from './lesson.js';
 import { loadFailed, partMissing, retryPart } from './load-failed.js';   // S37, S38 V3
 import { teNode } from './te.js';
+import { emptyKolam } from './kolam.js';
+import { backLink } from './back.js';
 import { h, ensureStyles, addStyles, makeCtx, audioButtons, teWords, icon } from '../ex/common.js';
 
 let styled = null;
@@ -105,7 +107,7 @@ export async function render(el, route) {
   }
 
   const page = h('section', { class: 'review', 'data-due': String(due.length), 'data-total': missing ? '' : String(total.total) },
-    h('h1', { class: 'screen-title', text: 'Review' }));
+    backLink('#/practice', 'Practice'), h('h1', { class: 'screen-title', text: 'Review' }));
   if (missing) {
     const part = partMissing(retryPart(() => Promise.all([content.loadLetters(), ...(index.units || []).map(u => content.loadUnit(u.id))]), redraw));
     if (part) page.append(part);
@@ -139,13 +141,13 @@ export async function render(el, route) {
     const when = nextDue(cards, ids);
     const anyway = h('button', { type: 'button', class: 'btn btn-secondary rv-anyway', text: 'Practise anyway' });
     anyway.addEventListener('click', () => startRun('anyway', anywayIds(cards, ids)));
-    page.append(h('section', { class: 'rv-card rv-none', 'aria-labelledby': 'rv-none-h' },
+    page.append(h('section', { class: 'rv-card rv-none', 'aria-labelledby': 'rv-none-h' }, emptyKolam(),
       h('h2', { class: 'rv-h', id: 'rv-none-h', text: 'Nothing to review right now' }),
       when ? h('p', { class: 'rv-next', text: `Next review ${dueText(when, now)}.` }) : null,
       h('p', { class: 'rv-sub', text: 'You can still practise the 10 you know least.' }),
       anyway));
   } else {
-    page.append(h('section', { class: 'rv-card rv-empty', 'aria-labelledby': 'rv-empty-h' },
+    page.append(h('section', { class: 'rv-card rv-empty', 'aria-labelledby': 'rv-empty-h' }, emptyKolam(),
       h('h2', { class: 'rv-h', id: 'rv-empty-h', text: 'Nothing to review yet' }),
       h('p', { class: 'rv-sub', text: 'Finish a lesson and its words come back here to review.' }),
       h('a', { class: 'btn btn-main', href: '#/', text: 'Go to Learn' })));

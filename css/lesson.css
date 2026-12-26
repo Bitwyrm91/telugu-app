@@ -130,6 +130,12 @@
 .fb > .fb-actions { flex: none; }
 .lesson-stage .kiv-cut { visibility: hidden; }
 .lesson-stage .kiv-fold { display: none; }
+/* S40: a short gap over the sheet: the question gets smaller before anything is put away */
+.lesson-stage > .ex.kiv-tight { gap: 10px; }
+.lesson-stage .kiv-tight .choices { gap: 8px; }
+.lesson-stage .kiv-tight .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
+.lesson-stage .kiv-tight .lx-say > .lc-well { min-width: 112px; min-height: 0; padding: 0 16px; }
+.lesson-stage .kiv-tight .lx-say .te { font-size: var(--te-xl); line-height: 1.6; padding-block: 0; }
 /* design 4 #4: an answer box the header or the sheet would slice loses its frame (its tiles stay) */
 .lesson-stage .kiv-frame { border-color: transparent !important; background: transparent !important; }
 /* design 3 #12: in a short window the sheet leaves room for the answer above it (its body scrolls) */
@@ -162,6 +168,8 @@
 .fb-head > .fb-state { flex: 1 1 0; }
 .fb-head > .conf-mark-wrap > .conf-mark { margin-block: -6px; }
 .fb-head > .conf-mark-wrap > .conf-help { padding-top: 4px; }
+.fb-head > .fb-again { flex: none; margin-block: -6px; }   /* S40: beside "Correct": no row of its own */
+.fb > .fb-body:has(> .fb-head > .fb-again) { padding-top: 6px; margin-top: -6px; }   /* its ring is not cut */
 .fb-body > * { flex: none; }
 /* S39 L5: a sound button is a button on every sheet colour */
 .fb .audio-btn { border: 2px solid var(--primary); background: var(--surface); color: var(--primary); }
@@ -187,6 +195,7 @@
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
+.fb.fb-brief:not([data-open]) .why-mean { display: none; }
 /* a phone on its side: the reason and the answer side by side keep the sheet low */
 @media (max-height: 30em) and (min-width: 40em) {
   .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 24px; }
@@ -206,6 +215,8 @@
 .fb-mark-wrong, .fb-mark-close { background: transparent; }
 .fb-mark-wrong { color: var(--wrong); }
 .fb-mark-close { color: var(--close); }
+/* S40: in the correct answer the part to look at is green: red and amber belong to what the learner wrote */
+.fb-answer .fb-mark { color: var(--right); }
 .fb-parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 /* design 3 #1: one sentence; a glyph, its romanization and the mark after it never part */
 .fb-part { display: block; line-height: 1.6; }
@@ -257,7 +268,7 @@
 .rp-body { display: flex; flex-direction: column; gap: 8px; }
 .rp-kinds { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .rp-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
-.rp-row input { width: 20px; height: 20px; accent-color: var(--primary); }
+.rp-row input { flex: none; width: 20px; height: 20px; accent-color: var(--primary); }
 .rp-text { min-height: 80px; border: 2px solid var(--border); border-radius: 12px; padding: 8px 12px; font: inherit; background: var(--surface); color: var(--ink); }
 .rp-text:focus { border-color: var(--primary); outline: none; }
 .rp-actions { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -279,6 +290,15 @@
 .sum-can-label { color: var(--ink-2); font-weight: 600; }
 .sum-can-what { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; text-wrap: balance; }
 .sum-tonight { display: flex; flex-direction: column; gap: 8px; }
+/* S40: the end of a unit */
+.sum-unit { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: start; }
+.sum-unit-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
+.sum-unit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.sum-unit-row { display: flex; align-items: center; gap: 12px; }
+.sum-unit-row > .audio-pair { flex: none; }
+.sum-unit-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sum-unit-can { margin: 0; font-weight: 600; }
+.sum-unit-letters { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .sum-can + .sum-tonight { border-top: 1px solid var(--line); padding-top: 16px; }
 .sum-tonight .caption, .sum-tonight .en { margin: 0; }
 .sum-tonight .stack-row { align-items: flex-start; flex-wrap: wrap; }
@@ -326,7 +346,7 @@
 /* S26 rule 7: each letter chip has its own 44 px play control */
 .sum-meet-item { display: inline-flex; align-items: center; gap: 4px; padding-inline-end: 8px; border: 1px solid var(--line); border-radius: 22px; min-height: 44px; }
 .sum-meet-syl:not(:has(.sum-meet-play)) { padding-inline-start: 12px; }
-.sum-meet-play { inline-size: 44px; block-size: 44px; min-inline-size: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--accent, var(--ink)); cursor: pointer; padding: 0; }
+.sum-meet-play { inline-size: 44px; block-size: 44px; min-inline-size: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; padding: 0; }
 .sum-meet-play:disabled { opacity: 0.4; cursor: default; }
 .sum-meet-play svg { inline-size: 20px; block-size: 20px; }
 .sum-meet-go { min-height: 44px; }

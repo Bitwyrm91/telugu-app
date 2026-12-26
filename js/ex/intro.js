@@ -1,8 +1,9 @@
 // ex/intro.js: the intro card (S4 `intro`, DESIGN 7 "Intro card"). Not graded; audio plays on show.
 // The card lists the item's forms, its literary form ("Written / formal: …") and its hyd form
-// ("In Hyderabad you'll also hear: …") with their notes when it has them.
+// ("In Hyderabad you’ll also hear: …") with their notes when it has them.
 
 import { teNode } from '../ui/te.js';
+import { noteWords } from '../ui/note-words.js';
 import { h, ensureStyles, makeCtx, teWords, audioButtons, cardMain, autoplay, confidenceMark, politenessChip, revealRom, shortcutOk, romMode } from './common.js';
 
 function noteText(note) {
@@ -60,9 +61,10 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     cardMain(it, cx, size, 'intro-main').node,
     hintRow,
     note ? h('p', { class: 'intro-note', text: note }) : null,
+    noteWords(it.note_forms, cx),   // S40: the words the note names, in script, to hear
     forms,
     variant('Written / formal:', it.literary, 'literary', it, cx),
-    variant("In Hyderabad you'll also hear:", it.hyd, 'hyd', it, cx));
+    variant("In Hyderabad you’ll also hear:", it.hyd, 'hyd', it, cx));
 
   const next = h('button', { type: 'button', class: 'btn btn-main ex-check ex-continue', text: 'Continue' });
   next.addEventListener('click', () => {

@@ -129,7 +129,7 @@ export function importAsk(slot, obj, onYes, { opener = null, settings = false } 
   let p;
   try { p = store.importPreview(obj, { settings }); } catch (e) {
     const text = e && e.code === 'newer' ? 'Update the app first. This file is from a newer version.'
-      : "That file couldn't be read. Choose a progress file saved from this app.";
+      : "That file couldn’t be read. Choose a progress file saved from this app.";
     slot.replaceChildren(h('p', { class: 'data-say', role: 'status', text }));
     return null;
   }

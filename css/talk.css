@@ -129,6 +129,9 @@ a.talk-row:hover { border-color: var(--primary); }
 /* design 3 (sweep at 180 px): at 150-200 % zoom the row icon goes and the padding shrinks, so the title and the
    setting wrap at spaces and never run under the chevron */
 @media (max-width: 18.74875em) {
+  /* S40 #4: the end's heading is whole above the buttons: a smaller flower, Done and Again side by side */
+  .talk-summary .sum-head .end-art { width: 80px; height: 80px; }
+  .talk-summary > .talk-end .talk-done, .talk-summary > .talk-end .talk-again { flex: 1 1 0; width: auto; }
   .talk-row { gap: 8px; padding: 12px 10px; }
   .talk-row-icon { display: none; }
   /* one long word: it must fit at 200 % text on a small phone */

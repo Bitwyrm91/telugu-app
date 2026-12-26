@@ -276,7 +276,7 @@ export class ArcadeRun extends RunBase {
           this.showReveal();
           this.speak(e.id);
           const ent = this.entry(e.id);
-          const said = ent.kind === 'letter' ? `"${ent.rom}"` : (ent.rom ? `"${ent.en}", said ${ent.rom}` : `"${ent.en}"`);
+          const said = ent.kind === 'letter' ? `“${ent.rom}”` : (ent.rom ? `“${ent.en}”, said ${ent.rom}` : `“${ent.en}”`);
           this.say(`Not right. The answer is ${said}.${e.lost ? ' One rocket lost.' : ''}`);
           break;
         }

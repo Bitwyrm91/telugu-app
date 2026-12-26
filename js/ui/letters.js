@@ -20,6 +20,7 @@ import * as store from '../store.js';
 import * as content from '../content.js';
 import * as audio from '../audio.js';
 import { teNode } from './te.js';
+import { emptyKolam } from './kolam.js';
 import { pathModel } from './home.js';
 import { h, icon, ensureStyles, makeCtx, audioMsg, playWithMsg, audioButtons } from '../ex/common.js';
 import { letterCard, shownGlyph, letterStyles } from '../ex/letter.js';
@@ -101,7 +102,8 @@ export async function render(el, route) {
   }
   const page = h('section', { class: 'letters' }, h('h1', { class: 'screen-title', text: 'Letters' }));
   if (!letters || !Array.isArray(letters.letters) || !letters.letters.length) {
-    page.append(h('div', { class: 'state-empty' }, h('p', { text: 'The letters are not in the app yet.' })));
+    page.append(h('div', { class: 'state-empty' }, emptyKolam(), h('p', { text: 'The letters are not in the app yet.' }),
+      h('a', { class: 'btn btn-main', href: '#/', text: 'Go to Learn' })));
     el.replaceChildren(page);
     return () => {};
   }

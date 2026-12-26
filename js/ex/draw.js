@@ -5,8 +5,8 @@
 //     exercise {type: 'letter_draw', itemIds: ['L:<id>'], letterId}
 //     ctx.strokes = the parsed strokes.json (else loaded); ctx.letter(id) -> letter
 // Watch, Trace, Fade for every new letter (stroke data or not). Continue is enabled once Trace is passed or
-// skipped -> onAnswer({seen: true}); until then it says why (aria-describedby). "Can't draw now" -> onAnswer
-// ({skip: true}) and is hidden once Continue opens. DOM order: Continue, then "Can't draw now". The step opens
+// skipped -> onAnswer({seen: true}); until then it says why (aria-describedby). "Can’t draw now" -> onAnswer
+// ({skip: true}) and is hidden once Continue opens. DOM order: Continue, then "Can’t draw now". The step opens
 // with focus on its heading.
 // design 2 #8: one primary action at a time. While Continue is disabled it is hidden (the bar offers only "Can't
 // draw now"; the panel's "My turn" is the primary); while the ladder shows its own primary ("Next: Fade", "Check")
@@ -21,7 +21,7 @@ import { rivalIds } from '../write/rivals.js';
 import { padInView, writeStyles } from '../ui/write.js';
 
 let uid = 0;
-export const NOTE = "Trace the letter first, or choose Can't draw now.";
+export const NOTE = "Trace the letter first, or choose Can’t draw now.";
 
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
@@ -37,7 +37,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const note = h('p', { class: 'draw-note visually-hidden', id: noteId, text: NOTE });
   const cont = h('button', { type: 'button', class: 'btn btn-main ex-continue', disabled: true, text: 'Continue',
     'aria-describedby': noteId });
-  const skip = h('button', { type: 'button', class: 'btn btn-quiet draw-skip', text: "Can't draw now" });
+  const skip = h('button', { type: 'button', class: 'btn btn-quiet draw-skip', text: "Can’t draw now" });
   root.append(head, slot, note, h('div', { class: 'ex-actions draw-step-actions' }, cont, skip));
   el.replaceChildren(root);
   try { head.focus({ preventScroll: true }); } catch { /* ignore */ }

@@ -5,8 +5,8 @@
 // The learner hears the item and records themselves (recorder.js). Then their recording and the model
 // play one after the other, twice, with one thing to listen for (listenFor), and they rate that (WRT-11):
 //   onAnswer('good')   "Yes"
-//   onAnswer('again')  "Not yet", and "Can't tell" (hearing it again is what helps there)
-//   onAnswer('skip')   "Can't speak now" (always offered)
+//   onAnswer('again')  "Not yet", and "Can’t tell" (hearing it again is what helps there)
+//   onAnswer('skip')   "Can’t speak now" (always offered)
 // Without a microphone "I said it aloud" plays the model and asks the same question (WRT-12).
 // Nothing is graded by machine and nothing is stored or sent: the recording lives in memory
 // until the exercise is left.
@@ -395,11 +395,11 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     : null;
 
   // ---- action bar: skip, then the self-rating ----
-  const skipBtn = h('button', { type: 'button', class: 'btn btn-quiet speak-skip', text: "Can't speak now" });
+  const skipBtn = h('button', { type: 'button', class: 'btn btn-quiet speak-skip', text: "Can’t speak now" });
   const saidBtn = h('button', { type: 'button', class: 'btn btn-main speak-said', hidden: true, text: 'I said it aloud' });
   const againBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-again', hidden: true, text: 'Not yet' });
   const goodBtn = h('button', { type: 'button', class: 'btn btn-main speak-good', hidden: true, text: 'Yes' });
-  const unsureBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-unsure', hidden: true, text: "Can't tell" });
+  const unsureBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-unsure', hidden: true, text: "Can’t tell" });
   // design 4 #3: the question sits right above its answers with the word beside it (the card may have scrolled
   // away); the model's buttons stay on the card and in "Play both" only
   const listen = listenFor(it, cx.settings.rom);

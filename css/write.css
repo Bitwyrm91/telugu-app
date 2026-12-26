@@ -192,6 +192,15 @@
   .wl-target-te .te { line-height: 1.5; }
   .wl-target-words { overflow-wrap: anywhere; }
 }
+/* S40: copying a word with large text: the word to copy stays above the pad, with its sound beside it (write.js padInView) */
+.wl.is-tight { gap: 4px; }
+.wl.is-tight .wl-target { position: relative; flex-wrap: nowrap; column-gap: 12px; }
+.wl.is-tight .wl-target-te.wl-word-te { flex: 0 1 auto; }
+.wl.is-tight .wl-target-te .te { line-height: 1.4; }
+.wl.is-tightest .wl-slot { min-height: 0; }
+.wl.is-tightest .wl-slot > .wl-line:not([data-hint]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the numbered strip says it too */
+.wl.is-tightest .wl-target-te.wl-word-te { zoom: .78; }   /* the word on one line beside its play button */
+.wl.is-tight .wl-target-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* the smallest phones: the name goes under the play button */
 @container wl (max-width: 10rem) {
   .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
@@ -347,10 +356,8 @@
 .ww-group > .ww-h2:focus { outline: none; }
 .ww-note { margin-bottom: 8px; }
 
-.ww-first { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .ww-first-lead { margin: 0; }
 
-.ww-first .btn { align-self: flex-start; min-height: 44px; }
 .ww-close { min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .ww-close .icon { width: 24px; height: 24px; }
 

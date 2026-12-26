@@ -17,9 +17,11 @@
 import * as content from '../content.js';
 import * as store from '../store.js';
 import { teNode } from './te.js';
+import { emptyKolam } from './kolam.js';
 import { h, ensureStyles, romMode, audioButtons, confidenceLabel, teWords, icon, hasTelugu } from '../ex/common.js';
 import { wholeCx, fold, sheetReady } from './one-play.js';
 import { backLink, notFound } from './back.js';
+import { noteWords } from './note-words.js';
 import { savedRuns } from '../session.js';
 
 function toLearn() {
@@ -110,7 +112,7 @@ export async function render(el, route) {
     unit = null;
   }
   if (!unit) {
-    el.append(notFound({ title: "We can't find those notes" }));
+    el.append(notFound({ title: "We can’t find those notes" }));
     return;
   }
 
@@ -128,7 +130,7 @@ export async function render(el, route) {
 
   if (!blocks.length) {
     el.append(h('section', { class: 'ex notes' }, head,
-      h('div', { class: 'state-empty notes-empty' },
+      h('div', { class: 'state-empty notes-empty' }, emptyKolam(),
         h('p', { text: 'This unit has no notes yet. Its lessons teach whole phrases you can use straight away.' }),
         h('a', { class: 'btn btn-secondary', href: '#/', text: 'Go to Learn' }))));
     return;
@@ -137,6 +139,11 @@ export async function render(el, route) {
   const conf = confidenceLabel(unit.note_confidence);
   if (conf) head.append(h('div', { class: 'notes-conf' }, conf));
 
+  // S40: the review badge stands once, under the title. A card has its own only when it is less sure than the page says
+  // (or the page says nothing), so nothing looks more checked than it is.
+  const RANK = ['low', 'checked', 'attested', 'native'];
+  const ownBadge = it => (conf && RANK.indexOf(it.confidence) >= RANK.indexOf(unit.note_confidence) ? null : confidenceLabel(it.confidence, it.source));
+
   // ---- item card (an `item` block, and the card a chip opens) ----
   const itemCard = (it, cls) => h('div', { class: `notes-item ${cls}`, 'data-card': '', 'data-item': it.id },
     h('div', { class: 'stack-row' },
@@ -144,7 +151,7 @@ export async function render(el, route) {
       h('div', { class: 'stack notes-stack' },
         teWords(it, cx, 'lg'),
         h('p', { class: 'en', text: it.en }),
-        confidenceLabel(it.confidence, it.source))));
+        ownBadge(it))));
 
   const missing = () => h('span', { class: 'notes-missing', text: '(a word not in the app yet)' });
 
@@ -201,22 +208,15 @@ export async function render(el, route) {
   // (unit.note_forms, made by the build), once in a part and not when the part has the word as a card or a chip.
   let shown = new Set();
   const heard = list => {
-    const words = [];
+    const words = {};
     for (const sp of list || []) {
       const key = sp && typeof sp === 'object' && 'i' in sp ? String(sp.i).replace(/^[ .,!]+|[ .,!]+$/g, '') : null;
       const f = key && (unit.note_forms || {})[key];
-      if (!f || !f.audio || !(f.audio.f || f.audio.m) || shown.has(f.te.replace('?', ''))) continue;
+      if (!f || shown.has(f.te.replace('?', ''))) continue;
       shown.add(f.te.replace('?', ''));
-      words.push(h('li', {}, wordButton(f, key)));
+      words[key] = f;
     }
-    return words.length ? h('ul', { class: 'notes-said', 'aria-label': 'Hear these words' }, words) : null;
-  };
-  const wordButton = (f, rom) => {
-    const pair = audioButtons({ id: f.id, te: f.te, rom, audio: f.audio }, cx, { one: true });
-    const b = h('button', { type: 'button', class: 'notes-word', 'aria-label': `${rom}: play` }, icon('play'),
-      h('span', { class: 'notes-word-text' }, teNode(f.te, { class: 'te-sm' }), h('span', { class: 'rom', text: rom })));
-    b.addEventListener('click', () => pair.playNow());
-    return h('span', { class: 'notes-word-box' }, b, pair.msg);
+    return noteWords(words, cx);
   };
 
   const drawBlock = blk => {

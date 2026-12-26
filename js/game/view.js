@@ -292,8 +292,15 @@ export async function render(el) {
     }
     const missedTitle = type === 'arcade' ? 'Answered wrong' : 'Missed';
     const typeTitle = TYPES.find(t => t.id === type).title;
-    const screen = h('section', { class: 'game-end', 'data-game-screen': 'end', 'data-won': String(won), 'data-game': type },
-      h('h1', { class: 'screen-title', text: won ? 'All waves cleared' : 'The towns have fallen' }),
+    // S40: a run with no answer in it, right or wrong, gets no praise and no fireworks: it says so and offers Relaxed
+    const idle = !(type === 'arcade' ? state.rights : state.hits) && !state.wrong;
+    const calm = idle && won;   // a relaxed run ends with every town standing, whatever was done
+    const again = relaxed => () => startRun(mode, { relaxed, game: type });
+    const none = !idle ? (type === 'arcade' ? 'No wrong answers. Well played.' : 'Nothing missed. Well played.')
+      : state.relaxed ? 'You did not answer anything in this run. Play again when you have a few minutes.'
+        : 'You did not answer anything in this run. In a Relaxed run the towns take no damage, so there is time to answer.';
+    const screen = h('section', { class: 'game-end', 'data-game-screen': 'end', 'data-won': String(won), 'data-idle': String(idle), 'data-game': type },
+      h('h1', { class: 'screen-title', text: calm ? 'The run is over' : won ? 'All waves cleared' : 'The towns have fallen' }),
       h('p', { class: 'game-end-mode', text: `${typeTitle} · ${core.MODES[mode].title}${state.relaxed ? ' · Relaxed' : ''}` }),
       // the tiles wrap at 200 % text on a small phone instead of running off the side
       h('div', { class: 'game-end-stats', style: 'grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr))' },
@@ -301,16 +308,19 @@ export async function render(el) {
         stat('Best streak', state.bestStreak, 'data-best-streak'),
         stat('Waves cleared', `${state.wavesCleared} of ${waves}`, 'data-waves')),
       h('p', { class: 'game-end-best', 'data-best': String(g.best[key]) },
-        isBest ? h('strong', { text: 'New best score. ' }) : null, `Best for this mode: ${g.best[key]}`),
-      h('h2', { class: 'game-group', text: missed.length ? `${missedTitle} (${missed.length})` : missedTitle }),
-      missed.length ? list : h('p', { class: 'game-none', text: type === 'arcade' ? 'No wrong answers. Well played.' : 'Nothing missed. Well played.' }),
+        isBest && !idle ? h('strong', { text: 'New best score. ' }) : null, `Best for this mode: ${g.best[key]}`),
+      idle ? h('h2', { class: 'game-group', text: 'Nothing answered this time' }) : null,
+      idle ? h('p', { class: 'game-none', text: none }) : null,
+      idle && !missed.length ? null : h('h2', { class: 'game-group', text: missed.length ? `${missedTitle} (${missed.length})` : missedTitle }),
+      missed.length ? list : idle ? null : h('p', { class: 'game-none', text: none }),
       practise ? wideRow(practise) : null,
       h('div', { class: 'game-end-actions' },
-        h('button', { type: 'button', class: 'btn btn-main', 'data-again': '', onclick: () => startRun(mode, { relaxed: state.relaxed, game: type }) }, 'Play again'),
-        h('a', { class: 'btn btn-secondary', href: '#/practice', 'data-done': '' }, 'Done')));
+        h('button', { type: 'button', class: 'btn btn-main', 'data-again': '', onclick: again(state.relaxed) }, 'Play again'),
+        idle && !state.relaxed ? h('button', { type: 'button', class: 'btn btn-secondary', 'data-relaxed-run': '', onclick: again(true) }, 'Play Relaxed') : null,
+        h('a', { class: `btn ${idle && !state.relaxed ? 'btn-quiet' : 'btn-secondary'}`, href: '#/practice', 'data-done': '' }, 'Done')));
     // a strip of night sky over the result: fireworks after a win, embers drifting down after a loss
     const sky = h('canvas', { class: 'game-end-sky', 'aria-hidden': 'true', 'data-end-sky': '' });
-    screen.prepend(sky);
+    if (!calm) screen.prepend(sky);
     el.replaceChildren(screen);
     try {
       // a win shows the towns standing under fireworks; a loss, every town burning under a red sky
@@ -559,7 +569,7 @@ class Run extends RunBase {
     if (e.en && e.kind !== 'letter') kids.push(h('span', { class: 'game-reveal-en', text: e.en }));
     this.showOverlay('reveal', h('div', { class: 'game-card game-reveal', 'data-reveal': id, 'data-card': '' }, ...kids));
     this.speak(id);
-    const said = e.kind === 'letter' ? `"${e.rom}"` : (e.rom ? `"${e.en}", said ${e.rom}` : `"${e.en}"`);
+    const said = e.kind === 'letter' ? `“${e.rom}”` : (e.rom ? `“${e.en}”, said ${e.rom}` : `“${e.en}”`);
     this.say(`A meteor hit a town. The answer was ${said}.`);
   }
 

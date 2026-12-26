@@ -14,6 +14,7 @@ import { retry as retryReports } from './report.js'; // E7: unsent reports are p
 import { get as getStored } from './store.js'; // E10: first-run check below
 import { register as registerOffline } from './pwa.js'; registerOffline(); // F7: the offline copy (S12)
 import { loadFailed } from './ui/load-failed.js';
+import { emptyKolam } from './ui/kolam.js';
 
 // route name -> [module in js/ui/, screen title, layout]
 // layout 'nav': main navigation shown. 'focus': navigation hidden (lesson, letter lesson,
@@ -136,7 +137,7 @@ async function moduleRetry(file) {
 }
 
 function failed(title) {
-  return el('section', { class: 'state-error', role: 'alert' },
+  return el('section', { class: 'state-error load-failed', role: 'alert' }, emptyKolam(),
     el('h1', { class: 'screen-title' }, title),
     el('p', {}, 'Something went wrong while opening this screen. Reload the page to try again.'),
     el('button', { class: 'btn btn-secondary', type: 'button' }, 'Reload'));

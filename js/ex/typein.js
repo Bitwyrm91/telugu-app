@@ -149,7 +149,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       const extra = [];
       if (result.message === 'respell') {
         const exp = result.expected || (ex.accept || [])[0] || {};
-        extra.push(infoRow(`Accepted. In this app's spelling: ${exp.rom || ''}`));
+        extra.push(infoRow(`Accepted. In this app’s spelling: ${exp.rom || ''}`));
       }
       if (result.message === 'spaces') extra.push(infoRow('Check the spaces'));
       if (latin && (!result.correct || result.close)) {

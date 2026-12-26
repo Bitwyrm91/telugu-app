@@ -243,7 +243,7 @@ export function audioMsg() {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false
       && !!(navigator.serviceWorker && navigator.serviceWorker.controller);
     const kids = [h('span', { class: 'audio-msg-text', text: 'Audio could not play. Tap to try again.'
-      + (offline ? " Download this unit's audio to use it offline." : '') })];
+      + (offline ? " Download this unit’s audio to use it offline." : '') })];
     if (typeof onSkip === 'function') {
       const skip = h('button', { type: 'button', class: 'btn btn-secondary audio-skip', text: 'Skip this one' });
       skip.addEventListener('click', e => { e.stopPropagation(); onSkip(); });

@@ -129,7 +129,7 @@ export function talkText(t) {
 
 export function phrasesText(p) {
   if (!p.learnt || p.partial) return 'Look up what to say';   // a unit did not load: the count would be too low
-  return `${p.learnt} ${p.learnt === 1 ? 'word' : 'words and phrases'} learnt`;   // the same words as Home and Progress
+  return `${p.learnt} ${p.learnt === 1 ? 'word' : 'words and phrases'} met`;   // the same words as Home; Progress says how well each is known (S40)
 }
 
 /** One line for the modes that are not open yet: "Review and Conversations open as you learn." */
@@ -139,7 +139,7 @@ export function laterText(names) {
   return `${list} ${names.length === 1 && names[0] !== 'Conversations' ? 'opens' : 'open'} as you learn.`;
 }
 
-export const PLAY_LINE = 'Shoot the falling letters';
+export const PLAY_LINE = 'Shoot the falling words and letters';
 
 function dialoguesOf(index) {
   return ((index && index.units) || []).flatMap(u => (Array.isArray(u.dialogues) ? u.dialogues : []));

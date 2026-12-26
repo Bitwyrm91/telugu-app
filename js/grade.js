@@ -162,14 +162,37 @@ function variants(s) {
 
 const nospace = s => s.replace(/ /g, '');
 
+// S40 point 9: common ways to type a word, on top of the fold: a doubled consonant written once, a final -am or
+// -amu left out. Both sides are cut down the same way. Always "close", never "correct".
+export function loose(s) {
+  return s.split(' ').map(w => fold(w).replace(/^(.{3,})amu?$/, '$1').replace(/(ch|[^aeiou])\1+/g, '$1')).join('');
+}
+
+// ee is ī in one word and ē in the next (meeru, peeru), oo the same: every mix of the two readings.
+const MIX_MAX = 6;
+function looseReadings(words) {
+  let out = [[]];
+  const n = words.reduce((k, w) => k + (w.rom ? 0 : (w.text.match(/ee|oo/g) || []).length), 0);
+  for (const w of words) {
+    let ways = [''];
+    for (const part of w.rom || n > MIX_MAX ? [w.text] : w.text.split(/(ee|oo)/)) {
+      const as = part === 'ee' && !w.rom ? ['ee', 'ii'] : part === 'oo' && !w.rom ? ['oo', 'uu'] : [part];
+      ways = ways.flatMap(x => as.map(y => x + y));
+    }
+    out = out.flatMap(o => ways.map(text => [...o, { text, rom: w.rom }]));
+  }
+  return out.map(ws => loose(canonical(read(ws, false))));
+}
+
 // Step 3-5 for one reading against one accepted answer: 2 correct, 1 close, 0 wrong.
-function gradeReading(reading, habitReading, acc) {
+function gradeReading(reading, habitReading, acc, looser) {
   const inCan = canonical(reading);
   if (inCan === acc.can) return { grade: 2, message: null };
   if (nospace(inCan) === nospace(acc.can)) return { grade: 1, message: 'spaces' };
   if (acc.folds.has(fold(nospace(inCan)))) return { grade: 1, message: null };
   const hCan = nospace(canonical(habitReading));
   if (hCan === nospace(acc.can) || acc.folds.has(fold(hCan))) return { grade: 1, message: null };
+  if (looser().some(x => acc.loose.has(x))) return { grade: 1, message: null, loose: true };
   return { grade: 0, message: null };
 }
 
@@ -237,12 +260,28 @@ function latinDiff(acc, reading) {
            marks: marked.filter(Boolean).length };
 }
 
+/**
+ * S40 point 9: the romanizations of other taught items that a loose reading could take for this answer (sarē "okay"
+ * for sārī "sorry", typed saree). exgen puts them in a typed step as `rivals`; typed exactly, they are the other word.
+ */
+export function rivals(accept, items) {
+  const bones = rom => fold(canonical(clean(rom))).replace(/[aeiou ]/g, '').replace(/(ch|.)\1+/g, '$1');
+  const own = new Set(accept.map(a => canonical(clean(a.rom)))), keys = new Set(accept.map(a => bones(a.rom)));
+  const out = new Set();
+  for (const it of items) {
+    if (it.kind === 'sentence') continue;
+    for (const x of [it, ...(it.alts || [])]) if (x.rom && keys.has(bones(x.rom)) && !own.has(canonical(clean(x.rom)))) out.add(x.rom);
+  }
+  // an ending the answer is accepted with anyway (-aṇḍī for -aṇḍi) is no other word
+  return [...out].filter(rom => !accept.some(a => nospace(canonical(clean(a.rom))) === nospace(canonical(clean(rom)).replace(/ṇḍī$/, 'ṇḍi'))));
+}
+
 function checkLatin(ex, text, settings) {
   const r = base();
   const accept = (ex.accept || []).map(a => {
     const can = canonical(clean(a.rom));
     const folds = new Set(variants(nospace(can)).map(fold));
-    return { a, can, folds, units: a.units };
+    return { a, can, folds, loose: new Set(variants(can).map(loose)), units: a.units };
   });
   const names = lowerKeys(ex.names), loan = lowerKeys(ex.loan);
   const cleaned = clean(text);
@@ -269,8 +308,10 @@ function checkLatin(ex, text, settings) {
   versions.forEach((v, vi) => {
     const ws = substitute(v);
     const reading = read(ws, false), habit = read(ws, true);
+    let made = null;
+    const looser = () => (made = made || looseReadings(ws));
     accept.forEach((acc, ai) => {
-      const g = gradeReading(reading, habit, acc);
+      const g = gradeReading(reading, habit, acc, looser);
       const cand = { g, acc, ai, vi, reading };
       if (g.grade < 2) Object.assign(cand, latinDiff(acc, reading));
       else Object.assign(cand, { marks: 0, cost: [0, 0] });
@@ -278,6 +319,12 @@ function checkLatin(ex, text, settings) {
     });
   });
   if (!best) return r;
+
+  // S40: exactly another taught word: that word was meant
+  if (best.g.grade === 1 && (ex.rivals || []).length) {
+    const other = new Set(ex.rivals.map(r => canonical(clean(r))));
+    if (versions.some(v => other.has(canonical(read(v.map(w => ({ text: w, rom: false })), false))))) best.g = { grade: 0, message: null };
+  }
 
   let grade = best.g.grade;
   let message = best.g.message;
@@ -314,6 +361,8 @@ function checkLatin(ex, text, settings) {
 
 function better(a, b) {
   if (a.g.grade !== b.g.grade) return a.g.grade > b.g.grade;
+  // S40: a form that is nearer than the loose reading is the one meant
+  if (!a.g.loose !== !b.g.loose) return !a.g.loose;
   // Close: when the main form (accept[0]) is itself close, it is the one shown (Q3b S4).
   if (a.g.grade === 1 && (a.ai === 0) !== (b.ai === 0)) return a.ai === 0;
   if (a.marks !== b.marks) return a.marks < b.marks;

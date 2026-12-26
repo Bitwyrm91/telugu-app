@@ -255,7 +255,7 @@ export function lines(n, part = false) {
     watch: part ? `Watch the new part: ${strokesWord}. The grey part is already there.` : `Watch: ${strokesWord}, in this order.`,
     trace: i => `Trace stroke ${i + 1} of ${n}. Start at the dot.`,
     free: i => `Now without the guide: stroke ${i + 1} of ${n}.`,
-    traced: "That's it.",
+    traced: "That’s it.",
     replay: 'Watch this stroke again.',
     goOn: 'Good so far. Go on from the dot.',
   };

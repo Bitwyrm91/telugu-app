@@ -5,6 +5,7 @@
 //
 // Styles are in app.css (.back-link). It is a plain link: the browser's own back still works as before.
 import { h } from '../ex/common.js';
+import { svg, figure } from './kolam.js';
 
 export function backLink(to = '#/practice', label = 'Practice') {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -31,18 +32,6 @@ export function notFound({ title, text = 'The link may be old or mistyped. Your 
   return h('section', { class: 'not-found', 'data-not-found': '', role: 'alert' }, kolam,
     h('h1', { class: 'screen-title', text: title }), h('p', { text }), h('a', { class: 'btn btn-main', href: to, text: label }));
 }
-
-// the kolam figure of the card above: one closed line round nine dots, and the small one inside it
-const FIGURE = 'M15 60 C15 25 35 15 60 15 C85 15 105 25 105 60 C105 95 85 105 60 105 C35 105 15 95 15 60 Z'
-  + ' M45 45 C55 33 65 33 75 45 C87 55 87 65 75 75 C65 87 55 87 45 75 C33 65 33 55 45 45 Z';
-function svg(name, attrs, kids = []) {
-  const n = document.createElementNS('http://www.w3.org/2000/svg', name);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  n.append(...kids);
-  return n;
-}
-const figure = () => [svg('path', { class: 'muggu-line', d: FIGURE }),
-  ...[30, 60, 90].flatMap(y => [30, 60, 90].map(x => svg('circle', { cx: x, cy: y, r: 2.5, class: 'muggu-dot' })))];
 
 let grounds = 0;
 /** S39 S7: the same figure as a calm floor under a short page on a wide window (from 48em, and only where the page

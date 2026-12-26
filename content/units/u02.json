@@ -1,6 +1,6 @@
 {
  "id": "u02",
- "title": "Who's who",
+ "title": "Who’s who",
  "section": 1,
  "scope": "Sentences that say what or who something is, with no word for 'is' (A B). Denying with kādu as the last word, about things only. Yes/no questions made by adding -ā to the last word (after a consonant, after a dropped final u, and -am becoming -amā), with kādā and avunā. nā / mī (my / polite your) before a noun; idi / adi (this / that, standing alone) and ī / ā (this / that, before a noun); the respectful āyana / āviḍa (he / she) and īyana / īviḍa (this man / this lady), which also serve unchanged as his / her. Question words ēmiṭi (what) and evaru (who), normally placed last. Polite speech only: mīru and mī for 'you / your'; familiar forms come later. Not taught here: 'I am a ...' sentences and sentences with the familiar 'you' (the noun takes an ending there), kādu about a person, family words, 'there is'.",
  "names": {
@@ -408,7 +408,7 @@
      "i": "kādu"
     },
     {
-     "s": " as the last word. You know it from Unit 1 as the answer “no, it isn't”; it is the same word."
+     "s": " as the last word. You know it from Unit 1 as the answer “no, it isn’t”; it is the same word."
     }
    ]
   },
@@ -977,7 +977,7 @@
    "steps": 24,
    "secs": 360,
    "skipped": [],
-   "can": "say your name and ask someone else's",
+   "can": "say your name and ask someone else’s",
    "tonight": "u02.s2",
    "show": "u02.s2"
   },
@@ -1026,7 +1026,7 @@
     "u02.iyana",
     "u02.ivida"
    ],
-   "can": "ask who someone is, and ask a lady's name",
+   "can": "ask who someone is, and ask a lady’s name",
    "tonight": "u02.s10",
    "show": "u02.s10"
   },
@@ -1048,7 +1048,7 @@
    "steps": 24,
    "secs": 360,
    "skipped": [],
-   "can": "introduce a friend and say something isn't yours",
+   "can": "introduce a friend and say something isn’t yours",
    "tonight": "u02.s15",
    "show": "u02.s15"
   },
@@ -1094,7 +1094,7 @@
    "steps": 24,
    "secs": 360,
    "skipped": [],
-   "can": "say you're fine too, and ask “is that your car too?”",
+   "can": "say you’re fine too, and ask “is that your car too?”",
    "tonight": "u02.s16",
    "show": "u02.s16"
   }
@@ -1120,6 +1120,7 @@
     "ref": "2-7#35"
    },
    "note": "Goes before the noun and never changes: nā pēru, my name.",
+   "group": "owners",
    "similar": [],
    "contrast": [
     {
@@ -1165,7 +1166,16 @@
     "m": "../audio/u02/d3d6b7bb9d2ea3e4.m.mp3?v=a905d32d"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "nā pēru": {
+     "te": "నా పేరు",
+     "audio": {
+      "f": "../audio/u02/5618aff46575a9eb.f.mp3?v=35823dc6",
+      "m": "../audio/u02/48d4b0385c0732b8.m.mp3?v=5341f1c4"
+     }
+    }
+   }
   },
   {
    "id": "u02.mi",
@@ -1189,6 +1199,7 @@
     "ref": "2-7#41"
    },
    "note": "The polite “your”, the partner of mīru. Goes before the noun: mī pēru, your name.",
+   "group": "owners",
    "similar": [],
    "contrast": [
     {
@@ -1234,7 +1245,24 @@
     "m": "../audio/u02/40afa26d54476252.m.mp3?v=ec1b2cfb"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "mīru": {
+     "te": "మీరు",
+     "audio": {
+      "f": "../audio/u01/bd360f06aff8b626.f.mp3?v=620e5771",
+      "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3?v=86b7e5df"
+     },
+     "id": "u01.miru"
+    },
+    "mī pēru": {
+     "te": "మీ పేరు",
+     "audio": {
+      "f": "../audio/u02/01ace40903ddb133.f.mp3?v=2c5cf5b3",
+      "m": "../audio/u02/d4d087ebfcc97541.m.mp3?v=820ba610"
+     }
+    }
+   }
   },
   {
    "id": "u02.peru",
@@ -1258,6 +1286,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "things",
    "similar": [],
    "contrast": [],
    "rom": "pēru",
@@ -1330,6 +1359,7 @@
     "kind": "authored"
    },
    "note": "Comes last in the question, where English puts “what” first. In quick speech it is often shortened to ēṇṭi.",
+   "group": "questions",
    "similar": [],
    "contrast": [
     {
@@ -1418,7 +1448,16 @@
     "m": "../audio/u02/06196c25ae83036f.m.mp3?v=66810a8c"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "ēṇṭi": {
+     "te": "ఏంటి",
+     "audio": {
+      "f": "../audio/u02/3d41d063773126f4.f.mp3?v=6ea5f8cc",
+      "m": "../audio/u02/8dacaa7a8f14d737.m.mp3?v=a0d442eb"
+     }
+    }
+   }
   },
   {
    "id": "u02.s1",
@@ -2031,7 +2070,17 @@
     "m": "../audio/u02/2d62c1447cd72386.m.mp3?v=0867de15"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "mī pērēmiṭi": {
+     "te": "మీ పేరేమిటి",
+     "audio": {
+      "f": "../audio/u02/1bee7ef1c27957d9.f.mp3?v=e8b3a4f3",
+      "m": "../audio/u02/e70507222bb8cb86.m.mp3?v=5fe35fc4"
+     },
+     "id": "u02.s2"
+    }
+   }
   },
   {
    "id": "u02.s3",
@@ -2829,6 +2878,7 @@
     "kind": "authored"
    },
    "note": "Stands alone, for a thing near you. Not used for a person you respect.",
+   "group": "pointing",
    "similar": [],
    "contrast": [
     {
@@ -2916,6 +2966,7 @@
     "kind": "authored"
    },
    "note": "Stands alone, for a thing away from you. It is also the everyday word for “it”. Not used for a person you respect.",
+   "group": "pointing",
    "similar": [],
    "contrast": [
     {
@@ -3005,6 +3056,7 @@
     "kind": "authored"
    },
    "note": "The English word. The romanization writes ph, but it is said like the English f.",
+   "group": "things",
    "similar": [],
    "contrast": [],
    "rom": "phōn",
@@ -3103,6 +3155,7 @@
     "kind": "authored"
    },
    "note": null,
+   "group": "things",
    "similar": [],
    "contrast": [],
    "rom": "pustakam",
@@ -3182,6 +3235,7 @@
     "kind": "authored"
    },
    "note": "One word for “true” and “the truth”: adi nijam, that is true.",
+   "group": "describing",
    "similar": [
     "u02.s8"
    ],
@@ -3271,7 +3325,17 @@
     "m": "../audio/u02/1db9f30b7b67bbb4.m.mp3?v=274688a4"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "adi nijam": {
+     "te": "అది నిజం",
+     "audio": {
+      "f": "../audio/u02/da0030bdec54ef7b.f.mp3?v=21600db7",
+      "m": "../audio/u02/3601825700c824c1.m.mp3?v=e12c2754"
+     },
+     "id": "u02.s8"
+    }
+   }
   },
   {
    "id": "u02.s5",
@@ -4232,7 +4296,8 @@
     "kind": "basic-telugu",
     "ref": "2-7#73"
    },
-   "note": "For any man you would call mīru: an elder, a stranger, someone's father. It also means “his”, unchanged: āyana pēru, his name. With “my” in front it means “husband”: mā āyana, my husband.",
+   "note": "For any man you would call mīru: an elder, a stranger, someone’s father. It also means “his”, unchanged: āyana pēru, his name. With “my” in front it means “husband”: mā āyana, my husband.",
+   "group": "persons",
    "similar": [],
    "contrast": [
     {
@@ -4296,7 +4361,27 @@
     "m": "../audio/u02/fd6b2ed4faad6803.m.mp3?v=7bbd2d3c"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "mīru": {
+     "te": "మీరు",
+     "audio": {
+      "f": "../audio/u01/bd360f06aff8b626.f.mp3?v=620e5771",
+      "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3?v=86b7e5df"
+     },
+     "id": "u01.miru"
+    },
+    "āyana pēru": {
+     "te": "ఆయన పేరు",
+     "audio": {
+      "f": "../audio/u02/c3159e3c539eb3e8.f.mp3?v=5ca8fa3e",
+      "m": "../audio/u02/2b36ca0ec4581add.m.mp3?v=81caa80e"
+     }
+    },
+    "mā āyana": {
+     "te": "మా ఆయన"
+    }
+   }
   },
   {
    "id": "u02.avida",
@@ -4324,6 +4409,7 @@
     "ref": "2-7#76"
    },
    "note": "For any woman you would call mīru. It also means “her”, unchanged: āviḍa pēru, her name. You will also hear āme for “she”, in speech as well as in writing. Families differ on which one they use for elders; āviḍa is a safe respectful choice. With “my” or “your” in front it means “wife”: mā āviḍa, my wife.",
+   "group": "persons",
    "similar": [],
    "contrast": [
     {
@@ -4418,7 +4504,31 @@
     "m": "../audio/u02/af8019f3d72a0fa8.m.mp3?v=7fe65b84"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "mīru": {
+     "te": "మీరు",
+     "audio": {
+      "f": "../audio/u01/bd360f06aff8b626.f.mp3?v=620e5771",
+      "m": "../audio/u01/cbf0f7bf6737d53a.m.mp3?v=86b7e5df"
+     },
+     "id": "u01.miru"
+    },
+    "āviḍa pēru": {
+     "te": "ఆవిడ పేరు",
+     "audio": {
+      "f": "../audio/u02/8562fa93b3d079e5.f.mp3?v=9c1f50c4",
+      "m": "../audio/u02/6d147e544742c485.m.mp3?v=187bc66e"
+     }
+    },
+    "āme": {
+     "te": "ఆమె",
+     "audio": {
+      "f": "../audio/u02/b7acf1fbe7d02e0b.f.mp3?v=a5f26739",
+      "m": "../audio/u02/e2fe6b6d75bb2d55.m.mp3?v=36ee768a"
+     }
+    }
+   }
   },
   {
    "id": "u02.iyana",
@@ -4443,6 +4553,7 @@
     "kind": "authored"
    },
    "note": "For a man who is here with you, as when you introduce him. It also means “his”, unchanged: īyana pēru.",
+   "group": "persons",
    "similar": [],
    "contrast": [
     {
@@ -4506,7 +4617,12 @@
     "m": "../audio/u02/f6722593b9c554f9.m.mp3?v=c75b50c1"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "īyana pēru": {
+     "te": "ఈయన పేరు"
+    }
+   }
   },
   {
    "id": "u02.ivida",
@@ -4533,6 +4649,7 @@
     "kind": "authored"
    },
    "note": "For a woman who is here with you, as when you introduce her. It also means “her”, unchanged: īviḍa pēru. You will also hear īme.",
+   "group": "persons",
    "similar": [],
    "contrast": [
     {
@@ -4627,7 +4744,19 @@
     "m": "../audio/u02/5273e809dcdd3bac.m.mp3?v=e4e8e091"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "īviḍa pēru": {
+     "te": "ఈవిడ పేరు"
+    },
+    "īme": {
+     "te": "ఈమె",
+     "audio": {
+      "f": "../audio/u02/10d6384af8b71945.f.mp3?v=d70d4853",
+      "m": "../audio/u02/3ed841ffd65597dd.m.mp3?v=b64783e7"
+     }
+    }
+   }
   },
   {
    "id": "u02.evaru",
@@ -4651,6 +4780,7 @@
     "kind": "authored"
    },
    "note": "Comes last in the question: āyana evaru, who is he?",
+   "group": "questions",
    "similar": [],
    "contrast": [
     {
@@ -4708,7 +4838,17 @@
     "m": "../audio/u02/024caa5812cbdacc.m.mp3?v=00545169"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "āyana evaru": {
+     "te": "ఆయన ఎవరు",
+     "audio": {
+      "f": "../audio/u02/5c39aabbdaf25585.f.mp3?v=8f3fafc4",
+      "m": "../audio/u02/98bcb6ed69784820.m.mp3?v=560b2bdc"
+     },
+     "id": "u02.s10"
+    }
+   }
   },
   {
    "id": "u02.s10",
@@ -6426,6 +6566,7 @@
     "kind": "authored"
    },
    "note": "The English word, as people say it at home.",
+   "group": "people",
    "similar": [],
    "contrast": [],
    "rom": "ḍākṭar",
@@ -6518,7 +6659,12 @@
     "m": "../audio/u02/4196c0f3a4d52800.m.mp3?v=cb603825"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "vaidyurālu": {
+     "te": "వైద్యురాలు"
+    }
+   }
   },
   {
    "id": "u02.friend",
@@ -6550,6 +6696,7 @@
     "kind": "authored"
    },
    "note": "The English word, as people say it at home. The romanization writes ph, but it is said like the English f.",
+   "group": "people",
    "similar": [],
    "contrast": [],
    "rom": "phreṇḍ",
@@ -6630,7 +6777,12 @@
     "m": "../audio/u02/7582f71437f0eefd.m.mp3?v=2b8c7292"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "snēhiturālu": {
+     "te": "స్నేహితురాలు"
+    }
+   }
   },
   {
    "id": "u02.nenu",
@@ -6650,7 +6802,8 @@
    "source": {
     "kind": "authored"
    },
-   "note": "Often left out, because the verb ending already shows who is meant: bāgunnānu alone is “I'm fine”.",
+   "note": "Often left out, because the verb ending already shows who is meant: bāgunnānu alone is “I’m fine”.",
+   "group": "persons",
    "similar": [],
    "contrast": [
     {
@@ -6701,7 +6854,17 @@
     "m": "../audio/u02/6494784fee258ece.m.mp3?v=04df73a5"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "bāgunnānu": {
+     "te": "బాగున్నాను",
+     "audio": {
+      "f": "../audio/u01/c17a02adbce86c7d.f.mp3?v=bb006ab3",
+      "m": "../audio/u01/1ae54d0259408845.m.mp3?v=d9418f2f"
+     },
+     "id": "u01.bagunnanu"
+    }
+   }
   },
   {
    "id": "u02.kuda",
@@ -6726,6 +6889,7 @@
     "kind": "authored"
    },
    "note": "Goes right after the word it adds: nēnu kūḍā, me too.",
+   "group": "amounts",
    "similar": [],
    "contrast": [
     {
@@ -6777,7 +6941,12 @@
     "m": "../audio/u02/75a0bd0e1cfa0dcb.m.mp3?v=b3fd5300"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "nēnu kūḍā": {
+     "te": "నేను కూడా"
+    }
+   }
   },
   {
    "id": "u02.tappu",
@@ -6804,6 +6973,7 @@
     "kind": "authored"
    },
    "note": "A mistake, and also “wrong”. nā tappu is “my mistake” or “my fault”.",
+   "group": "describing",
    "similar": [],
    "contrast": [],
    "rom": "tappu",
@@ -6881,7 +7051,12 @@
     "m": "../audio/u02/96080ecee7cdd3fa.m.mp3?v=715599f6"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "nā tappu": {
+     "te": "నా తప్పు"
+    }
+   }
   },
   {
    "id": "u02.s14",
@@ -8356,6 +8531,7 @@
     "kind": "authored"
    },
    "note": "Only before a noun, and it never changes: ī pēru, this name. Standing alone, “this” is idi.",
+   "group": "pointing",
    "similar": [],
    "contrast": [
     {
@@ -8399,7 +8575,24 @@
     "m": "../audio/u02/d3526835a316c2e9.m.mp3?v=7bd4af32"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "ī pēru": {
+     "te": "ఈ పేరు",
+     "audio": {
+      "f": "../audio/u02/a37fa45d172f231a.f.mp3?v=e1bb1c98",
+      "m": "../audio/u02/7e72e404c6d1c2d4.m.mp3?v=464aedf4"
+     }
+    },
+    "idi": {
+     "te": "ఇది",
+     "audio": {
+      "f": "../audio/u02/53cd82536397ce9a.f.mp3?v=36a34657",
+      "m": "../audio/u02/1395c4e6e48ffa7d.m.mp3?v=0e4cf774"
+     },
+     "id": "u02.idi"
+    }
+   }
   },
   {
    "id": "u02.aa",
@@ -8422,6 +8615,7 @@
     "kind": "authored"
    },
    "note": "Only before a noun, and it never changes: ā pustakam, that book. Standing alone, “that” is adi. It is not the question ending -ā, which is joined to the end of a word.",
+   "group": "pointing",
    "similar": [],
    "contrast": [
     {
@@ -8465,7 +8659,24 @@
     "m": "../audio/u02/b12ba1942f91de8f.m.mp3?v=be76b9fa"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "ā pustakam": {
+     "te": "ఆ పుస్తకం",
+     "audio": {
+      "f": "../audio/u02/3519e3ec04100555.f.mp3?v=1f5b28d1",
+      "m": "../audio/u02/befb250eda2b09d6.m.mp3?v=d83f6efc"
+     }
+    },
+    "adi": {
+     "te": "అది",
+     "audio": {
+      "f": "../audio/u02/96a46cc39d5da4e7.f.mp3?v=c71d8767",
+      "m": "../audio/u02/4bdc659f3c4421ed.m.mp3?v=15b19b10"
+     },
+     "id": "u02.adi"
+    }
+   }
   },
   {
    "id": "u02.teacher",
@@ -8497,6 +8708,7 @@
     "kind": "authored"
    },
    "note": "The English word, as people say it at home.",
+   "group": "people",
    "similar": [],
    "contrast": [],
    "rom": "ṭīchar",
@@ -8545,7 +8757,12 @@
     "m": "../audio/u02/ddd0c0a8af6bf105.m.mp3?v=9500e184"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "upādhyāyurālu": {
+     "te": "ఉపాధ్యాయురాలు"
+    }
+   }
   },
   {
    "id": "u02.avuna",
@@ -8574,6 +8791,7 @@
     "ref": "3-3#58"
    },
    "note": "The word avunu (yes) with the question ending. A friendly way to show interest or surprise at what you have just heard.",
+   "group": "questions",
    "similar": [
     "u02.s23"
    ],
@@ -8644,7 +8862,17 @@
     "m": "../audio/u02/d9d3996cd5684603.m.mp3?v=43053f96"
    },
    "audio_hyd": {},
-   "confidence": "attested"
+   "confidence": "attested",
+   "note_forms": {
+    "avunu": {
+     "te": "అవును",
+     "audio": {
+      "f": "../audio/u01/a0509ad66c1c5cee.f.mp3?v=366b58ac",
+      "m": "../audio/u01/4b5bac492049be21.m.mp3?v=64ebbc3b"
+     },
+     "id": "u01.avunu"
+    }
+   }
   },
   {
    "id": "u02.kaadaa",
@@ -8671,12 +8899,13 @@
    "source": {
     "kind": "authored"
    },
-   "note": "kādu with the question ending. Said alone it checks a “no” you have just heard (“It isn't?”), as avunā? checks a “yes”. As the last word of a sentence it asks “isn't this ...?”. For “..., right?” people mostly use a shorter word, kadā; it comes later.",
+   "note": "kādu with the question ending. Said alone it checks a “no” you have just heard (“It isn’t?”), as avunā? checks a “yes”. As the last word of a sentence it asks “isn’t this ...?”. For “..., right?” people mostly use a shorter word, kadā; it comes later.",
+   "group": "questions",
    "similar": [],
    "contrast": [
     {
      "id": "u01.kadu",
-     "why": "kādu says no. kādā? asks “it isn't?”."
+     "why": "kādu says no. kādā? asks “it isn’t?”."
     },
     {
      "id": "u02.avuna",
@@ -8731,7 +8960,25 @@
     "m": "../audio/u02/546c1bf27ca6c30e.m.mp3?v=b75a688e"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "kādu": {
+     "te": "కాదు",
+     "audio": {
+      "f": "../audio/u01/2976442da02896c8.f.mp3?v=bd089de1",
+      "m": "../audio/u01/b1d91cd7eb240467.m.mp3?v=6b0c8b2d"
+     },
+     "id": "u01.kadu"
+    },
+    "avunā": {
+     "te": "అవునా",
+     "audio": {
+      "f": "../audio/u02/55f5dd233b33052f.f.mp3?v=92f222a5",
+      "m": "../audio/u02/d9d3996cd5684603.m.mp3?v=43053f96"
+     },
+     "id": "u02.avuna"
+    }
+   }
   },
   {
    "id": "u02.s19",
@@ -10162,6 +10409,7 @@
     "kind": "authored"
    },
    "note": "The English word. Its final u drops before the question ending: kāru becomes kārā?",
+   "group": "things",
    "similar": [],
    "contrast": [],
    "rom": "kāru",
@@ -10418,7 +10666,20 @@
     "m": "../audio/u02/d6eb4bfc076578a4.m.mp3?v=d2e3066c"
    },
    "audio_hyd": {},
-   "confidence": "checked"
+   "confidence": "checked",
+   "note_forms": {
+    "kūḍā": {
+     "te": "కూడా",
+     "audio": {
+      "f": "../audio/u02/6b3a292bfb5692b7.f.mp3?v=53baa6bf",
+      "m": "../audio/u02/75a0bd0e1cfa0dcb.m.mp3?v=b3fd5300"
+     },
+     "id": "u02.kuda"
+    },
+    "adi kūḍā": {
+     "te": "అది కూడా"
+    }
+   }
   },
   {
    "id": "u02.s28",
@@ -10620,7 +10881,7 @@
   {
    "id": "u02.p3",
    "after": "u02.l4",
-   "who": "your partner's mother",
+   "who": "your partner’s mother",
    "ask": "introduce the man with you",
    "answer": "u02.s15",
    "others": [
@@ -10656,7 +10917,7 @@
   {
    "id": "u02.p6",
    "after": "u02.l6",
-   "who": "your partner's mother, who is well",
+   "who": "your partner’s mother, who is well",
    "ask": "say you are fine too",
    "answer": "u02.s16",
    "others": [
@@ -10671,7 +10932,7 @@
    "id": "u02.g1",
    "after": "u02.l2",
    "title": "My and your, and no word for “is”",
-   "text": "nā (my) and mī (your) go before the noun and never change. To say what something is, put the two side by side: this, my phone. There is no word for \"is\".",
+   "text": "nā (my) and mī (your) go before the noun and never change. To say what something is, put the two side by side: this, my phone. There is no word for “is”.",
    "pairs": [
     {
      "te": "నా ఫోన్",
@@ -10791,7 +11052,25 @@
       }
      ]
     }
-   ]
+   ],
+   "note_forms": {
+    "nā": {
+     "te": "నా",
+     "audio": {
+      "f": "../audio/u02/9ca232bd4f0c74b2.f.mp3?v=3f5b35fa",
+      "m": "../audio/u02/d3d6b7bb9d2ea3e4.m.mp3?v=a905d32d"
+     },
+     "id": "u02.na"
+    },
+    "mī": {
+     "te": "మీ",
+     "audio": {
+      "f": "../audio/u02/f33daa9c5edf9488.f.mp3?v=2f65338b",
+      "m": "../audio/u02/40afa26d54476252.m.mp3?v=ec1b2cfb"
+     },
+     "id": "u02.mi"
+    }
+   }
   },
   {
    "id": "u02.g2",
@@ -10877,7 +11156,41 @@
       }
      ]
     }
-   ]
+   ],
+   "note_forms": {
+    "ī": {
+     "te": "ఈ",
+     "audio": {
+      "f": "../audio/u02/dae9689639d83d91.f.mp3?v=84c978f0",
+      "m": "../audio/u02/d3526835a316c2e9.m.mp3?v=7bd4af32"
+     },
+     "id": "u02.ii"
+    },
+    "ā": {
+     "te": "ఆ",
+     "audio": {
+      "f": "../audio/u02/90e72983072aa550.f.mp3?v=4b772ce4",
+      "m": "../audio/u02/b12ba1942f91de8f.m.mp3?v=be76b9fa"
+     },
+     "id": "u02.aa"
+    },
+    "idi": {
+     "te": "ఇది",
+     "audio": {
+      "f": "../audio/u02/53cd82536397ce9a.f.mp3?v=36a34657",
+      "m": "../audio/u02/1395c4e6e48ffa7d.m.mp3?v=0e4cf774"
+     },
+     "id": "u02.idi"
+    },
+    "adi": {
+     "te": "అది",
+     "audio": {
+      "f": "../audio/u02/96a46cc39d5da4e7.f.mp3?v=c71d8767",
+      "m": "../audio/u02/4bdc659f3c4421ed.m.mp3?v=15b19b10"
+     },
+     "id": "u02.adi"
+    }
+   }
   },
   {
    "id": "u02.g3",
@@ -10987,9 +11300,9 @@
  "dialogues": [
   {
    "id": "u02.d1",
-   "title": "What's your name?",
+   "title": "What’s your name?",
    "after": "u02.l1",
-   "setting": "Your partner's aunt meets you for the first time.",
+   "setting": "Your partner’s aunt meets you for the first time.",
    "you": "b",
    "speakers": {
     "a": {
@@ -11063,7 +11376,7 @@
   },
   {
    "id": "u02.d2",
-   "title": "Who's who at the wedding",
+   "title": "Who’s who at the wedding",
    "after": "u02.l4",
    "setting": "At a wedding, you ask your partner about a man coming over, then a lady nearby.",
    "you": "b",
@@ -11123,7 +11436,7 @@
    "id": "u02.d3",
    "title": "Your name in Telugu",
    "after": "u02.l5",
-   "setting": "Your partner's cousin, about your age, sees you writing your name in Telugu on paper.",
+   "setting": "Your partner’s cousin, about your age, sees you writing your name in Telugu on paper.",
    "you": "b",
    "speakers": {
     "a": {
@@ -11181,7 +11494,7 @@
    "id": "u02.d4",
    "title": "Whose phone?",
    "after": "u02.l5",
-   "setting": "Your partner's cousin, about your age, hands you a phone he found on the sofa.",
+   "setting": "Your partner’s cousin, about your age, hands you a phone he found on the sofa.",
    "you": "b",
    "speakers": {
     "a": {

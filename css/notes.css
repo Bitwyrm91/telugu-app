@@ -23,19 +23,7 @@
 
 /* S39 S5: the words a paragraph names, in script with a clip */
 .notes-with { display: flex; flex-direction: column; gap: 8px; }
-.notes-said { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-li > .notes-said { margin-top: 8px; }
-.notes-said > li { min-width: 0; max-width: 100%; }
-.notes-word-box { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.notes-word {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; max-width: 100%; padding: 4px 14px 4px 12px; border-radius: 16px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; text-align: start; cursor: pointer;
-}
-.notes-word:hover { border-color: var(--primary); }
-.notes-word .icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
-.notes-word-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.notes-word .te { font-size: var(--te-sm); line-height: var(--te-sm-lh); }
-.notes-word .rom { font-size: var(--rom); line-height: 1.3; }
+/* the chips under a paragraph (.notes-said, .notes-word) are in app.css: the cards of a lesson have them too */
 
 /* ref chip: a tappable pill inside the text (DESIGN 7 chips; control, so >= 48 px) */
 .notes-chip {

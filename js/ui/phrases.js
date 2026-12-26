@@ -1,7 +1,7 @@
 // ui/phrases.js: the phrasebook (SPECS S24 part 1, S33 item 6, S35). Route #/phrases.
 //
 //   render(el, route) -> cleanup
-//   #/phrases             every phrase: finished lessons first, the rest under "Not learnt yet"
+//   #/phrases             every phrase: finished lessons first, the rest under "Still to come"
 //   #/phrases?view=house  "At their house": five very large phrases, one tap each
 // Read-only over the compiled content: find a line fast and hear it. Writes nothing to the store
 // except progress.stars ({id: {on, at}}).
@@ -22,10 +22,12 @@ import * as content from '../content.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { teNode, fitTe } from './te.js';
+import { noteWords } from './note-words.js';
 import { h, ensureStyles, romMode, teWords, hasAudio, audioMsg, confidenceLabel, icon, romWithEnd } from '../ex/common.js';
 import { buildList, parts, parseQuery, filter, viewOf, countText, isStarred, registerWords, HOUSE, houseItems, shortEn } from '../phrases.js';
 import { wholeCx, tapPlay, playIcons } from './one-play.js';
 import { backLink } from './back.js';
+import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
 import { keepClips } from './download.js';
 
@@ -92,7 +94,8 @@ async function renderHouse(el) {
     backLink('#/phrases', 'Phrasebook'),
     h('h1', { class: 'screen-title pb-title', text: 'At their house' }));
   if (!items.length) {
-    page.append(h('div', { class: 'pb-empty state-empty' }, h('p', { text: 'These phrases are not in the app yet.' })));
+    page.append(h('div', { class: 'pb-empty state-empty' }, emptyKolam(), h('p', { text: 'These phrases are not in the app yet.' }),
+      h('a', { class: 'btn btn-main', href: '#/phrases', text: 'Open the Phrasebook' })));
     el.append(page);
     return undefined;
   }
@@ -230,7 +233,7 @@ async function renderBook(el, route, asked, redraw) {
     const stack = h('span', { class: 'pb-stack' },
       teWords(it, cx, 'md'),
       h('span', { class: 'en pb-en', text: it.en }),
-      e.learnt ? null : h('span', { class: 'visually-hidden', text: ', Not learnt yet' }));
+      e.learnt ? null : h('span', { class: 'visually-hidden', text: ', still to come' }));
     const main = h('button', { type: 'button', class: 'pb-main', id: `${id}-b`, 'data-card': '',
       'aria-expanded': 'false', 'aria-controls': `${id}-p` }, stack, ic('chevron', 'pb-chev'));
     main.addEventListener('click', () => (open === r ? closeRow() : openRow(r, { focus: false })));
@@ -252,10 +255,10 @@ async function renderBook(el, route, asked, redraw) {
   const both = shownParts.length > 1;
   for (const part of shownParts) {
     const key = part.learnt ? 'learnt' : 'rest';
-    const named = both || !part.learnt;      // everything learnt: a "Learnt" heading would say nothing
+    const named = both || !part.learnt;      // everything learnt: a heading would say nothing
     const [unitTag, lessonTag] = named ? ['h3', 'h4'] : ['h2', 'h3'];
     part.el = h('div', { class: 'pb-part', 'data-pb-part': key },
-      named ? h('h2', { class: 'pb-part-title', text: part.learnt ? 'Learnt' : 'Not learnt yet' }) : null);
+      named ? h('h2', { class: 'pb-part-title', text: part.learnt ? 'From your lessons' : 'Still to come' }) : null);
     for (const g of part.groups) {
       const n = unitNumber(g.id, g.n);
       const hid = `pb-u-${key}-${g.id}`;
@@ -269,6 +272,7 @@ async function renderBook(el, route, asked, redraw) {
           rows.set(e.id, r);
           ul.append(r.li);
         }
+        lg.ul = ul;
         lg.el = h('div', { class: 'pb-lesson', 'data-pb-lesson': lg.id },
           h(lessonTag, { class: 'pb-lesson-title', id: lid, text: lg.title }), ul);
         g.el.append(lg.el);
@@ -340,7 +344,8 @@ async function renderBook(el, route, asked, redraw) {
     const reg = saysRegister(it) ? null : registerWords(it.register);
     const regChip = reg ? h('span', { class: 'chip pb-reg', 'data-register': it.register },
       icon(it.register === 'polite' ? 'polite' : 'familiar'), h('span', { text: reg })) : null;
-    const note = it.note ? h('p', { class: 'pb-note', text: it.note }) : null;
+    // S40 #10: the Telugu words the note spells in Latin letters, in script
+    const note = it.note ? [h('p', { class: 'pb-note', text: it.note }), noteWords(it.note_forms, cx)] : null;
     const conf = confidenceLabel(it.confidence, it.source);
     const largeBtn = h('button', { type: 'button', class: 'btn btn-secondary pb-act', 'data-act': 'large' },
       ic('large'), h('span', { text: 'Show large' }));
@@ -441,13 +446,29 @@ async function renderBook(el, route, asked, redraw) {
     if (!kind) { empty.hidden = true; empty.removeAttribute('data-kind'); empty.replaceChildren(); return; }
     empty.hidden = false;
     empty.dataset.kind = kind;
-    const kids = [h('p', { text })];
+    const kids = [emptyKolam(), h('p', { text })];
     if (kind === 'no-match') {
       const clear = h('button', { type: 'button', class: 'btn btn-secondary', 'data-act': 'clear', text: 'Clear search' });
       clear.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
       kids.push(clear);
+    } else {   // S40: the way to what fills it: every phrase, each with its star
+      const all = h('button', { type: 'button', class: 'btn btn-main', 'data-act': 'all', text: 'Show all phrases' });
+      all.addEventListener('click', () => { starred.checked = false; view = 'all'; apply(); starred.focus(); });
+      kids.push(all);
     }
     empty.replaceChildren(...kids);
+  }
+
+  // S40 #12: on a wide screen a group's shown rows go down the first column, then the second (phrases.css)
+  function halve(lg) {
+    const lis = lg.entries.map(e => rows.get(e.id).li).filter(li => !li.hidden);
+    const half = Math.ceil(lis.length / 2);
+    lg.ul.style.setProperty('--pb-half', half);
+    lis.forEach((li, i) => {
+      li.toggleAttribute('data-col-top', i === 0 || i === half);
+      li.toggleAttribute('data-col-two', i >= half);
+      li.toggleAttribute('data-only', lis.length === 1);
+    });
   }
 
   function apply() {
@@ -470,6 +491,7 @@ async function renderBook(el, route, asked, redraw) {
             if (vis) any = true;
           }
           if (lg.el.hidden === any) lg.el.hidden = !any;
+          if (any) halve(lg);
           if (any) gAny = true;
         }
         if (g.el.hidden === gAny) g.el.hidden = !gAny;

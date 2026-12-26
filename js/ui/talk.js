@@ -18,6 +18,7 @@ import { rowState, choiceOrder, record, addMark, countFor } from '../talk.js';
 import { applyMistakes } from '../session.js';
 import * as streaks from '../streak.js';
 import { endArt } from './end-art.js';
+import { emptyKolam } from './kolam.js';
 
 const CSS = ['../../css/lesson.css', '../../css/talk.css'];
 function styles() {
@@ -68,7 +69,8 @@ async function listScreen(el) {
   const units = (index.units || []).filter(u => Array.isArray(u.dialogues) && u.dialogues.length);
   page.append(backLink('#/practice', 'Practice'), title, h('p', { class: 'talk-intro', text: 'Short conversations built from lines you have learnt. Listen first, then take a part.' }));
   if (!units.length) {
-    page.append(h('div', { class: 'state-empty' }, h('p', { text: 'No conversations yet. They open as you finish lessons.' })));
+    page.append(h('div', { class: 'state-empty' }, emptyKolam(), h('p', { text: 'No conversations yet. They open as you finish lessons.' }),
+      h('a', { class: 'btn btn-main', href: '#/', text: 'Go to Learn' })));
     return () => {};
   }
   const progress = store.get('progress') || {};
@@ -112,7 +114,7 @@ async function runScreen(el, id) {
     unit = u ? await loadUnit(u.id) : null;
     d = unit ? (unit.dialogues || []).find(x => x.id === id) : null;
   } catch (e) { if (e && e.load) throw e; d = null; }
-  if (!d) { fail("We can't find that conversation"); return () => {}; }
+  if (!d) { fail("We can’t find that conversation"); return () => {}; }
   const urow = index.units.find(x => x.id === unit.id);
   const lessonTitle = (urow.lessons || []).find(l => l.id === d.after)?.title || '';
   const st = rowState(d, store.get('progress') || {}, lessonTitle);
@@ -126,7 +128,7 @@ async function runScreen(el, id) {
   }
   for (const it of unit.items || []) items.set(it.id, it);
   if (!d.lines.every(ln => items.has(ln.item) && (ln.wrong || []).every(w => items.has(w)))) {
-    fail("This conversation can't open", 'A line of it is missing in this version of the app. Pick another one.');
+    fail("This conversation can’t open", 'A line of it is missing in this version of the app. Pick another one.');
     return () => {};
   }
   const cx = makeCtx({ item: x => items.get(x) || null });
@@ -268,7 +270,7 @@ async function runScreen(el, id) {
     });
     next.addEventListener('click', () => turn(d.you, false));
     skip.addEventListener('click', () => turn(d.you, false));
-    focusSoon(h2);
+    openAtTop(h2);
   }
 
   // S39 S7: on a wide screen the lines that come up stand beside the talk, each with its play button (talk.css)
@@ -295,7 +297,7 @@ async function runScreen(el, id) {
     const [h2, sub] = heading(memory ? 'From memory' : 'Your turn', asWho(me, memory && !choosing));
     body.replaceChildren(h('div', { class: 'talk-head' }, h2, sub), log, stage);
     page.dataset.part = memory ? 'memory' : 'turn';
-    focusSoon(h2);
+    openAtTop(h2);
     let i = 0;
     const missed = [];   // lines said from memory and rated "Not yet"
     const step = async () => {
@@ -383,7 +385,7 @@ async function runScreen(el, id) {
     stage.replaceChildren(h('p', { class: 'talk-ask', text: 'What do you say?' }), host);
     live = sayStep(host, {
       item: item(line.item), cx, voice: d.speakers[line.who].voice, slow: !!line.slow,
-      skipText: "Can't speak now, choose instead",
+      skipText: "Can’t speak now, choose instead",
       onRate(result) {
         endStep();
         if (result.skipped) { stage.replaceChildren(); onDone(false); return; }
@@ -468,12 +470,12 @@ async function runScreen(el, id) {
   function between() {
     const [h2, sub] = heading('Now from memory', 'The same lines, with nothing to choose from. Hear the other side, say yours in Telugu, then check yourself. You see only the English.');
     const go = h('button', { type: 'button', class: 'btn btn-main talk-swap', text: 'Say the lines' });
-    const pick = h('button', { type: 'button', class: 'btn btn-quiet talk-choose', text: "Can't speak now, choose instead" });
+    const pick = h('button', { type: 'button', class: 'btn btn-quiet talk-choose', text: "Can’t speak now, choose instead" });
     go.addEventListener('click', () => { choosing = false; turn(d.you, true); });
     pick.addEventListener('click', () => { choosing = true; turn(d.you, true); });
     body.replaceChildren(h('div', { class: 'talk-head' }, h2, sub), h('div', { class: 'talk-actions' }, go, pick));
     page.dataset.part = 'between';
-    focusSoon(h2);
+    openAtTop(h2);
   }
 
   function summary(extra = false) {
@@ -529,9 +531,10 @@ async function runScreen(el, id) {
         h('ul', { class: 'talk-retry-list', role: 'list' }, ...missed.map(retryRow))) : null, swap, bar);
     body.replaceChildren(box);
     page.dataset.part = 'summary';
+    window.scrollTo(0, 0);   // before the page is fitted to the window: it is measured at rest
     atRest();
     atRest = endAtRest(box, bar);
-    focusSoon(h2);
+    openAtTop(h2);
   }
 
   // A line to try again, or of the list beside the talk: the words, the meaning, and the speaker's own voice.
@@ -544,6 +547,12 @@ async function runScreen(el, id) {
       h('div', { class: 'talk-retry-text' }, h('div', { class: 'talk-te' }, teWords(it, cx, 'md')), h('p', { class: 'en talk-en', text: it.en }), msg));
     play.addEventListener('click', () => { playLine(line, li, msg); });
     return li;
+  }
+
+  // S40: a new part opens at the top of the page (the last lines had scrolled it down), its heading in focus and in view
+  function openAtTop(h2) {
+    window.scrollTo(0, 0);
+    focusSoon(h2);
   }
 
   function focusSoon(node) {
