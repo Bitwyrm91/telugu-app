@@ -1299,14 +1299,21 @@ export async function render(el, route) {
     return out;
   }
   const quote = s => `“${String(s).replace(/[.]$/, '')}”`;
-  // The course item that is this Telugu (a choice tile, a typed word).
+  // The course item that is exactly this Telugu. S41 M2: not one that only accepts it as another spelling: that is
+  // another word with another romanization, and what it means need not be what this one means.
+  const sameTe = (a, b) => { const t = grade.treatTelugu(String(a || '')); return !!t && t === grade.treatTelugu(String(b || '')); };
   function itemByTe(te) {
-    const want = grade.treatTelugu(String(te || ''));
-    if (!want) return null;
-    for (const it of items.values()) {
-      if (grade.treatTelugu(it.te) === want || (it.te_alt || []).some(a => grade.treatTelugu(a) === want)) return it;
-    }
+    for (const it of items.values()) if (sameTe(it.te, te)) return it;
     return null;
+  }
+  // S41 M2: what was picked, as its own tile says it; `it`: the item it is, for the meaning (none: no meaning is said)
+  function pickedWord(w, id) {
+    const own = id ? items.get(id) : null;
+    const it = own && sameTe(own.te, w.te) ? own : itemByTe(w.te);
+    const toks = Array.isArray(w.tokens) ? w.tokens : [];
+    const rom = w.rom || (toks.length && toks.every(t => t.rom) ? toks.map(t => t.rom).join(' ') : '') || (it ? it.rom : '');
+    const needs = w.needs || (toks.length ? toks.flatMap(t => t.needs || []) : it ? (it.units || []).flatMap(u => u.needs || []) : []);
+    return { word: { te: w.te, rom, needs }, it };
   }
   // Whose English this is (S38 V1): the whole text with its brackets first ("you (informal)"), then without them.
   // Two items that both fit: null, so nothing wrong is said.
@@ -1343,11 +1350,12 @@ export async function render(el, route) {
     // S32, S39 L9: the reason is the politeness when both phrases mean the same, else what the picked one means
     if (t === 'situation') {
       const c = (exercise.choices || [])[answer] || {};
-      const picked = items.get(c.itemId) || c;
+      const { word, it } = pickedWord(c, c.itemId);
+      const picked = it || c;
       const kind = situationWhy(picked, items.get((exercise.itemIds || [])[0]), exercise);
-      if (kind === 'polite') return p(`With ${exercise.who}, be polite. `, ...teSay(picked, cx), ' is the everyday way.');
-      if (kind === 'plain') return p(`With ${exercise.who}, keep it everyday. `, ...teSay(picked, cx), ' is the formal way.');
-      return picked.en ? p(...teSay(picked, cx), ` means ${quote(picked.en.replace(/ *\((formal|everyday|respectful|polite|informal)\)$/, ''))}${endStop(picked.en)}`) : null;   // S39 L9
+      if (kind === 'polite') return p(`With ${exercise.who}, be polite. `, ...teSay(word, cx), ' is the everyday way.');
+      if (kind === 'plain') return p(`With ${exercise.who}, keep it everyday. `, ...teSay(word, cx), ' is the formal way.');
+      return picked.en ? p(...teSay(word, cx), ` means ${quote(picked.en.replace(/ *\((formal|everyday|respectful|polite|informal)\)$/, ''))}${endStop(picked.en)}`) : null;   // S39 L9
     }
     if (t === 'pattern_ask') {
       const c = (exercise.choices || [])[answer];
@@ -1357,12 +1365,10 @@ export async function render(el, route) {
       const c = (exercise.choices || [])[answer];
       if (c == null) return null;
       if (typeof c === 'object') {
-        const it = (c.itemId && items.get(c.itemId)) || itemByTe(c.te);
+        const { word, it } = pickedWord(c, c.itemId);
         const cw = contrastWhy(exercise, it);
         if (cw) return p(...cw);
-        const w = it && grade.treatTelugu(it.te) === grade.treatTelugu(c.te) ? it : c;
-        const en = it ? it.en : '';
-        return en ? p(...teSay(w, cx), ` means ${quote(en)}.`) : p('You picked ', ...teSay(w, cx), endStop(w.te));
+        return it && it.en ? p(...teSay(word, cx), ` means ${quote(it.en)}.`) : p('You picked ', ...teSay(word, cx), endStop(word.te));
       }
       const id = (exercise.choiceIds || [])[answer];   // the item the choice was made from
       const it = id ? items.get(id) || null : itemByEn(c);
@@ -1388,14 +1394,16 @@ export async function render(el, route) {
       if (b.why === 'order') return p('The words are right, but the order is not.');
       if (b.why === 'extra') {
         const xs = b.extra.slice(0, 2);
-        const word = x => (english ? quote(x) : ['“', teNode(String(x), { class: 'te-sm' }), '”']);
+        // S41 M2: a Telugu tile is named as it stands on the board, with its own romanization
+        const mine = xs.map(x => (english ? null : pickedWord((exercise.bank || []).find(b => b && b.te === x) || { te: String(x) })));
+        const word = (x, i = 0) => (english ? quote(x) : teSay(mine[i].word, cx));
         // S40: what the word means says why it does not fit, as after a wrong choice
-        const known = xs.length === 1 ? (english ? itemByEn(String(xs[0])) : itemByTe(String(xs[0]))) : null;
+        const known = xs.length === 1 ? (english ? itemByEn(String(xs[0])) : mine[0].it) : null;
         if (known && known.en && known.te) {
           return english ? p(word(xs[0]), h('span', { class: 'why-mean' }, ', ', ...teSay(known, cx), ','), ' is not in this sentence.')
-            : p(teSay(known, cx)[0], h('span', { class: 'why-mean' }, ...teSay(known, cx).slice(1), `, ${quote(known.en)},`), ' is not in this sentence.');
+            : p(word(xs[0])[0], h('span', { class: 'why-mean' }, ...word(xs[0]).slice(1), `, ${quote(known.en)},`), ' is not in this sentence.');
         }
-        const kids = xs.length === 1 ? [word(xs[0])] : [word(xs[0]), ' and ', word(xs[1])];
+        const kids = xs.length === 1 ? [word(xs[0])] : [word(xs[0]), ' and ', word(xs[1], 1)];
         return p(...kids.flat(), xs.length === 1 ? ' is not in this sentence.' : ' are not in this sentence.');
       }
       if (b.why === 'missing') return p('A word is missing.');
@@ -1413,7 +1421,7 @@ export async function render(el, route) {
           if (r.correct && !r.close) { hit = it; break; }
         }
       }
-      if (hit && !mine.has(hit.id)) return p(...teSay(hit, cx), ` means ${quote(hit.en)}.`);
+      if (hit && !mine.has(hit.id)) return p(...teSay(hasTelugu(typed) ? pickedWord({ te: typed.trim() }, hit.id).word : hit, cx), ` means ${quote(hit.en)}.`);
     }
     if (t === 'letter_build' && answer && typeof answer === 'object' && exercise.syllable) {
       // design 3 #8: the wrong build sheet says which tap was off: the letter, or its form
@@ -1870,7 +1878,7 @@ export async function render(el, route) {
       const say = items.get(l.tonight);
       return h('li', { class: 'sum-unit-row' }, say && hasAudio(say) ? audioButtons(say, cx, { one: true, label: `Play ${say.en}` }) : null,
         h('div', { class: 'sum-unit-text' }, h('p', { class: 'sum-unit-can', text: String(l.can).replace(/[.]$/, '').replace(/^./, c => c.toUpperCase()) }),
-          say ? teNode(say.te, { class: 'te-sm' }) : null));
+          say ? teWords(say, cx, 'sm') : null));
     });
     const glyphs = isLetters ? [...new Set(lessons.flatMap(l => l.letters || []))].map(id => letterById.get(id)).filter(Boolean) : [];
     if (!rows.length && !glyphs.length) return null;

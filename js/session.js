@@ -15,9 +15,10 @@
 //                                  once; a skipped listening step once; never a match or an intro
 //   stepAt(exercises, results, k)  S38: what is shown for k now: the exercise, or after its first miss `again`
 //   entry(exercises, results, k, gradeResult, t, answer)   the results entry for an answer
-//   score(exercises, results)      {right, graded, score, said}: first-try right (an Almost counts, SPECS S10) over
+//   score(exercises, results)      {right, graded, score, said, aloud}: first-try right (an Almost counts, SPECS S10) over
 //                                  graded first tries (skipped and intros are not counted). S38: the learner's own
-//                                  ratings are not in it; `said` = how many were said (not "Not yet")
+//                                  ratings are not in it; `said` = how many were said from memory (say_recall, not "Not yet"),
+//                                  `aloud` = how many were read off the screen and said (speak)
 //   gradesFor(exercises, results, opts) -> {id: 'again'|'hard'|'good'}   (S10 card rule)
 //   evidenceFor(exercises, results, opts) -> {id: {type, produced}}   S32: what srs.grade keeps on the card
 //   summarize({...}) -> everything the summary writes, without writing it (pure)
@@ -103,9 +104,11 @@ const firstTries = (exercises, results) =>
 export function score(exercises, results) {
   const all = firstTries(exercises, results);
   const f = all.filter(r => !SELF.has(exercises[r.k].type));   // S38 F5: nobody checked those
-  const said = all.filter(r => SELF.has(exercises[r.k].type) && r.state !== 'wrong').length;
+  // S41 P1: only say_recall is from memory; a speak step has its word on the screen, so it is counted apart
+  const ok = type => all.filter(r => exercises[r.k].type === type && r.state !== 'wrong').length;
+  const said = ok('say_recall'), aloud = ok('speak');
   const right = f.filter(r => r.state === 'right' || r.state === 'close').length; // close counts as right (S10); still revisited
-  return { right, graded: f.length, score: f.length ? right / f.length : 0, said };
+  return { right, graded: f.length, score: f.length ? right / f.length : 0, said, aloud };
 }
 
 function worse(map, id, g) {
@@ -264,13 +267,13 @@ export function summarize({ kind = 'lesson', lesson = null, exercises, results, 
   streak.days = streak.days || [];
   streak.xp = streak.xp || {};
 
-  const { right, graded, score: sc, said } = score(exercises, results);
+  const { right, graded, score: sc, said, aloud } = score(exercises, results);
   const pct = Math.round(sc * 100);
   const weak = graded >= WEAK_MIN && sc < WEAK_BELOW;
   const id = lesson && lesson.id;
   const before = id ? progress.lessons[id] : null;
   const replay = kind !== 'review' && !!(before && before.done);
-  const xp = (replay || kind === 'review' ? 5 : 10) + right + said;
+  const xp = (replay || kind === 'review' ? 5 : 10) + right + said + aloud;
   secs = Math.max(0, Math.round(secs));
 
   // What the run says about each card (also used for "words to revisit").

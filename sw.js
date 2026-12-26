@@ -1,7 +1,7 @@
 // sw.js: the offline copy (SPECS S12 and S37). Keep it small.
 // tools/precache.py rewrites the VERSION line on every build, so each new build is a byte change
 // the browser sees. The old worker stays until every file is saved; the next try fetches only the rest.
-const VERSION = '9c8c0773543c';
+const VERSION = 'c31dea9e33c1';
 const SHELL = 'telugu-shell-' + VERSION;
 const AUDIO = 'telugu-audio';
 const STATE = 'telugu-state';   // while installing: how many files there are (pwa.js: "90 of 118")

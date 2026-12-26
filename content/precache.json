@@ -1,5 +1,5 @@
 {
- "version": "9c8c0773543c",
+ "version": "c31dea9e33c1",
  "shell": [
   "content/index.json",
   "content/letters.json",
@@ -225,7 +225,7 @@
   "js/report.js": "6de2b435",
   "js/reviewpick.js": "22111acc",
   "js/router.js": "b4ad65b8",
-  "js/session.js": "5b5715c5",
+  "js/session.js": "2302b6ab",
   "js/srs.js": "9593e419",
   "js/store.js": "c16b371a",
   "js/streak.js": "c5a9751d",
@@ -242,7 +242,7 @@
   "js/ui/home-notices.js": "fb7a8f67",
   "js/ui/home.js": "70311abc",
   "js/ui/kolam.js": "992a426b",
-  "js/ui/lesson.js": "c19e3a2f",
+  "js/ui/lesson.js": "9b78e480",
   "js/ui/letters.js": "e76fa9e4",
   "js/ui/load-failed.js": "1a1bb793",
   "js/ui/note-words.js": "51bf1a51",
