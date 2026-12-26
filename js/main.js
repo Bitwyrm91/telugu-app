@@ -62,26 +62,6 @@ const LETTERS_TITLE = (() => {
   };
 })();
 
-// S27 A: the Practice item in the main navigation, between Learn and Letters (index.html keeps
-// its three items; this one is added here so the shell file only changes link lines).
-const SVGNS = 'http://www.w3.org/2000/svg';
-function practiceNavItem() {
-  const nav = document.getElementById('nav');
-  if (!nav || nav.querySelector('[data-nav="practice"]')) return;
-  const a = el('a', { class: 'nav-item', href: '#/practice', 'data-nav': 'practice' });
-  const s = document.createElementNS(SVGNS, 'svg');
-  s.setAttribute('class', 'icon');
-  s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('aria-hidden', 'true');
-  s.setAttribute('focusable', 'false');
-  s.innerHTML = '<path d="M4 7h16M4 12h10M4 17h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-    + '<circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/>';
-  a.append(s, el('span', { class: 'nav-label' }, 'Practice'), el('span', { class: 'nav-dot', 'aria-hidden': 'true', hidden: '' }));
-  const letters = nav.querySelector('[data-nav="letters"]');
-  nav.insertBefore(a, letters || null);
-}
-practiceNavItem();
-
 // The dot: "Practice, <n> ready" (a card due, writing due or new, a conversation open and never done).
 let dotTicket = 0;
 async function refreshDot() {
@@ -104,6 +84,7 @@ const shell = document.getElementById('shell');
 const main = document.getElementById('main');
 let cleanup = null;
 let ticket = 0;
+let wait = null;   // the grey shapes on the page now
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -122,11 +103,17 @@ function setNav(name) {
   }
 }
 
+/** S41 N3: the grey shapes stand until the screen has drawn something, then `end()` takes them away. A wait longer than
+ *  half a second is said once ("Loading"), so a quick screen does not chatter. */
 function loading() {
-  return el('div', { class: 'state-loading', 'aria-busy': 'true', 'aria-label': 'Loading' },
-    el('div', { class: 'skeleton skeleton-title' }),
-    el('div', { class: 'skeleton skeleton-card' }),
-    el('div', { class: 'skeleton skeleton-card' }));
+  const say = el('p', { class: 'visually-hidden', role: 'status' });
+  const box = el('div', { class: 'state-loading' }, say,
+    el('div', { class: 'state-loading-shapes', 'aria-busy': 'true', 'aria-hidden': 'true' },
+      el('div', { class: 'skeleton skeleton-title' }),
+      el('div', { class: 'skeleton skeleton-card' }),
+      el('div', { class: 'skeleton skeleton-card' })));
+  const timer = setTimeout(() => { say.textContent = 'Loading'; }, 500);
+  return { box, end() { clearTimeout(timer); box.remove(); } };
 }
 
 // The browser may remember that a module did not arrive, so a new try is a reload; but only when the
@@ -137,7 +124,7 @@ async function moduleRetry(file) {
 }
 
 function failed(title) {
-  return el('section', { class: 'state-error load-failed', role: 'alert' }, emptyKolam(),
+  return el('section', { class: 'state-error load-failed', role: 'alert' }, emptyKolam('away'),
     el('h1', { class: 'screen-title' }, title),
     el('p', {}, 'Something went wrong while opening this screen. Reload the page to try again.'),
     el('button', { class: 'btn btn-secondary', type: 'button' }, 'Reload'));
@@ -166,7 +153,9 @@ async function show(route) {
   if (route.name === 'lesson' || route.name === 'letterLesson') {
     try { sessionStorage.setItem('telugu.tried-lesson', JSON.stringify({ id: route.params.lessonId, at: Date.now() })); } catch { /* storage blocked */ }
   }
-  main.replaceChildren(loading());
+  if (wait) wait.end();
+  const mineWait = wait = loading();
+  main.replaceChildren(wait.box);
   window.scrollTo(0, 0);
 
   let screen = null;
@@ -178,23 +167,31 @@ async function show(route) {
   if (mine !== ticket) return;
 
   if (!screen || typeof screen.render !== 'function') {
+    mineWait.end();
     main.replaceChildren(loadFailed(() => moduleRetry(new URL(`./ui/${mod}.js`, import.meta.url)), { title, home: route.name !== 'home' }));
   } else {
     // Each visit draws into a box of its own. A screen that was left while it was still loading keeps
     // drawing into its own box, which is no longer on the page, and never over the screen shown now.
     const host = document.createElement('div');
     host.className = 'screen-host';
-    main.replaceChildren(host);
+    main.replaceChildren(mineWait.box, host);
+    // the observer runs before the next paint: never both, never neither
+    const drawn = new MutationObserver(() => { if (host.textContent.trim()) { drawn.disconnect(); mineWait.end(); } });
+    drawn.observe(host, { childList: true, subtree: true, characterData: true });
+    const done = () => { drawn.disconnect(); mineWait.end(); };
     try {
       const out = await screen.render(host, route);
+      done();
       if (mine !== ticket) { leave(out); return; }
       cleanup = out;
     } catch (e) {
+      done();
       console.error(e);
       if (mine !== ticket) return;
       if (e && e.load) {
         main.replaceChildren(loadFailed(() => show(route), { title, home: route.name !== 'home' }));
       } else {
+        shell.dataset.layout = 'nav';   // S41 N3: a way out, whatever the screen was
         const box = failed(title);
         box.querySelector('button').addEventListener('click', () => location.reload());
         main.replaceChildren(box);

@@ -44,6 +44,36 @@ const MODE_TEXT = {
 // what "Play" starts the first time: words as soon as there are enough of them, letters until then
 const FIRST = ['w2m', 'l2s', 's2l'];
 
+// S41 N4: one drawing per mode: what is shown, a small arrow, what is picked (32 x 24). A letter is a ring with its
+// tick, a word is two rings, a sound is three arcs, a meaning is a filled speech bubble, hearing is an ear.
+const RING = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/><path d="M${x - r * 0.75} ${y - r - 1.6}l${r * 0.6} 1.4 ${r * 1.1}-3.2"/>`;
+const LETTER = x => RING(x, 13.5, 4.6);
+const WORD = x => `<circle cx="${x - 2.9}" cy="13.8" r="3"/><circle cx="${x + 3.1}" cy="13.8" r="3"/><path d="M${x - 5.4} 8.8l2.2 1 3.4-3.2"/>`;
+const SOUND = x => `<path d="M${x - 4} 11v4M${x - 0.6} 8.4a7 7 0 0 1 0 9.2M${x + 2.8} 5.8a11 11 0 0 1 0 14.4"/>`;
+const MEANING = x => `<path d="M${x - 5.6} 7h11.2v9.4h-6.4l-3 3v-3h-1.8zM${x - 2.6} 10.3h5.2M${x - 2.6} 13.2h3.2"/>`;
+const EAR = x => `<path d="M${x - 4.6} 10.6a4.8 4.8 0 0 1 9.6 0c0 3.4-3.2 3.8-3.6 6.6-.4 2.6-3.8 2.8-4.6.4M${x - 1.6} 10.8a1.9 1.9 0 0 1 3.6-.6c.4 1.4-1.4 1.8-1.4 3.2"/>`;
+const TO = '<path d="M17.6 11l2.4 2.4-2.4 2.4"/>';
+const MODE_ART = {
+  l2s: LETTER(8) + TO + SOUND(29), s2l: SOUND(8) + TO + LETTER(29.5),
+  w2m: WORD(8) + TO + MEANING(29.5), m2w: MEANING(8) + TO + WORD(29.5),
+  lw: EAR(8) + TO + '<g class="game-art-dots"><circle cx="27" cy="7" r="1.7"/><circle cx="27" cy="13.4" r="1.7"/><circle cx="27" cy="19.8" r="1.7"/></g><path d="M31.4 7h3.6M31.4 13.4h3.6M31.4 19.8h3.6"/>',
+};
+function modeArt(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 37 26', class: 'game-art', 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
+  s.innerHTML = MODE_ART[name];
+  return s;
+}
+
+/** Fewer than 6 letters of one's own yet. S41 N1: `met` counts plain letters only, so the line says how many and why. A
+ *  sign is never drawn bare, so it stands on its carrier. */
+function fallbackLine({ met, letters }) {
+  const min = core.RULES.minMet, till = ` Until then you play with the first ${letters.length}.`;
+  if (!met) return h('span', { text: `Learn ${min} letters to play with your own.${till}` });
+  return h('span', {}, `You have ${met} of the ${min} letters you need to play with your own. Signs, like the one in `,
+    teNode('కా', { class: 'game-note-te' }), `, don’t count here.${till}`);
+}
+
 /** One full-width button with the room of the end screen's button row. */
 function wideRow(btn) {
   const row = h('div', { class: 'game-end-actions' }, btn);
@@ -141,7 +171,7 @@ export async function render(el) {
       });
       return h('label', { class: 'game-type', for: `game-type-${t.id}` }, input,
         h('span', { class: 'game-type-text' },
-          h('span', { class: 'game-type-title', text: t.title }),
+          h('span', { class: 'game-type-title' }, icon('tick', 'game-type-tick'), t.title),   // S41 N4: chosen is not colour alone
           h('span', { class: 'game-type-how', 'data-how': t.id, text: t.how }),
           // a11y phase 4: the keys, read with the row and shown in place of the tap line while keyboard focus is here
           t.id === 'arcade' ? h('span', { class: 'game-type-keys', 'data-keys': '', text: 'Space fires. Keys 1 to 3 answer.' }) : null));
@@ -154,11 +184,12 @@ export async function render(el) {
       const meta = h('span', { class: 'game-mode-meta' });
       const btn = h('button', {
         type: 'button', class: 'game-mode', 'data-mode': mode, 'data-locked': st.ok ? null : 'true',
-        'aria-disabled': st.ok ? null : 'true',
+        'aria-disabled': st.ok ? null : 'true', 'aria-current': mode === pick ? 'true' : null,   // S41 N4: the one Play starts
       },
-      h('span', { class: 'game-mode-icon' }, st.ok ? gicon('rocket') : gicon('lock')),
+      h('span', { class: 'game-mode-icon' }, modeArt(mode)),
       h('span', { class: 'game-mode-text' },
-        h('span', { class: 'game-mode-title', text: core.MODES[mode].title }), desc, meta));
+        h('span', { class: 'game-mode-title', text: core.MODES[mode].title }), desc, meta),
+      st.ok ? (mode === pick ? h('span', { class: 'game-mode-on', 'data-on': '' }, icon('tick')) : null) : gicon('lock', 'game-mode-lock'));
       btn.addEventListener('click', () => {
         if (!st.ok) return;
         startRun(mode, { relaxed: relaxed.checked, game: type });
@@ -168,12 +199,13 @@ export async function render(el) {
     };
     function refresh() {
       const now = gameStore();
+      const played = cards.some(c => now.runs[scoreKey(type, c.mode)]);   // S41 N4: five times "Not played yet" says nothing
       for (const { mode, st, desc, meta } of cards) {
         const k = scoreKey(type, mode);
         const best = now.best[k], runs = now.runs[k];
         desc.textContent = MODE_TEXT[mode];
         meta.textContent = st.ok
-          ? (runs ? `Best ${best || 0} · ${runs} ${runs === 1 ? 'run' : 'runs'}` : 'Not played yet')
+          ? (runs ? `Best ${best || 0} · ${runs} ${runs === 1 ? 'run' : 'runs'}` : played ? 'Not played yet' : '')
           : st.reason;
       }
       if (!pick) return;
@@ -193,7 +225,7 @@ export async function render(el) {
         h('div', { class: 'game-type-list' }, ...types)),
       h('h3', { class: 'game-group', text: 'Letters' }),
       pools.fallback ? h('p', { class: 'game-note', 'data-fallback': '' }, icon('info'),
-        h('span', { text: `Learn ${core.RULES.minMet} letters to play with your own. Until then you play with the first ${pools.letters.length}.` })) : null,
+        fallbackLine(pools)) : null,
       h('ul', { class: 'game-mode-list' }, card('l2s'), card('s2l')),
       h('h3', { class: 'game-group', text: 'Words' }),
       h('ul', { class: 'game-mode-list' }, card('w2m'), card('m2w'), card('lw')),
@@ -429,6 +461,7 @@ class Run extends RunBase {
     const btn = this.pad.children[i];
     const from = btn ? this.launcherPoint(btn) : { x: 0.5, y: 1 };
     const evs = core.tap(this.state, i);
+    if (evs.some(e => e.type === 'miss' || e.type === 'bossWrong')) this.wrongAt = i;   // S41 N7: only this one turns red
     if (evs.length) sfx.play('launch');
     for (const e of evs) {
       if (e.type === 'hit' || e.type === 'crack') {
@@ -622,6 +655,7 @@ class Run extends RunBase {
       const jam = s.jam[i] || 0;
       const jammed = jam > 0;
       b.classList.toggle('is-jammed', jammed);
+      b.classList.toggle('is-wrong', jammed && this.wrongAt === i);
       if (jammed || text == null) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       b.style.setProperty('--jam', String(jam / core.RULES.jam));
     });

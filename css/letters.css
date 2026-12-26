@@ -123,6 +123,15 @@
 .lt-next-letters { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--ink-2); }
 .lt-next-letters .te.te-lg { line-height: 1.45; padding-block: 0; }
 .letters > .screen-title { margin-bottom: 0; }
+/* S41 N4: on a wide window the folds stand beside the letters met, not under them */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .letters:has(> .lt-folds) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-rows: auto auto 1fr; column-gap: 40px; align-items: start; }
+  .letters > .screen-title { grid-column: 1 / -1; }
+  .letters > .lt-next { grid-column: 1; grid-row: 2; }
+  .letters > .lt-met { grid-column: 1; grid-row: 3; }
+  .letters:not(:has(> .lt-next)) > .lt-met { grid-row: 2 / span 2; }
+  .letters > .lt-folds { grid-column: 2; grid-row: 2 / span 2; }
+}
 .lt-start { flex: 0 1 auto; min-width: 112px; }
 .lt-met { display: flex; flex-direction: column; gap: 12px; }
 .lt-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }

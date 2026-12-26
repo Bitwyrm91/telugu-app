@@ -639,7 +639,7 @@ export async function render(el) {
     () => Promise.all([...index.units.map(u => content.loadUnit(u.id)), content.loadLetters()]),
     async () => { el.replaceChildren(); await render(el); }));
   if (pm) el.querySelector('.today').after(pm);
-  homeExtras(el); // F5/F7 (S12), S37: the update line under Today, the save reminder as its last row
+  homeExtras(el, model.units); // F5/F7 (S12), S37: the update line under Today, the save reminder as its last row
 
   if (tried) {
     const node = el.querySelector(`[data-kind][data-id="${CSS.escape(tried)}"][data-state="locked"]`);

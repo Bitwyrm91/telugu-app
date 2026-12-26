@@ -18,7 +18,8 @@ import * as content from '../content.js';
 import * as store from '../store.js';
 import { teNode } from './te.js';
 import { emptyKolam } from './kolam.js';
-import { h, ensureStyles, romMode, audioButtons, confidenceLabel, teWords, icon, hasTelugu } from '../ex/common.js';
+import { h, ensureStyles, romMode, audioButtons, teWords, icon, hasTelugu } from '../ex/common.js';
+import { checkLine } from './check-line.js';
 import { wholeCx, fold, sheetReady } from './one-play.js';
 import { backLink, notFound } from './back.js';
 import { noteWords } from './note-words.js';
@@ -136,13 +137,13 @@ export async function render(el, route) {
     return;
   }
 
-  const conf = confidenceLabel(unit.note_confidence);
+  const conf = checkLine(unit.note_confidence);
   if (conf) head.append(h('div', { class: 'notes-conf' }, conf));
 
   // S40: the review badge stands once, under the title. A card has its own only when it is less sure than the page says
   // (or the page says nothing), so nothing looks more checked than it is.
   const RANK = ['low', 'checked', 'attested', 'native'];
-  const ownBadge = it => (conf && RANK.indexOf(it.confidence) >= RANK.indexOf(unit.note_confidence) ? null : confidenceLabel(it.confidence, it.source));
+  const ownBadge = it => (conf && RANK.indexOf(it.confidence) >= RANK.indexOf(unit.note_confidence) ? null : checkLine(it.confidence, it.source));
 
   // ---- item card (an `item` block, and the card a chip opens) ----
   const itemCard = (it, cls) => h('div', { class: `notes-item ${cls}`, 'data-card': '', 'data-item': it.id },

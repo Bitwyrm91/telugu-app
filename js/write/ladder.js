@@ -334,7 +334,8 @@ export function mountLadder(root, item, opts = {}) {
     });
     const n = to - shownFrom + 1, k = Math.min(n, stageI - shownFrom + 1);
     dots.hidden = false;
-    stageNow.textContent = stageI > to ? '' : n > 1 ? `${STAGE_NAMES[stageI]} · step ${k} of ${n}` : STAGE_NAMES[stageI];
+    // S41 N6: one line on every step; where it cannot fit, the count goes (the dots above it say it) and the name stays
+    stageNow.replaceChildren(...(stageI > to ? [] : [STAGE_NAMES[stageI], n > 1 ? h('span', { class: 'wl-stage-count', text: ` · step ${k} of ${n}` }) : ''].filter(Boolean)));
   }
   function setAttr() {
     el.dataset.stage = stageI > to || stageI > top ? 'done' : KEYS[stageI];
@@ -754,7 +755,7 @@ export function mountLadder(root, item, opts = {}) {
       listen: 'Write the word you hear. One syllable at a time.',
     }[key] : {
       trace: item.cluster ? 'Trace over the grey joined letter. Write the lower part too.' : `Trace over the grey ${kind}.`,
-      fade: `Write it again. The dotted ${kind} goes once you have written most of it.`,
+      fade: `Write over the dots. They soon fade.`,
       copy: `Copy the ${kind} shown above.`,   // design 3 (round-2 #20): the model is in the header, not in a box
       recall: `Write the ${kind} you hear: ${item.rom}.`,
     }[key];

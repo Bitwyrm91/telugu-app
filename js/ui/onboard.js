@@ -151,7 +151,7 @@ export async function render(el) {
       go.disabled = false;
     };
     list.append(
-      choice({ value: 'yes', label: 'Yes, I can read it', sub: 'Lessons show Telugu script only.',
+      choice({ value: 'yes', label: 'Yes, I can read it', sub: 'Lessons show Telugu script only. Some notes still spell a word in Latin letters.',
         selected: answered && s.reads, onPick: () => pick(true, list.children[0]) }),
       choice({ value: 'no', label: 'No, not yet', sub: 'You learn the letters as you go.',
         selected: answered && !s.reads, onPick: () => pick(false, list.children[1]) }));

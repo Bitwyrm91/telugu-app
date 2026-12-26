@@ -62,14 +62,28 @@ export function padInView(lad) {
     const last = [...lad.querySelectorAll('.wl-actions .btn, .draw-actions .btn')].filter(b => b.offsetParent).pop() || pad;
     if (!pad) return;
     // S40 #14: "Copy the letter shown above": that letter stays in view, above the pad
-    // where the window has room for all of it: a word's name and meaning make room for it; the pad and its buttons come first
+    // (S41 N9) with how it is said and what it means on one line under it: other things get smaller, never that line
     const model = lad.dataset.stage === 'copy' ? lad.querySelector('.wl-target-te') : null;
     const topOf = () => model.getBoundingClientRect().top - 8;
     const fits = () => last.getBoundingClientRect().bottom + 8 - innerHeight <= topOf();
     lad.classList.remove('is-tight', 'is-tightest');
     for (const c of ['is-tight', 'is-tightest']) if (model && !fits()) lad.classList.add(c);
-    const by = Math.min(model && fits() ? topOf() : Infinity, last.getBoundingClientRect().bottom + 8 - innerHeight, pad.getBoundingClientRect().top - 8);
-    if (by > 0) scrollBy({ top: by, behavior: 'auto' });
+    if (model && lad.classList.contains('is-tight')) {
+      model.style.removeProperty('--wl-tight');
+      const kids = [...model.children], px = parseFloat(getComputedStyle(kids[0] || model).fontSize);
+      const wide = kids.reduce((n, k) => n + k.getBoundingClientRect().width + 2, 0), room = model.parentElement.clientWidth - 62;
+      const now = lad.classList.contains('is-tightest') ? .78 : 1;
+      if (wide > room && px > 20) model.style.setProperty('--wl-tight', String(Math.max(20 / px, room / wide - .02) * now));
+    }
+    const whole = () => fits() || pad.getBoundingClientRect().bottom + 8 - innerHeight <= topOf();   // a very low window: the buttons are a scroll away, the word is not
+    const by = Math.min(model && whole() ? topOf() : Infinity, last.getBoundingClientRect().bottom + 8 - innerHeight, pad.getBoundingClientRect().top - 8);
+    if (by <= 0) return;
+    // S41 N6: the window never starts in the middle of a line: it opens at the letter if that is enough, else at what
+    // comes next, and the page is made long enough to get there
+    const edges = ['.wl-target', '.wl-slot'].map(q => lad.querySelector(q)).filter(e => e && e.offsetHeight).map(e => e.getBoundingClientRect().top - 8);
+    const to = Math.min(edges.find(y => y >= by - 4) ?? Infinity, pad.getBoundingClientRect().top - 8);
+    lad.style.minHeight = `${Math.ceil(to + innerHeight - lad.getBoundingClientRect().top)}px`;
+    scrollBy({ top: to, behavior: 'auto' });
   }, 80);   // after the ladder has measured itself
   show();
   new MutationObserver(show).observe(lad, { attributes: true, attributeFilter: ['data-stage'] });
@@ -211,7 +225,7 @@ export async function render(el, route) {
     flash = null;
     live.textContent = '';
     if (!letters.length) {
-      page.replaceChildren(back, head, note || '', h('div', { class: 'state-empty ww-first', 'data-first-day': '' }, emptyKolam(),
+      page.replaceChildren(back, head, note || '', h('div', { class: 'state-empty ww-first', 'data-first-day': '' }, emptyKolam('write'),
         h('p', { class: 'ww-first-lead', text: 'Writing opens once you meet a letter in a lesson. You trace it, copy it, then write it from memory.' }),
         h('a', { class: 'btn btn-main', href: '#/' }, 'Go to Learn')), row('My words', '#/write/my', { 'data-row-my': '' }), freeBtn, kolamGround());
       page.classList.add('has-ground');
@@ -273,7 +287,7 @@ export async function render(el, route) {
   function top(title) { return [backLink('#/write', 'Writing'), h('h1', { class: 'screen-title ww-title', tabindex: '-1', text: title })]; }
   // S40: an empty list says what fills it and leads there
   function nothing(text, href, label) {
-    return h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam(), h('p', { text }), h('a', { class: 'btn btn-main', href, text: label }));
+    return h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam('words'), h('p', { text }), h('a', { class: 'btn btn-main', href, text: label }));
   }
   function focusTitle() { try { page.querySelector('.ww-title, .screen-title').focus({ preventScroll: true }); } catch { /* ignore */ } }
 
@@ -348,7 +362,7 @@ export async function render(el, route) {
         no.focus();
       });
       return li;
-    })) : h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam(), h('p', { text: 'No words here yet. The ones you add stand here, ready to write.' }));   // the form's own Add is its button
+    })) : h('div', { class: 'state-empty', 'data-nothing': '' }, emptyKolam('words'), h('p', { text: 'No words here yet. The ones you add stand here, ready to write.' }));   // the form's own Add is its button
     page.replaceChildren(...[...top('My words'),
       h('p', { class: 'ww-intro', id: 'my-note', text: 'Your family’s names, to write by hand. Ask someone who writes Telugu for the spelling. Kept only on this device and in your backup.' }),
       status, live, full ? h('p', { class: 'ww-intro', text: `You have ${MY_MAX} words. Remove one to add another.` }) : form, list].filter(Boolean));

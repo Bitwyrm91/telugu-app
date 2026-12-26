@@ -20,7 +20,7 @@ import { renderReview } from './lesson.js';
 import { loadFailed, partMissing, retryPart } from './load-failed.js';   // S37, S38 V3
 import { teNode } from './te.js';
 import { emptyKolam } from './kolam.js';
-import { backLink } from './back.js';
+import { backLink, kolamGround } from './back.js';
 import { h, ensureStyles, addStyles, makeCtx, audioButtons, teWords, icon } from '../ex/common.js';
 
 let styled = null;
@@ -106,7 +106,8 @@ export async function render(el, route) {
     }
   }
 
-  const page = h('section', { class: 'review', 'data-due': String(due.length), 'data-total': missing ? '' : String(total.total) },
+  const lead = h('div', { class: 'rv-lead' }), side = h('div', { class: 'rv-side' });   // S41 N4: side by side on a wide window
+  const page = h('section', { class: 'review has-ground', 'data-due': String(due.length), 'data-total': missing ? '' : String(total.total) },
     backLink('#/practice', 'Practice'), h('h1', { class: 'screen-title', text: 'Review' }));
   if (missing) {
     const part = partMissing(retryPart(() => Promise.all([content.loadLetters(), ...(index.units || []).map(u => content.loadUnit(u.id))]), redraw));
@@ -115,21 +116,21 @@ export async function render(el, route) {
 
   // ---- due / nothing due ----
   if (waits) {
-    page.append(h('section', { class: 'rv-card rv-waits', 'aria-labelledby': 'rv-waits-h' },
+    lead.append(h('section', { class: 'rv-card rv-waits', 'aria-labelledby': 'rv-waits-h' },
       h('h2', { class: 'rv-h', id: 'rv-waits-h', text: 'Your half-done review is saved' }),
       h('p', { class: 'rv-sub', text: 'It goes on when everything has loaded.' })));
   } else if (missing) {
     if (due.length) {
       const start = h('button', { type: 'button', class: 'btn btn-main rv-start', text: 'Start review' });
       start.addEventListener('click', () => startRun('due', due));
-      page.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
+      lead.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
         h('h2', { class: 'rv-h', id: 'rv-due-h', text: 'Some of your review is here' }),
         h('p', { class: 'rv-sub', text: 'You can start with what has loaded. The rest is safe.' }), start));
     }
   } else if (due.length) {
     const start = h('button', { type: 'button', class: 'btn btn-main rv-start', text: 'Start review' });
     start.addEventListener('click', () => startRun('due', due));
-    page.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
+    lead.append(h('section', { class: 'rv-card rv-due', 'aria-labelledby': 'rv-due-h' },
       h('h2', { class: 'rv-h', id: 'rv-due-h' }, h('span', { class: 'rv-count', text: String(total.total) }),
         h('span', { text: ` ${countWords(total).replace(/^\d+ /, '')} to review` })),
       // S32 rule 28: the true number, and how much of it is this review
@@ -141,13 +142,13 @@ export async function render(el, route) {
     const when = nextDue(cards, ids);
     const anyway = h('button', { type: 'button', class: 'btn btn-secondary rv-anyway', text: 'Practise anyway' });
     anyway.addEventListener('click', () => startRun('anyway', anywayIds(cards, ids)));
-    page.append(h('section', { class: 'rv-card rv-none', 'aria-labelledby': 'rv-none-h' }, emptyKolam(),
+    lead.append(h('section', { class: 'rv-card rv-none', 'aria-labelledby': 'rv-none-h' }, emptyKolam('rest'),
       h('h2', { class: 'rv-h', id: 'rv-none-h', text: 'Nothing to review right now' }),
       when ? h('p', { class: 'rv-next', text: `Next review ${dueText(when, now)}.` }) : null,
       h('p', { class: 'rv-sub', text: 'You can still practise the 10 you know least.' }),
       anyway));
   } else {
-    page.append(h('section', { class: 'rv-card rv-empty', 'aria-labelledby': 'rv-empty-h' }, emptyKolam(),
+    lead.append(h('section', { class: 'rv-card rv-empty', 'aria-labelledby': 'rv-empty-h' }, emptyKolam('review'),
       h('h2', { class: 'rv-h', id: 'rv-empty-h', text: 'Nothing to review yet' }),
       h('p', { class: 'rv-sub', text: 'Finish a lesson and its words come back here to review.' }),
       h('a', { class: 'btn btn-main', href: '#/', text: 'Go to Learn' })));
@@ -165,7 +166,7 @@ export async function render(el, route) {
     const go = h('button', { type: 'button', class: 'btn btn-secondary rv-tricky-go',
       text: tricky.length > SESSION_MAX ? `Practise the first ${SESSION_MAX}` : 'Practise these' });
     go.addEventListener('click', () => startRun('tricky', tricky.slice(0, SESSION_MAX)));
-    page.append(h('section', { class: 'rv-mistakes rv-tricky', 'aria-labelledby': 'rv-t-h', 'data-n': String(tricky.length) },
+    side.append(h('section', { class: 'rv-mistakes rv-tricky', 'aria-labelledby': 'rv-t-h', 'data-n': String(tricky.length) },
       h('h2', { class: 'rv-h2', id: 'rv-t-h', text: 'Tricky words' }),
       h('p', { class: 'rv-sub', text: 'These keep slipping. You see the card first, then the question.' }), canRun ? go : null,
       h('ul', { class: 'rv-list' }, tricky.map(id => mistakeRow(id, `Forgotten ${Number(cards[id].lapses) || 0} times`, cx)))));
@@ -181,7 +182,9 @@ export async function render(el, route) {
   } else {
     sec.append(h('p', { class: 'rv-sub rv-m-empty', text: 'No mistakes waiting. Words you miss in lessons and reviews show up here.' }));
   }
-  if (rows.length || !missing) page.append(sec);
+  if (rows.length || !missing) side.append(sec);
+  const both = [lead, side].filter(x => x.childElementCount);
+  page.append(h('div', { class: both.length > 1 ? 'rv-cols' : null }, both), kolamGround());
   el.replaceChildren(page);
   // S27 B: #/review?show=mistakes (the lesson summary's "Words to revisit") lands on the mistakes list
   if (route && route.query && route.query.show === 'mistakes') {

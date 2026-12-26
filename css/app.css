@@ -250,9 +250,14 @@ body { min-height: 100vh; min-height: 100dvh; }
   border: 2px solid var(--surface);
 }
 .nav-dot[hidden] { display: none; }
-/* S27 A (critic issue 14) / design 3 F4: under 300 px (a phone at 150 % or 200 %) icons only, labels kept as names.
-   S40 #14: the tab you are on keeps its word (it gets the room the others leave) */
+/* S41 N7: a phone at 150 % or 200 % text: all four names stay, as large as they fit side by side (each takes the
+   room its word needs) */
 @media (max-width: 18.74875em) {
+  .nav-item { flex: 1 1 auto; min-width: 44px; padding: 4px 2px; font-size: min(var(--en-small), 5.8vw); line-height: 1.2; }
+}
+/* S27 A (critic issue 14) / design 3 F4: a window under 300 px (page zoom) really has no room: icons only, labels kept
+   as names. S40 #14: the tab you are on keeps its word (it gets the room the others leave) */
+@media (max-width: 299.98px) {
   .nav-item { min-width: 44px; min-height: 56px; padding: 4px 2px; }
   .nav-item[aria-current="page"] { flex: 1 0 auto; line-height: 1.2; }
   .nav-item:not([aria-current="page"]) .nav-label {
@@ -292,6 +297,11 @@ body { min-height: 100vh; min-height: 100dvh; }
 @media (min-width: 900px) {
   .shell:not([data-layout="focus"]):not([data-route="game"])[data-route][data-route] .main { max-width: calc(720px + 2 * 24px); margin-inline: auto; padding-inline: 24px; }
   .shell[data-route="letters"] .main .letters { max-width: none; }
+}
+/* S41 N4: from 1024 px these stand in two columns (their own files say how), so half the window is not left empty.
+   Counted in em too: at large text one column stays. */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route]:is([data-route="practice"], [data-route="review"], [data-route="letters"], [data-route="stats"]) .main { max-width: calc(960px + 2 * 24px); }
 }
 
 /* the link back to a screen's tab (js/ui/back.js), above the title */
@@ -417,7 +427,7 @@ li > .notes-said { margin-top: 8px; }
 .state-empty, .state-error { padding-block: 16px; }
 .state-empty p, .state-error p { margin: 0 0 16px; color: var(--ink-2); }
 
-.state-loading { display: grid; gap: 16px; padding-block: 16px; }
+.state-loading-shapes { display: grid; gap: 16px; padding-block: 16px; }
 .skeleton {
   background: var(--surface-2);
   border-radius: 16px;
@@ -541,3 +551,8 @@ li > .notes-said { margin-top: 8px; }
 }
 /* S38: the "could not load" line keeps clear of what follows it */
 .stats .part-missing, .talk-list .part-missing { margin-bottom: 16px; }
+
+/* S41 N7: who has checked a text, in words (ui/check-line.js) */
+.check-line { display: flex; align-items: flex-start; gap: 6px; margin: 0; max-width: 60ch; min-width: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
+.check-line > .icon { flex: none; width: 1.125em; height: 1.125em; margin-top: .16em; }
+.check-line > span { min-width: 0; overflow-wrap: break-word; }

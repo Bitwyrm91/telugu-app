@@ -44,7 +44,7 @@
 
 /* the header row: close, then the ladder (numbered dots; the current stage in words) */
 .wl-top { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; }   /* the close button stays with the first line */
-.wl-top > .wl-ladder { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 2px 10px; flex-wrap: wrap; }
+.wl-top > .wl-ladder { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 2px 10px; flex-wrap: wrap; container: wl-ladder / inline-size; }
 .wl-dots { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .wl-dots li { display: flex; }
 .wl-dots[hidden], .wl-dots li[hidden] { display: none; }
@@ -54,18 +54,24 @@
 .wl-dots li[data-past] .wl-dot { background: var(--surface-2); color: var(--ink); border-style: solid; }
 .wl-dots li[data-on] .wl-dot { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
 .wl-dot-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.wl-stage-now { margin: 0; font-weight: 600; color: var(--ink); min-width: 0; text-wrap: balance; }   /* wraps when large text needs it (S38 W) */
+/* S41 N6: always its own line under the dots, never two: the header is as high on "From memory" as on "Watch" */
+.wl-stage-now { flex: 1 0 100%; margin: 0; font-weight: 600; color: var(--ink); min-width: 0; white-space: nowrap; }
+.wl-stage-now:empty { display: none; }
+.wl-stage-count { white-space: pre; }
+/* large text: the name only (the dots above it show the count); in the narrowest windows both, on as many lines as they need */
+@container wl-ladder (max-width: 13.5rem) { .wl-stage-count { display: none; } }
+@container wl-ladder (max-width: 6.5rem) { .wl-stage-now { white-space: normal; } .wl-stage-count { display: inline; white-space: normal; } }
 
 /* S36 item 8: on a short phone the stage strip gives its room to the pad, unless the row is there for the close button */
 @media (max-height: 699px) and (max-width: 699px) { .wl-top[data-bare] { display: none; } }
 
 /* the target head (S25 B1): Telugu first and largest, then romanization, then meaning, with the speaker */
 .wl-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 16px; row-gap: 0; }
-/* from memory: the sound first; the Telugu comes after it, once it is written */
-.wl-recall:not(.wl-listen) .wl-target-te { order: 2; }
 .wl-target-te { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 2px; max-width: 100%; }
 /* design 3 #6: a hidden head glyph (Recall, Listen) keeps its slot, so the pad does not move when it shows */
-.wl-target-te[hidden] { display: flex; visibility: hidden; }
+/* S41 N6: and it keeps its side: a blank to fill stands where the letter will be, so nothing around it changes place */
+.wl-target-te[hidden] { display: flex; visibility: hidden; position: relative; }
+.wl-target-te[hidden]::after { content: ''; visibility: visible; position: absolute; inset-inline: 2px; bottom: 24%; border-bottom: 2px dashed var(--border); }
 .wl-target-te .te { font-size: var(--wl-te-head); line-height: 1.7; font-weight: 400; }
 .wl-target-te.wl-word-te { flex-basis: 100%; }
 .wl-target-te.wl-word-te .te { font-size: var(--wl-word-px, max(clamp(32px, 9vw, 40px), 1.5rem)); white-space: nowrap; }
@@ -194,13 +200,17 @@
 }
 /* S40: copying a word with large text: the word to copy stays above the pad, with its sound beside it (write.js padInView) */
 .wl.is-tight { gap: 4px; }
-.wl.is-tight .wl-target { position: relative; flex-wrap: nowrap; column-gap: 12px; }
-.wl.is-tight .wl-target-te.wl-word-te { flex: 0 1 auto; }
+.wl.is-tight .wl-target:has(> .wl-word-te) { position: relative; flex-wrap: wrap; gap: 0 12px; }
+.wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-row { display: contents; }
+/* S41 N9: how it is said and what it means stay, as one line under the word; a long meaning takes a second line, never none */
+.wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-words { flex: 0 0 100%; flex-flow: row wrap; justify-content: center; align-items: baseline; gap: 0 .4em; max-width: 100%; text-align: center; line-height: 1.3; }
+.wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-words > * { font-size: clamp(19px, 6.1cqi, 24px); line-height: inherit; }
 .wl.is-tight .wl-target-te .te { line-height: 1.4; }
+.wl.is-tight .wl-target-te.wl-word-te .te { font-size: calc(var(--wl-word-px, max(clamp(32px, 9vw, 40px), 1.5rem)) * var(--wl-tight, 1)); }   /* --wl-tight: write.js, a long word beside its play button */
 .wl.is-tightest .wl-slot { min-height: 0; }
 .wl.is-tightest .wl-slot > .wl-line:not([data-hint]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the numbered strip says it too */
-.wl.is-tightest .wl-target-te.wl-word-te { zoom: .78; }   /* the word on one line beside its play button */
-.wl.is-tight .wl-target-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wl.is-tight .wl-target-te.wl-word-te { flex: 0 1 auto; max-width: calc(100% - 60px); flex-wrap: nowrap; }
+.wl.is-tightest .wl-target-te.wl-word-te .te { font-size: calc(var(--wl-word-px, max(clamp(32px, 9vw, 40px), 1.5rem)) * min(.78, var(--wl-tight, 1))); }   /* the word on one line beside its play button */
 /* the smallest phones: the name goes under the play button */
 @container wl (max-width: 10rem) {
   .wl-target-row { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
@@ -225,7 +235,7 @@
   clip-path: inset(50%); white-space: nowrap; }
 /* under the pad's buttons: the small mark, "I wrote it right" or "How they differ", and More */
 .wl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; min-height: 44px; }
-.wl-foot .conf-mark { margin: 0; }
+.wl-foot .conf-mark { margin: 0 auto 0 -10px; }   /* S41 N7: at the pad's own edge, More at the other one */
 .wl-foot .conf-mark svg { width: max(18px, 1.125rem); height: max(18px, 1.125rem); }
 .wl-foot .conf-mark-help { flex-basis: 100%; order: 3; text-align: center; }
 .wl-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -293,6 +303,7 @@
   .wl > .wl-slot > .wl-verdict { align-items: flex-start; }
   .wl > .wl-padcol { grid-area: pad; }
   .wl > .wl-foot { grid-area: foot; justify-content: flex-start; }
+  .wl-foot .conf-mark { margin-inline-end: 0; }
   .wl-menu, [data-left] .wl-menu { right: auto; left: 0; }
   .wl .wl-target-te { justify-content: flex-start; }
   .wl > .wl-padcol .wl-body, .wl > .wl-padcol { width: var(--wl-pad, 400px); --wl-row: 100%; }
@@ -588,8 +599,8 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .ww-pick { min-height: 44px; }
 .ww-free { max-width: none; }
 .ww-free[hidden], .ww-copy[hidden] { display: none; }
-.ww-copy { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-.ww-copy-cell { min-height: 64px; padding: 4px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.ww-copy { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(64px, 3.25rem), 1fr)); gap: 8px; }   /* S41 N2: "None" is whole at 200 % text */
+.ww-copy-cell { min-width: max-content; min-height: 64px; padding: 4px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
 .ww-copy-cell .te { font-size: var(--te-md); line-height: 1.6; }
 .ww-copy-cell[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7QTPHtaVnRGJYTDQD4dtcZeCssdMCtEBuZdKeuonspg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-duhAuwLFb+tN3yk85oDa2sM2Z2IUPL2QZhVzs+yGP9c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -23,14 +23,20 @@
   function stopped() {
     var m = document.getElementById('main');
     if (!m) { document.addEventListener('DOMContentLoaded', stopped); return; }
-    if (shown || m.childElementCount || m.dataset.ready === 'true') return;
+    var boot = m.querySelector('[data-boot]');   // S41: the grey shapes this page starts with
+    if (shown || m.childElementCount > (boot ? 1 : 0) || m.dataset.ready === 'true') return;
     shown = document.createElement('section');
     shown.className = 'state-error load-failed';
     shown.setAttribute('role', 'alert');
     var h = document.createElement('h1');
     h.className = 'screen-title';
     h.tabIndex = -1;
-    h.textContent = 'Telugu';
+    // S41: the page's own name (the ones in js/main.js SCREENS)
+    var at = location.hash.replace(/^#\/?/, '').split(/[/?]/);
+    h.textContent = { '': 'Learn', practice: 'Practice', review: 'Review', write: 'Writing', talk: 'Conversations', phrases: 'Phrasebook',
+      game: 'Sky Shield', letters: at[1] ? 'Letter lesson' : 'Letters', lesson: 'Lesson', notes: 'Unit notes', settings: 'Settings',
+      stats: 'Progress', onboard: 'Welcome' }[at[0]] || 'Learn';
+    if (boot) boot.parentNode.removeChild(boot);
     var p = document.createElement('p');
     p.textContent = 'Could not load this. Check your connection.';
     var b = document.createElement('button');
@@ -100,6 +106,7 @@
 <link rel="modulepreload" href="js/streak.js">
 <link rel="modulepreload" href="js/talk.js">
 <link rel="modulepreload" href="js/today.js">
+<link rel="modulepreload" href="js/ui/back.js">
 <link rel="modulepreload" href="js/ui/data-views.js">
 <link rel="modulepreload" href="js/ui/end-art.js">
 <link rel="modulepreload" href="js/ui/home-notices.js">
@@ -123,6 +130,10 @@
       <circle cx="6" cy="20" r="1.6" fill="currentColor"/>
       <circle cx="18" cy="12" r="1.6" fill="currentColor"/>
       <circle cx="6" cy="4" r="1.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-practice" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h10M4 17h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="18" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
     </symbol>
     <!-- the letter "a" (U+0C05) drawn as an outlined path inside a rounded square -->
     <symbol id="i-letters" viewBox="0 0 24 24">
@@ -150,6 +161,10 @@
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-learn"/></svg>
       <span class="nav-label">Learn</span>
     </a>
+    <a class="nav-item" href="#/practice" data-nav="practice">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-practice"/></svg>
+      <span class="nav-label">Practice</span><span class="nav-dot" aria-hidden="true" hidden></span>
+    </a>
     <a class="nav-item" href="#/letters" data-nav="letters">
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-letters"/></svg>
       <span class="nav-label">Letters</span>
@@ -159,7 +174,7 @@
       <span class="nav-label">Settings</span>
     </a>
   </nav>
-  <main class="main" id="main" tabindex="-1"></main>
+  <main class="main" id="main" tabindex="-1"><div class="state-loading" data-boot aria-hidden="true"><div class="state-loading-shapes"><div class="skeleton skeleton-title"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div></div></div></main>
 </div>
 
 <noscript><p class="noscript">This app needs JavaScript turned on.</p></noscript>

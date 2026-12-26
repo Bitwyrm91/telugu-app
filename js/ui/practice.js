@@ -1,6 +1,6 @@
 // ui/practice.js: the Practice tab (S24 Part 2, S27 A, S35). One row per practice mode, in three groups
 // (Today, Talk, Fun), each a link with an icon, a title, one state line and a chevron; rows with something
-// waiting carry a "Ready" tag. A mode that is not open yet has no row: one line names what comes later.
+// waiting carry the tab's dot (S41: the line says what waits, so no "Ready" beside it). A mode that is not open yet has no row: one line names what comes later.
 //
 //   render(el, route)                -> the #/practice screen
 //   practiceState(opts) -> Promise<{review, write, talk, phrases, ready}>
@@ -9,7 +9,7 @@
 //   writingText(n), reviewText(r), talkText(t), phrasesText(p), laterText(names)   the lines (pure)
 //
 // Test hooks: [data-practice], .pr-group[data-group=today|talk|fun], a.pr-row[data-row=review|write|talk|
-// phrases|play][data-ready], .pr-state (the state line), .pr-tag ("Ready"), .pr-later, .pr-first.
+// phrases|play][data-ready], .pr-state (the state line), .pr-later, .pr-first.
 
 import * as store from '../store.js';
 import * as content from '../content.js';
@@ -18,6 +18,7 @@ import * as pick from '../reviewpick.js';
 import { dueText } from '../streak.js';
 import { isDone, lessonDone } from '../talk.js';
 import { buildList } from '../phrases.js';
+import { kolamGround } from './back.js';
 import { unsentLine } from './data-views.js';
 import { partMissing, retryPart } from './load-failed.js';
 
@@ -203,7 +204,6 @@ function row(key, href, title, line, ready) {
     h('span', { class: 'pr-text' },
       h('span', { class: 'pr-title', text: title }),
       h('span', { class: 'pr-state', text: line })),
-    ready ? h('span', { class: 'pr-tag', text: 'Ready' }) : null,
     prIcon('chev', 'pr-chev'));
 }
 
@@ -228,23 +228,26 @@ export async function render(el) {
       return open.length ? h('section', { class: 'pr-group', 'data-group': key, 'aria-labelledby': `pr-${key}` },
         h('h2', { class: 'pr-h2', id: `pr-${key}`, text: title }), ...open.map(r => row(...r.slice(0, 5)))) : null;
     }));
-  el.append(h('header', { class: 'pr-head' }, h('h1', { class: 'screen-title', text: 'Practice' })));
+  const page = h('div', { class: 'pr-page has-ground' });
+  page.append(h('header', { class: 'pr-head' }, h('h1', { class: 'screen-title', text: 'Practice' })));
   // S33 8: before the first lesson the way in comes first, then what is already open
   const lessons = (store.get('progress') || {}).lessons || {};
   const first = index && index.units && index.units[0] && index.units[0].lessons && index.units[0].lessons[0];
   const isNew = !Object.values(lessons).some(l => l && l.done);
   const line = later.length ? h('p', { class: 'pr-later', text: laterText(later) }) : null;
   if (isNew && first) {
-    el.append(h('section', { class: 'pr-new' }, line,
+    page.append(h('section', { class: 'pr-new' }, line,
       h('a', { class: 'btn btn-main pr-first', href: '#/lesson/' + encodeURIComponent(first.id || first), text: 'Start your first lesson' })), list);
   } else {
-    el.append(list);
-    if (line) el.append(line);
+    page.append(list);
+    if (line) page.append(line);
   }
   const unsent = unsentLine();   // S37: problem reports that wait on this device
-  if (unsent) el.append(unsent);
+  if (unsent) page.append(unsent);
   const missing = partMissing(retryPart(
     () => Promise.all([content.loadLetters(), ...((index && index.units) || []).map(u => content.loadUnit(u.id))]),
     () => { el.replaceChildren(); return render(el); }));
-  if (missing) el.append(missing);
+  if (missing) page.append(missing);
+  page.append(kolamGround());   // S41 N4: the floor other short pages have
+  el.append(page);
 }

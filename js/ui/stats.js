@@ -139,7 +139,7 @@ export async function render(el) {
   if (st.empty) {
     const first = (index.units && index.units[0] && index.units[0].lessons && index.units[0].lessons[0]) || null;
     page.append(
-      h('div', { class: 'state-empty' }, emptyKolam(),
+      h('div', { class: 'state-empty' }, emptyKolam('steps'),
         h('p', { class: 'st-empty-line', text: 'What you can say will be listed here after your first lesson.' }),
         h('a', { href: first ? `#/lesson/${encodeURIComponent(first.id)}` : '#/', class: 'btn btn-main st-start', text: 'Start your first lesson' })),
       whole ? course : '');

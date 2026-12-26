@@ -77,8 +77,7 @@ a.talk-row:hover { border-color: var(--primary); }
 
 .talk-stage:empty { display: none; }
 .talk-ask-box { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
-.talk-ask { margin: 0; font-weight: 600; }
-.talk-cue { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
+.talk-cue { margin: 0; font-weight: 600; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
 .talk-choice .choice-body { display: flex; flex-direction: column; gap: 4px; }
 .talk-choice .tew { justify-content: flex-start; }
 .talk-choice .tew-word { align-items: flex-start; }

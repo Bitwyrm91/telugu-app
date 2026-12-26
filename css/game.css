@@ -38,8 +38,20 @@
 .game-mode:hover { border-color: var(--primary); }
 .game-mode[data-locked] { cursor: not-allowed; background: var(--surface-2); }
 .game-mode[data-locked]:hover { border-color: var(--line); }
-.game-mode-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--primary-bg); color: var(--primary); }
+/* S41 N4: one drawing per mode, thin lines and dots like the kolam; the mode Play starts has a filled tick */
+.game-mode-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 60px; height: 44px; border-radius: 14px; background: var(--primary-bg); color: var(--primary); }
+.game-art { width: 48px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.game-art-dots { fill: var(--accent); stroke: none; }
 .game-mode[data-locked] .game-mode-icon { background: var(--surface); color: var(--ink-2); }
+.game-mode[data-locked] .game-art-dots { fill: currentColor; }
+.game-mode[aria-current] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.game-mode-on { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin-inline-start: auto; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+.game-mode-on .icon { width: 16px; height: 16px; color: inherit; }
+.game-mode-lock { flex: none; width: 20px; height: 20px; margin-inline-start: auto; color: var(--ink-2); }
+.game-mode-meta:empty { display: none; }
+.game-type-tick { display: none; width: 18px; height: 18px; margin-inline-end: 6px; vertical-align: -3px; color: inherit; }
+.game-radio:checked ~ .game-type-text .game-type-tick { display: inline-block; }
+.game-note-te { font-size: 1.25em; line-height: 1.2; padding-block: 0; }
 .game-mode-text { display: grid; min-width: 0; }
 .game-mode-title { font-weight: 600; }
 .game-mode-desc, .game-mode-meta { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
@@ -162,7 +174,13 @@
 .game-launcher:hover { background: var(--primary-bg); }
 .game-launcher:active { transform: translateY(1px); }
 .game-launchers.is-wide .game-launcher { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.game-launcher.is-jammed { border-color: var(--wrong); background: var(--wrong-bg); cursor: not-allowed; }
+/* S41 N7: after a wrong launch all of them wait; only the one that was used is red */
+.game-launcher.is-jammed, .game-launchers.is-wide .game-launcher.is-jammed { border-color: var(--line); box-shadow: none; background: var(--surface-2); cursor: not-allowed; }
+.game-launcher.is-jammed .game-lab, .game-launcher.is-jammed .te { color: var(--ink-2); }
+.game-launcher.is-jammed .game-jam { background: var(--ink-2); }
+.game-launchers .game-launcher.is-wrong, .game-launchers.is-wide .game-launcher.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+.game-launcher.is-wrong .game-lab, .game-launcher.is-wrong .te { color: var(--ink); }
+.game-launcher.is-wrong .game-jam { background: var(--wrong); }
 .game-key { position: absolute; left: 6px; top: 4px; font-size: min(0.75rem, 17px); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .game-lab { min-width: 0; text-align: center; }
 .game-lab .te { color: var(--ink); padding-block: 0; }

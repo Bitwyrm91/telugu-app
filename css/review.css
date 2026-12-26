@@ -40,7 +40,24 @@
 .rv-missed { margin: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); white-space: nowrap; }
 .rv-missed-icon { width: 18px; height: 18px; color: var(--wrong); }
 
+/* S41 N4: on a wide window the mistakes stand beside the review, not under it */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .rv-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-items: start; }
+  .rv-side > .rv-mistakes:first-child { margin-top: 0; }
+  .rv-lead > .rv-card:has(> .empty-kolam) { margin-top: 0; width: 100%; }
+}
+
 /* ---- stats ---- */
+/* S41 N4: what one can say on the left, the numbers on the right */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .stats[data-empty="false"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(7, auto) 1fr; column-gap: 24px; align-items: start; }
+  .stats[data-empty="false"] > * { grid-column: 1 / -1; }
+  .stats[data-empty="false"] > .st-say { grid-column: 1; grid-row: 5 / span 4; }
+  .stats[data-empty="false"] > .st-last14 { grid-column: 2; grid-row: 5; }
+  .stats[data-empty="false"] > .st-course { grid-column: 2; grid-row: 6; }
+  .stats[data-empty="false"] > .st-cards { grid-column: 2; grid-row: 7; }
+  .stats[data-empty="false"]:not(:has(> .st-say)) > .st-last14 { grid-column: 1; grid-row: 5 / span 4; }
+}
 .st-empty-line { margin: 0 0 16px; color: var(--ink-2); }
 .st-empty-line + p { margin: 0 0 24px; }
 /* plain numbers inside a card: no box in a box (S35) */
@@ -81,7 +98,7 @@
 }
 .st-day[data-done="true"] .st-mark { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .st-mark .icon { width: 70%; height: 70%; }
-.st-day-label { font-size: .6875rem; line-height: 1.2; color: var(--ink-2); }
+.st-day-label { font-size: max(.75rem, 12px); line-height: 1.2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .st-day[data-today] .st-day-label { color: var(--ink); font-weight: 700; }
 /* a11y phase 4: under 300 px (150-200 % zoom or large text) every other date label goes, counted back from today,
    so the numbers never run together; today keeps its label (the full dates stay in the visually hidden text) */

@@ -9,7 +9,8 @@ import * as store from '../store.js';
 import * as audio from '../audio.js';
 import * as router from '../router.js';
 import { loadIndex, loadUnit } from '../content.js';
-import { h, icon, ensureStyles, makeCtx, teWords, revealRom, audioMsg, hasAudio, confidenceLabel, endAtRest } from '../ex/common.js';
+import { h, icon, ensureStyles, makeCtx, teWords, revealRom, audioMsg, hasAudio, endAtRest } from '../ex/common.js';
+import { checkLine } from './check-line.js';
 import { sayStep } from '../ex/say.js';
 import { speakStyles } from '../ex/speak.js';
 import { backLink, notFound } from './back.js';
@@ -69,7 +70,7 @@ async function listScreen(el) {
   const units = (index.units || []).filter(u => Array.isArray(u.dialogues) && u.dialogues.length);
   page.append(backLink('#/practice', 'Practice'), title, h('p', { class: 'talk-intro', text: 'Short conversations built from lines you have learnt. Listen first, then take a part.' }));
   if (!units.length) {
-    page.append(h('div', { class: 'state-empty' }, emptyKolam(), h('p', { text: 'No conversations yet. They open as you finish lessons.' }),
+    page.append(h('div', { class: 'state-empty' }, emptyKolam('talk'), h('p', { text: 'No conversations yet. They open as you finish lessons.' }),
       h('a', { class: 'btn btn-main', href: '#/', text: 'Go to Learn' })));
     return () => {};
   }
@@ -232,7 +233,7 @@ async function runScreen(el, id) {
     picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now();
     progress(0);
     const conf = d.confidence === 'low'
-      ? h('div', { class: 'talk-conf' }, confidenceLabel('low', null, { help: LOW_NOTE }))   // design 2 #6
+      ? h('div', { class: 'talk-conf' }, checkLine('low', null, LOW_NOTE))
       : null;
     const people = h('p', { class: 'talk-people' },
       h('span', { class: 'talk-who', 'data-side': 'left', text: name('a') }), ' and ',
@@ -260,7 +261,11 @@ async function runScreen(el, id) {
         if (me !== gen) return;
         heard.add(i);
       }
-      if (heard.size >= d.lines.length) next.disabled = false;
+      if (heard.size >= d.lines.length) {
+        next.disabled = false;
+        if (skip === document.activeElement) next.focus();
+        skip.hidden = true;   // S41 N7: nothing is left to skip
+      }
       play.disabled = false;
       play.querySelector('span').textContent = 'Play again';
       page.dataset.listened = 'true';
@@ -382,7 +387,7 @@ async function runScreen(el, id) {
   // One learner line from memory (ex/say.js). onDone(true, said it) after a rating, onDone(false) for "can't speak now".
   function say(line, stage, log, i, onDone, again = false) {
     const host = h('div', { class: 'talk-say', 'data-line': String(i) });
-    stage.replaceChildren(h('p', { class: 'talk-ask', text: 'What do you say?' }), host);
+    stage.replaceChildren(host);   // S41 N7: the card says what to say, and to say it aloud
     live = sayStep(host, {
       item: item(line.item), cx, voice: d.speakers[line.who].voice, slow: !!line.slow,
       skipText: "Can’t speak now, choose instead",
@@ -418,8 +423,7 @@ async function runScreen(el, id) {
   // One learner line: cue and three choices. A right pick adds the bubble and plays it (onRight).
   function ask(line, stage, log, memory, i, onRight) {
     const it = item(line.item);
-    const cue = h('p', { class: 'talk-cue', tabindex: '-1' }, `Say: ${it.en}`);   // no quotes: a note may stand after the words, "hello (polite)"
-    const prompt = h('p', { class: 'talk-ask', id: `talk-ask-${i}`, text: 'What do you say?' });
+    const cue = h('p', { class: 'talk-cue', id: `talk-ask-${i}`, tabindex: '-1' }, `Say: ${it.en}`);   // no quotes: a note may stand after the words, "hello (polite)"
     const list = h('div', { class: 'choices talk-choices', role: 'group', 'aria-labelledby': `talk-ask-${i}` });
     const status = h('p', { class: 'visually-hidden talk-status', role: 'status' });
     let first = true;
@@ -462,7 +466,7 @@ async function runScreen(el, id) {
       });
       list.append(b);
     }
-    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, prompt, cue, list, status));
+    stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, cue, list, status));
     scrollTo(stage);
     focusSoon(cue);
   }

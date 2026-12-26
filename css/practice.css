@@ -1,6 +1,7 @@
 /* practice.css: the Practice tab (S24 Part 2, S27 A). Tokens only. */
 
 .pr-head { margin-bottom: 8px; }
+.pr-page { padding: 0; }
 .pr-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-bottom: 16px; }
 .pr-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .pr-h2 { margin: 0; font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600; color: var(--ink-2); }
@@ -25,14 +26,12 @@
   background: var(--primary-bg); color: var(--primary);
 }
 .pr-icon .icon { width: 24px; height: 24px; }
-.pr-text { display: grid; gap: 2px; min-width: min(100%, 9em); flex: 1 1 0; }   /* the title never slides under the Ready tag */
+.pr-text { display: grid; gap: 2px; min-width: min(100%, 9em); flex: 1 1 0; }   /* a title never breaks in a word */
 .pr-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .pr-state { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: break-word; }
-.pr-tag {
-  flex: none; padding: 2px 10px; border-radius: 999px;
-  background: var(--primary-bg); color: var(--primary);
-  font-size: var(--en-small); line-height: var(--en-small-lh); font-weight: 600;
-}
+/* S41 N4: something waits: the dot of the Practice tab, on the icon; the line beside it says what */
+.pr-icon { position: relative; }
+.pr-row[data-ready] .pr-icon::after { content: ''; position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
 .pr-chev { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
 /* S38 W: large text wraps the row; the chevron then keeps the corner beside the icon, not a line of its own */
 .pr-group { container: prg / inline-size; }
@@ -41,6 +40,12 @@
     .pr-row { position: relative; }
     .pr-chev { position: absolute; inset-block-start: 25px; inset-inline-end: 14px; }
   }
+}
+
+/* S41 N4: two groups side by side on a wide window, the third across both */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .pr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+  .pr-group:nth-child(3), .pr-group:only-child { grid-column: 1 / -1; }
 }
 
 /* 200 % zoom on a phone: icon off, the text gets the width */
@@ -55,7 +60,6 @@
   .pr-row { flex-wrap: wrap; min-width: 0; }
   .pr-text { flex: 1 1 0; min-width: 0; }
   .pr-title, .pr-state { overflow-wrap: break-word; }
-  .pr-tag { order: 3; flex: none; }
   .pr-chev { display: none; }   /* it touched "Conversations" at 240 px */
 }
 @media (max-width: 14.99875em) { .pr-text { flex-basis: 100%; } }

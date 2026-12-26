@@ -33,10 +33,15 @@ function retryButton(retry, say) {
 /** `title`: the screen's name as its h1 (leave it out inside a screen that has one). home: false = no way out. */
 export function loadFailed(retry, { title = '', home = true } = {}) {
   const text = el('p', {}, 'Could not load this. Check your connection.');
+  // S41 N3: a whole screen that failed shows the main navigation, a lesson too; a new try has the screen's own layout
+  const shell = document.querySelector('.shell[data-layout]'), own = shell && shell.dataset.layout;
+  const tabs = on => { if (title && shell && box.isConnected) shell.dataset.layout = on ? 'nav' : own; };
+  const again = async () => { tabs(false); try { await retry(); } finally { tabs(true); } };
   const box = el('section', { class: 'state-error load-failed', role: 'alert' });
-  box.append(emptyKolam());   // S40: the same small drawing as an empty screen
+  box.append(emptyKolam('away'));   // S40: the same small drawing as an empty screen
   if (title) box.append(el('h1', { class: 'screen-title' }, title));
-  box.append(text, retryButton(retry, t => { text.textContent = t; }));
+  box.append(text, retryButton(again, t => { text.textContent = t; }));
+  queueMicrotask(() => tabs(true));   // on the page by then, unless the learner has left it
   if (home) box.append(el('a', { class: 'btn btn-quiet', href: '#/' }, 'Go to Learn'));
   return box;
 }

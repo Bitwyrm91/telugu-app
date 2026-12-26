@@ -23,7 +23,8 @@ import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { teNode, fitTe } from './te.js';
 import { noteWords } from './note-words.js';
-import { h, ensureStyles, romMode, teWords, hasAudio, audioMsg, confidenceLabel, icon, romWithEnd } from '../ex/common.js';
+import { h, ensureStyles, romMode, teWords, hasAudio, audioMsg, icon, romWithEnd } from '../ex/common.js';
+import { checkLine } from './check-line.js';
 import { buildList, parts, parseQuery, filter, viewOf, countText, isStarred, registerWords, HOUSE, houseItems, shortEn } from '../phrases.js';
 import { wholeCx, tapPlay, playIcons } from './one-play.js';
 import { backLink } from './back.js';
@@ -94,7 +95,7 @@ async function renderHouse(el) {
     backLink('#/phrases', 'Phrasebook'),
     h('h1', { class: 'screen-title pb-title', text: 'At their house' }));
   if (!items.length) {
-    page.append(h('div', { class: 'pb-empty state-empty' }, emptyKolam(), h('p', { text: 'These phrases are not in the app yet.' }),
+    page.append(h('div', { class: 'pb-empty state-empty' }, emptyKolam('search'), h('p', { text: 'These phrases are not in the app yet.' }),
       h('a', { class: 'btn btn-main', href: '#/phrases', text: 'Open the Phrasebook' })));
     el.append(page);
     return undefined;
@@ -346,7 +347,7 @@ async function renderBook(el, route, asked, redraw) {
       icon(it.register === 'polite' ? 'polite' : 'familiar'), h('span', { text: reg })) : null;
     // S40 #10: the Telugu words the note spells in Latin letters, in script
     const note = it.note ? [h('p', { class: 'pb-note', text: it.note }), noteWords(it.note_forms, cx)] : null;
-    const conf = confidenceLabel(it.confidence, it.source);
+    const conf = checkLine(it.confidence, it.source);
     const largeBtn = h('button', { type: 'button', class: 'btn btn-secondary pb-act', 'data-act': 'large' },
       ic('large'), h('span', { text: 'Show large' }));
     largeBtn.addEventListener('click', () => openLarge(r, largeBtn));
@@ -446,7 +447,7 @@ async function renderBook(el, route, asked, redraw) {
     if (!kind) { empty.hidden = true; empty.removeAttribute('data-kind'); empty.replaceChildren(); return; }
     empty.hidden = false;
     empty.dataset.kind = kind;
-    const kids = [emptyKolam(), h('p', { text })];
+    const kids = [emptyKolam(kind === 'no-match' ? 'search' : 'review'), h('p', { text })];
     if (kind === 'no-match') {
       const clear = h('button', { type: 'button', class: 'btn btn-secondary', 'data-act': 'clear', text: 'Clear search' });
       clear.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
