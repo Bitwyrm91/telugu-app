@@ -1,8 +1,9 @@
 // Spaced repetition (SPECS S10 "srs.js"): a thin wrapper over the vendored
 // ts-fsrs 5.2.3 file (app/js/vendor/ts-fsrs.js, unchanged).
 //
-// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?}
+// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?, rd?}
 // S32: `prod` = ISO time of the last success from memory, `lt` = type of the last graded step.
+// S41: `rd` = ISO time the word was last asked for reading (optional; an older version drops it, nothing else changes).
 // The ts-fsrs card is kept JSON-safe: its dates (`due`, `last_review`) are ISO strings.
 import { fsrs, createEmptyCard, Rating, State } from './vendor/ts-fsrs.js';
 
@@ -106,7 +107,7 @@ export function repairCard(card, id, now) {
  * Letter steps (`letter_*`) have no production step, so their cards are not capped. A call without a
  * type cannot tell a word from a letter and is not capped either.
  */
-export function grade(card, rating, now, { type, produced = false } = {}) {
+export function grade(card, rating, now, { type, produced = false, read = false } = {}) {
   const r = RATINGS[rating];
   if (r === undefined) throw new Error('srs: unknown grade ' + String(rating));
   const t = toDate(now);
@@ -122,6 +123,8 @@ export function grade(card, rating, now, { type, produced = false } = {}) {
   const lt = type || card.lt;
   if (prod) out.prod = prod;
   if (lt) out.lt = lt;
+  const rd = read ? t.toISOString() : card.rd;
+  if (rd) out.rd = rd;
   const cap = t.getTime() + UNPRODUCED_MAX_DAYS * DAY;
   if (type && !String(type).startsWith('letter_') && !prod && new Date(out.fsrs.due).getTime() > cap) {
     out.fsrs.due = new Date(cap).toISOString();

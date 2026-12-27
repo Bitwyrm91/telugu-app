@@ -43,12 +43,12 @@ import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
 import * as content from '../content.js';
-import { gradeShape, fitCosts, nameLookAlike, SHAPE as SHAPE_CFG } from './shape.js';
+import { gradeShape, fitCosts, nameLookAlike, otherLetter, SHAPE as SHAPE_CFG } from './shape.js';
 import { syllableRivals, rivalIds } from './rivals.js';
 import { isIrregular } from './signs.js';
 import { isMine } from './mywords.js';
 import { keepInk } from './week.js';
-import { checkTargets, clusterParts, cellTargets, CL } from './targets.js';
+import { checkTargets, clusterParts, cellTargets, nearTargets, letterTargets, CL } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
 import { mountPad, roundRect } from './pad.js';
@@ -196,7 +196,7 @@ function setHints(on) {
 
 const PRAISE = {
   3: 'Clean shape.',
-  2: 'Good shape. A little neater next time.',
+  2: 'Right shape. A little neater next time.',
   1: 'It counts. Slow down for a neater shape.',
 };
 
@@ -207,8 +207,8 @@ function praise(res) {
   const tips = [];
   if (res.R < 0.92) tips.push('reach every part of the letter');
   if (res.P < 0.92) tips.push('keep the ink on the letter');
-  if (res.C < 0.6) tips.push('stay near the middle of each line');
-  return tips.length ? `${res.stars === 2 ? 'Good shape' : 'It counts'}. Next time ${tips[0]}.` : PRAISE[res.stars];
+  if (res.C < SHAPE_CFG.closeC) tips.push('stay nearer the middle of each line');   // S41 P6: right, but not a close match
+  return tips.length ? `${res.stars === 2 ? 'Right shape' : 'It counts'}. Next time ${tips[0]}.` : PRAISE[res.stars];
 }
 
 const SEEN = new Set();       // S25 G4: joined letters met ("See it") in this page's life
@@ -1160,6 +1160,28 @@ export function mountLadder(root, item, opts = {}) {
       return fitCosts(t, cands, cell.ink, gradeKey(key));
     } catch { return null; }
   }
+  // S41 P6: the other letter of the course the ink really is, met or not, for the message only: a letter against every
+  // letter, a consonant with a sign against the other consonants and signs (and the bare consonant). null: none.
+  async function otherWritten(res, cell, text, key) {
+    try {
+      const cps = [...String(text || '')], L = item.letters || opts.letters || (item.word && item.word.letters) || [];
+      const t = cell ? await getTarget(text) : res.__t;
+      if (!t || res.mirrored || cps.length > 2) return null;
+      let cands = [], entryOf = null;
+      if (cps.length === 1) {
+        let S = opts.strokes || null;
+        if (!S) { try { S = await content.loadStrokes(); } catch { /* shapes alone */ } }
+        const all = L.filter(l => l && (l.type === 'vowel' || l.type === 'consonant') && l.glyph !== text);
+        cands = await letterTargets(all.map(l => l.glyph));
+        const by = (S && S.letters) || {};
+        entryOf = x => { const l = all.find(y => y.glyph === x), e = l && by[l.id]; return e && strokeEntryOk(e) ? e : null; };
+      } else {
+        cands = await nearTargets('syllable', text, L);
+        if (!item.sign && cands.length) cands = [...cands, await getTarget(cps[0])];
+      }
+      return otherLetter(t, cands, cell ? cell.ink : pad.strokes(), gradeKey(key), { entryOf, missingStroke: res.missingStroke });
+    } catch { return null; }
+  }
   // the named look-alike's sound and romanization (a letter, or a syllable a lesson lists); null when unknown
   async function lookInfo(text) {
     const want = String(text || '').normalize('NFC');
@@ -1241,30 +1263,39 @@ export function mountLadder(root, item, opts = {}) {
     // Message only: the verdict above is the grader's and does not change.
     const cellText = cell ? cell.text : seq ? item.word.units[seq.j] : item.text;
     const rivalText = (dif && dif.rival) || res.rival || (cell && cell.rival) || null;
-    let costs = null, info = null, named = null;
+    let costs = null, info = null, named = null, other = null;
     busy = true;   // a second Check waits for the message
     try {
       costs = await lookCosts(res, cell, key);
-      info = rivalText && rivalText !== cellText && met(rivalText) ? await lookInfo(rivalText) : null;
+      // S41 P6: first the letter the ink really is, of the whole course; a sign left out is said as that, below
+      if (!(item.sign && !seq && signMissing(res))) other = await otherWritten(res, cell, cellText, key);
+      const otherInfo = other ? await lookInfo(other.text) : null;
+      if (otherInfo) { named = other.text; info = otherInfo; } else {
+        other = null;
+        info = rivalText && rivalText !== cellText && met(rivalText) ? await lookInfo(rivalText) : null;
+      }
     } finally { busy = false; }
     if (!alive || !pad) return;
-    if (info) {
+    if (info && !named) {
       const me = costs ? costs.list.find(x => x.text === rivalText) : null;
       const byCost = !!(me && me.cost < costs.own * SHAPE_CFG.rivalK - SHAPE_CFG.rivalD);
       if (nameLookAlike(costs, rivalText, !byCost)) named = rivalText;
     }
-    const useDif = dif && dif.pl && named && !res.missingStroke && !res.mirrored ? dif : null;
+    // the comparison only for the letter that was named, once the learner has met it
+    const useDif = dif && dif.pl && named && (!other || (named === dif.rival && met(named))) && (other || !res.missingStroke) && !res.mirrored ? dif : null;
     const src = cell || res;
-    const poorFit = !named && costs && costs.own > LOOK_POOR;
-    const marks = { ...(res.padMarks || res), spot: useDif ? spot : (!cell && !res.missingStroke && res.padSpot) || null, spotTight: !!(useDif && spot && dif.tight) };
+    const farOff = !!(costs && costs.own > LOOK_POOR);
+    const poorFit = !named && farOff;
+    const marks = { ...(res.padMarks || res), spot: useDif ? spot : (!other && !cell && !res.missingStroke && res.padSpot) || null, spotTight: !!(useDif && spot && dif.tight) };
     // nothing like the letter: the outline alone, not a dozen marks
-    if (!poorFit || res.missingStroke) pad.mark(marks);
+    if (!farOff || (res.missingStroke && !other)) pad.mark(marks);
     pad.compare(res.fits);
     if (memoryStage(key) && fails === 1 && !close && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
     let hint = named ? (cell ? cell.hint : res.hint) : (src.plainHint || res.hint);
     // on Check, in this order: a stroke left out, a mirrored letter, a close call, then the older rules
-    if (res.missingStroke || res.mirrored) hint = res.hint || hint;
-    else if (close && named) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), '? Look at the ring.'];
+    // (S41 P6: another letter altogether comes before "a stroke is missing": otherLetter keeps the asked letter that is nearly there)
+    if ((res.missingStroke && !other) || res.mirrored) hint = res.hint || hint;
+    else if (close && named && (!other || useDif)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), '? Look at the ring.'];
     else if (named) hint = lookLine(named, info);
     else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), ' yet.'];
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
@@ -1278,7 +1309,7 @@ export function mountLadder(root, item, opts = {}) {
     if (item.word) {
       const te = item.word.units[layout ? res.bad : seq.j];
       // the sentences about its looks already name the syllable
-      say((named || poorFit) && !res.missingStroke && !res.mirrored ? hintParts(hint) : [teNode(te, { class: 'wl-inline-te' }), ': ', ...hintParts(hint)], true);
+      say((named || poorFit) && (other || !res.missingStroke) && !res.mirrored ? hintParts(hint) : [teNode(te, { class: 'wl-inline-te' }), ': ', ...hintParts(hint)], true);
     } else say(hintParts(hint), true);
     sayEl.dataset.look = named ? 'named' : poorFit ? 'poor' : 'plain';   // design 3 #1: which message rule spoke
     revealAfterCheck();

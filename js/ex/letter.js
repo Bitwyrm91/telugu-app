@@ -374,13 +374,22 @@ function renderBuild(ex, el, onAnswer, cx) {
       done = true;
       if (pair) { pair.noSkip = true; for (const b of (pair.msg || pair).querySelectorAll('.audio-skip')) b.remove(); }
       for (const b of [...consBtns, ...formBtns]) b.disabled = true;
-      if (picked) {
-        picked.classList.remove('is-selected');
-        picked.classList.add(result.correct ? 'is-right' : 'is-wrong');
-      }
+      // S41 M3: both rows say what was picked and what is right, with the badge the choices have
       const want = String(ex.answer || '').normalize('NFC');
+      const say = (b, state) => {
+        b.classList.remove('is-selected');
+        b.classList.add(state);
+        b.append(h('span', { class: 'tile-mark', 'aria-hidden': 'true' }, icon(state === 'is-wrong' ? 'cross' : 'tick')));
+      };
+      const wantCons = String((ex.consonants || []).find(g => ((ex.forms || {})[g] || []).some(f => String(f.te).normalize('NFC') === want)) || '');
+      if (picked) say(picked, result.correct ? 'is-right' : 'is-wrong');
+      for (const b of consBtns) {
+        const g = b.dataset.glyph;
+        if (picked && g === cons) say(b, result.correct || g === wantCons ? 'is-right' : 'is-wrong');
+        else if (!result.correct && g === wantCons) say(b, 'is-answer');
+      }
       if (!result.correct) {
-        for (const b of formBtns) if (String(b.dataset.te).normalize('NFC') === want) b.classList.add('is-answer');
+        for (const b of formBtns) if (b !== picked && String(b.dataset.te).normalize('NFC') === want) say(b, 'is-answer');
       }
       if (cx.verdict === false) { showVerdict(root, bar, result, cx); return; }   // S39 L3: the sheet gives the answer, once
       const box = h('div', { class: 'lb-result', 'data-card': '' },

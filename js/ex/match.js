@@ -1,9 +1,10 @@
 // ex/match.js: match (S4; DESIGN 7 "Match"). Two columns, Telugu and English. Tap one of each:
 // a pair locks in (surface-2 with a tick); a mismatch shows the wrong state (red, a cross, a short shake) for 900 ms and counts a
-// miss against both items involved. When every pair is matched each row shows a true pair and the answer {misses} is sent.
+// miss against both items involved. When every pair is matched the board becomes a small list, one true pair in a row
+// (S41 M1), and the answer {misses} is sent.
 
 import { h, ensureStyles, makeCtx, teWords, revealRom, title, actionBar, showVerdict, icon, seededShuffle,
-  audioMsg, playWithMsg, romGroup } from './common.js';
+  audioMsg, playWithMsg, romGroup, hasAudio } from './common.js';
 
 export const MISS_MS = 900;   // design 2 E2
 const SLIDE_MS = 260;
@@ -80,54 +81,80 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const { bar, btn } = actionBar();
   btn.hidden = true;
 
-  // S39 S3: the board is read across, so when the last pair is made the English side takes the order of the Telugu one.
-  // The cards slide to their new rows (none of it with reduced motion). The one with the focus stays in the page: it is
-  // the others that move round it.
-  function trueRows() {
-    const col = root.querySelector('.match-col-en');
-    if (!col || rightOrder.every((p, i) => p.k === i)) return;
-    const from = new Map(right.map(c => [c, c.getBoundingClientRect()]));
-    const goal = pairs.map(p => cardOf('en', p));
-    const held = goal.indexOf(document.activeElement);
-    if (held < 0) col.append(...goal);
-    else { col.prepend(...goal.slice(0, held)); col.append(...goal.slice(held + 1)); }
-    goal.forEach((c, i) => at(c, 2, i + 1));
+  // S41 M1: two columns as long as every word stands whole in its card: first smaller words, then one column
+  const grid = h('div', { class: 'match-grid' },
+    h('div', { class: 'match-col match-col-te', role: 'group', 'aria-label': 'Telugu' }, left),
+    h('div', { class: 'match-col match-col-en', role: 'group', 'aria-label': 'English' }, right));
+  function fitGrid() {
+    if (!grid.isConnected) return;
+    grid.classList.remove('is-one', 'is-small');
+    const cut = () => [...left, ...right].some(c => {
+      const b = c.getBoundingClientRect();
+      return b.width > 0 && [...c.querySelectorAll('.te, .rom, .en')].some(e => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const w = r.getBoundingClientRect();
+        return w.width > 0 && (w.left < b.left + 4 || w.right > b.right - 4);
+      });
+    });
+    if (cut()) grid.classList.add('is-small');
+    if (cut()) grid.classList.replace('is-small', 'is-one');
+  }
+  let width = 0;
+  const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (grid.isConnected && grid.clientWidth !== width) { width = grid.clientWidth; fitGrid(); }
+  }) : null;
+
+  // S39 S3, S41 M1: when the last pair is made the board becomes a list, a true pair in each row. The rows come from
+  // where their Telugu cards stood (not with reduced motion). A row says its words again when tapped.
+  function doneList() {
+    const top = root.firstElementChild;
+    top.style.marginTop = getComputedStyle(top).marginTop;   // the title keeps its place while the board gets lower
+    const from = left.map(c => c.getBoundingClientRect().top);
+    const focused = pairs.find(p => [cardOf('te', p), cardOf('en', p)].includes(document.activeElement));
+    const rows = pairs.map(p => {
+      const it = cx.item(p.id), tries = (misses[p.id] || 0) + 1;
+      const kids = [h('span', { class: 'match-row-play' }, hasAudio(it) ? icon('play') : null),
+        teWords(p.t, cx, 'sm', { tapReveal: false, mode: cx.settings.rom === 'off' ? 'none' : 'show' }),
+        h('span', { class: 'match-row-en' }, h('span', { class: 'en', text: p.en }),
+          tries > 1 ? h('span', { class: 'match-tries', text: `${tries} tries` }) : null)];
+      const at = { class: 'match-row', 'data-pair': String(p.k), 'data-item': p.id };
+      if (!hasAudio(it)) return h('div', at, kids);
+      const b = h('button', { type: 'button', ...at }, kids);
+      b.addEventListener('click', () => playWithMsg(it, cx, msg));
+      return b;
+    });
+    grid.replaceWith(h('ul', { class: 'match-done', 'data-card': '' }, rows.map(r => h('li', {}, r))));
+    if (sizes) sizes.disconnect();
+    if (focused) rows[focused.k].focus({ preventScroll: true });
     if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    for (const [c, r] of from) {
-      const now = c.getBoundingClientRect(), dx = r.left - now.left, dy = r.top - now.top;
-      if ((dx || dy) && c.animate) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: SLIDE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-    }
+    rows.forEach((r, i) => {
+      const dy = from[i] - r.getBoundingClientRect().top;
+      if (r.animate) r.animate([{ transform: `translateY(${dy}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: SLIDE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    });
   }
 
   function finish() {
     done = true;
-    trueRows();
+    doneList();
     onAnswer({ misses: { ...misses } });
   }
 
   const root = h('section', { class: 'ex ex-match', 'data-type': 'match' },
     title('Tap the pairs'),
-    h('div', { class: 'match-grid' },
-      h('div', { class: 'match-col match-col-te', role: 'group', 'aria-label': 'Telugu' }, left),
-      h('div', { class: 'match-col match-col-en', role: 'group', 'aria-label': 'English' }, right)),
-    msg, bar);
+    grid, msg, bar);
   el.replaceChildren(root);
+  fitGrid();
+  if (sizes) sizes.observe(grid);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGrid);
 
   return {
     root,
     misses: () => ({ ...misses }),
     showResult(result) {
       done = true;
-      for (const p of pairs) {
-        const bad = result.perItem && result.perItem[p.id] === 'wrong';
-        for (const side of ['te', 'en']) {
-          const c = cardOf(side, p);
-          c.disabled = true;
-          if (bad) c.classList.add('was-missed');
-        }
-      }
       showVerdict(root, { bar, btn }, result, cx, []);
     },
-    destroy() {},
+    destroy() { if (sizes) sizes.disconnect(); },
   };
 }

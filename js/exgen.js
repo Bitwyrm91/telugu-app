@@ -19,6 +19,7 @@
 // looked up in opts.letters (the letters.json list, in teaching order).
 
 import { rivals } from './grade.js';
+import { readableWords, readAt } from './reading.js';
 
 const CHOICE_ROT = ['choice_te_en', 'choice_en_te', 'listen_choice'];
 const BANK_ROT = ['bank_te_en', 'bank_en_te', 'listen_bank'];
@@ -354,15 +355,22 @@ function firstStep(ctx, it, types, isNew, contrast = false, mode = ctx.mode) {
   return null;
 }
 
+/** S41 P3 "Read this word": the word in Telugu alone, its meaning to choose. */
+const READ_FROM = 4;   // the 5th letter lesson
+function readEx(ctx, it) {
+  const ex = choiceEx(ctx, it, 'choice_te_en', false, false);
+  return ex && { ...ex, read: true };
+}
+
 /**
  * S38 F8: a missed recognition step comes back one step harder. `again` is that step: the same item from memory,
  * made here with a random stream of its own, so the first pass stays as it was.
  */
 const EASY = new Set(['choice_te_en', 'choice_en_te', 'listen_choice', 'bank_te_en']);
-function withAgain(list, ctx, seed, find) {
+function withAgain(list, ctx, seed, find) {   // a missed "Read this word" comes back as it was
   const own = { ...ctx, say: false, rng: mulberry32((Math.trunc(Number(seed) || 0) ^ 0x5bd1e995) >>> 0) };
   return list.map(ex => {
-    const it = EASY.has(ex.type) ? find(ex.itemIds[0]) : null;
+    const it = EASY.has(ex.type) && !ex.read ? find(ex.itemIds[0]) : null;
     if (!it) return ex;
     const types = it.kind === 'sentence' || tokenTexts(it).length > 1 ? ['bank_en_te', 'listen_type'] : ['typein', 'listen_type'];
     const again = firstStep({ ...own, used: new Set([`${it.id}|${ex.type}`]) }, it, types, ex.isNew);
@@ -869,6 +877,20 @@ export function forLetters(lesson, known = [], opts = {}) {
     const ex = letterChoice(l, 'letter_sound', taught, rng, true, true);
     if (ex) out.push(ex);
   }
+  // S41 P3: from the 5th letter lesson on, one taught word made only of met letters, to read. A run saved before
+  // that has no `way`: it keeps the steps it had.
+  if (opts.way >= 2 && at >= READ_FROM) {
+    const taughtWords = (opts.items || []).filter(it => it && (opts.cards || {})[it.id]);
+    const { words } = readableWords(taughtWords, { cards: opts.cards, met: taught.map(l => l.id), reads: opts.reads });
+    const fresh = it => (it.units || []).some(u => (u.needs || []).some(l => lessonIds.has(l)));
+    const at0 = it => readAt(opts.cards[it.id]);
+    const own = mulberry32((Math.trunc(Number(opts.seed) || 0) ^ 0x51ed270b) >>> 0);
+    const ctx = { rng: own, cands: () => taughtWords, met: id => taughtWords.find(it => it.id === id) || null };
+    for (const it of words.sort((a, b) => at0(a) - at0(b) || fresh(b) - fresh(a))) {
+      const ex = readEx(ctx, it);
+      if (ex) { out.push(ex); break; }
+    }
+  }
   return numbered(out, lesson.id);
 }
 
@@ -877,6 +899,8 @@ export function forLetters(lesson, known = [], opts = {}) {
 const TRICKY_LAPSES = 4;                 // S32 rule 22; the same number as reviewpick.js
 const RECALL_PER = 5, RECALL_MAX = 3;    // S32 rule 21
 const MEMORY_SHARE = 0.25;               // S38 F2
+const WAY_MEMORY = 4;                    // S41 P2: with 8 words or more, 4 of them are said or built from memory
+const READ_TWO = 8;                      // S41 P3: words to read in a review: 1, or 2 from this many words on
 const TRICKY_GAP = 3;                    // the card, two other steps, its question
 
 // S32 rule 20: the step comes from how firm the card is. A single word has no word tiles: its tile step is
@@ -1000,6 +1024,27 @@ export function forReview(items, pool = [], opts = {}) {
     if (short <= 0) break;
     const ex = fromMemory(s.it);
     if (ex) { s.ex = ex; short--; }
+  }
+  // S41 (`way`: a review saved before it has none and keeps the steps it had)
+  if (opts.way >= 2) {
+    const own = steps.filter(s => !isLetterObj(s.it)), inMind = () => own.filter(s => MEMORY.has(s.ex.type)).length;
+    const goal = own.length >= 4 ? Math.min(WAY_MEMORY, Math.ceil(own.length / 2)) : 0;
+    for (const s of own.filter(x => !MEMORY.has(x.ex.type)).sort((a, b) => last(a) - last(b) || stab(b.it) - stab(a.it))) {
+      if (inMind() >= goal) break;
+      const ex = fromMemory(s.it) || (ctx.recall ? firstStep(ctx, s.it, ['say_recall'], false) : null);
+      if (ex) s.ex = ex;
+    }
+    // P3: words to read instead of their usual step, never read yet first; not twice in a row for the same word
+    const { words } = readableWords(own.map(s => s.it), { cards, met: letters.map(l => l.id), reads: opts.reads });
+    let left = own.length >= READ_TWO ? 2 : 1, given = 0;
+    const ask = [...words.filter(it => !readAt(cardOf(it)) || lt(it) !== 'choice_te_en')].map(it => own.find(s => s.it === it));
+    const easy = ask.filter(s => !MEMORY.has(s.ex.type));
+    // a step from memory is given up only when there is no other word to read, and never one of the 4
+    for (const s of [...easy, ...ask.filter(x => !easy.includes(x))]) {
+      if (!left || (!easy.includes(s) && (given || inMind() <= goal))) break;
+      const ex = readEx(ctx, s.it);
+      if (ex) { s.ex = ex; left--; given++; }
+    }
   }
   for (const { it, ex } of steps) {
     const c = cardOf(it);

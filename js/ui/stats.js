@@ -11,6 +11,7 @@ import * as streak from '../streak.js';
 import { goalText, goalMore } from '../today.js';
 import { shortEn } from '../phrases.js';
 import { dueCount } from '../reviewpick.js';
+import { readableWords } from '../reading.js';
 import { backLink } from './back.js';
 import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
@@ -52,6 +53,13 @@ export function contentStatsIds(units, letters) {
   }
   for (const id of lettersIn) cards.push('L:' + id);
   return { lessons, letters: lettersIn, cards };
+}
+
+/** S41 P3: how many taught words are made only of letters met. Nothing before the first one. */
+function canRead(units, progress) {
+  const { words } = readableWords(units.flatMap(u => u.items || []), { cards: store.get('cards') || {},
+    letters: (progress && progress.letters) || {}, reads: !!(store.get('settings') || {}).reads });
+  return words.length ? h('p', { class: 'st-goal-more st-read', text: `You can read ${words.length} of your words` }) : null;
 }
 
 /** The phrase that shows a lesson's `can` line: its `show` phrase, else tonight's when it is more than one word, else a sentence. */
@@ -127,7 +135,8 @@ export async function render(el) {
     h('h2', { class: 'st-h2', id: 'st-c-h', text: 'Course' }),
     h('ul', { class: 'st-bars' },
       bar('st-lessons', 'Lessons done', st.lessons.done, st.lessons.total),
-      bar('st-letters', 'Letters seen', st.letters.seen, st.letters.total)));
+      bar('st-letters', 'Letters seen', st.letters.seen, st.letters.total)),
+    canRead(units, progress));
 
   const page = h('section', { class: 'stats', 'data-empty': String(st.empty) },
     backLink('#/', 'Learn'), h('h1', { class: 'screen-title', text: 'Progress' }));

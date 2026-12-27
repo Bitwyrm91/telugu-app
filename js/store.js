@@ -551,3 +551,14 @@ export function _reset() {
 export function _isBroken() { return broken; }
 
 init();
+
+// S41 P7: what could not be written (the storage was full) is tried again when a screen opens or the app comes
+// back to the front, not only at the next write.
+if (typeof document !== 'undefined') {
+  const again = () => { if (dirty.size && document.visibilityState !== 'hidden') flush(); };
+  window.addEventListener('hashchange', again);
+  window.addEventListener('pageshow', again);
+  window.addEventListener('focus', again);
+  document.addEventListener('visibilitychange', again);
+  document.addEventListener('screen', again);
+}

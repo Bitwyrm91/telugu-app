@@ -34,6 +34,8 @@ import * as store from './store.js';
 import * as srs from './srs.js';
 import * as streaks from './streak.js';
 import { runsOf, packRuns } from './merge.js';
+import { dueCount } from './reviewpick.js';
+import { readAt } from './reading.js';
 
 const UNGRADED = new Set(['intro', 'letter_intro', 'letter_draw', 'pattern']);
 const RANK = { good: 0, hard: 1, again: 2 };
@@ -162,6 +164,7 @@ export function evidenceFor(exercises, results, opts = {}) {
       const e = out[id] || (out[id] = { type: null, produced: false });
       if (!match || !e.type) e.type = ex.type;
       if (MEMORY.has(ex.type) && r.state !== 'wrong') e.produced = true;
+      if (ex.read) e.read = true;   // S41 P3: "Read this word"
     }
   }
   return out;
@@ -333,7 +336,8 @@ export function summarize({ kind = 'lesson', lesson = null, exercises, results, 
   if (kind === 'review') {
     const day = streaks.localDate(dayAt);
     const was = Number(streak.count && streak.count[day]) || 0;
-    const clear = !srs.due(ids ? store.inContent(cards, ids) : cards, at).length;
+    const known = ids && ids.has ? ids : new Set(ids || Object.keys(cards));   // a plain list is fine too
+    const clear = !dueCount(cards, known, at).total;                           // as Home and Review count it
     const reviewed = { xp, secs: active, count: 0, cards: Object.keys(apply).length, clear };
     const next = streaks.record(streak, dayAt, reviewed);
     streak = clear && nothingElse && (Number(next.count[day]) || 0) === was
@@ -373,7 +377,10 @@ export function finish(args) {
     streak: store.get('streak'),
     mistakes,
   });
-  const write = { cards: s.cards };
+  // S41 P7: the run ends in the same piece, so one that is saved later is not still half done (and graded twice);
+  // first, because it makes room
+  const write = run ? { resume: packRuns(runsOf(store.get('resume')).filter(r => r.lessonId !== runId)) } : {};
+  write.cards = s.cards;
   if (args.kind !== 'review') write.progress = s.progress; // S11: a review writes nothing to progress
   write.streak = s.streak;
   if (JSON.stringify(mistakes) !== JSON.stringify(s.mistakes)) write.mistakes = s.mistakes;
@@ -413,6 +420,7 @@ export function saveResume(lessonId, seed, results, opts = null, extra = null) {
   if (opts && opts.gen) r.opts.gen = opts.gen;   // S26: the step order a word lesson was made with
   if (extra && extra.kind) { r.kind = extra.kind; r.ids = (extra.ids || []).slice(); r.gen = REVIEW_GEN; } // S11 review: kind + ids
   if (isLetterRun(lessonId)) r.gen = LETTER_GEN;
+  if (extra && Number(extra.total) > 0) r.total = Math.max(Number(extra.total), results.length);   // S41 P4: steps with the ones to repeat, as the lesson's header counts
   if (extra && extra.quiet) r.quiet = true;   // S32: "Can't speak now" holds for the rest of the run
   if (extra && extra.sign) r.sign = extra.sign;   // S32: what the steps were, so a changed lesson starts over
   if (extra && extra.made) r.made = extra.made;   // S38: what they were made from, so a review in between changes nothing
@@ -423,23 +431,26 @@ export function saveResume(lessonId, seed, results, opts = null, extra = null) {
 }
 
 /** The part of the cards that the steps depend on, small enough to keep with a half-done run (about 6 KB for 180 cards):
- *  {id: [stability, lapses, last (ms, base 36), last kind of step]}. kind: 'lesson' (words), 'letters', 'review' (both). */
+ *  {id: [stability, lapses, last (ms, base 36), last kind of step, last read]}. kind: 'lesson' (words), 'letters' and 'review' (both). */
 export function freezeCards(kind, cards, ids) {
   const out = {};
   for (const [id, c] of Object.entries(cards || {})) {
-    if (!c || !ids.has(id) || (kind !== 'review' && id.startsWith('L:') !== (kind === 'letters'))) continue;
+    // S41 P3: a letter lesson ends with a taught word to read, so it keeps the words too
+    if (!c || !ids.has(id) || (kind === 'lesson' && id.startsWith('L:'))) continue;
     const row = [Number(c.fsrs && c.fsrs.stability) || 0, Number(c.lapses) || 0];
     const last = Date.parse(c.last);
     if (kind === 'lesson') row.push(last ? last.toString(36) : '');
-    if (kind === 'review') row.push('', c.lt || '');
+    if (kind !== 'lesson') row.push('', c.lt || '');
+    if (kind !== 'lesson' && readAt(c)) row.push(readAt(c).toString(36));
     out[id] = row;
   }
   return out;
 }
 
 export function thawCards(frozen) {
-  return Object.fromEntries(Object.entries(frozen || {}).map(([id, [stability, lapses, last, lt]]) => [id,
-    { fsrs: { stability }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null }]));
+  return Object.fromEntries(Object.entries(frozen || {}).map(([id, [stability, lapses, last, lt, rd]]) => [id,
+    { fsrs: { stability }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null,
+      ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}) }]));
 }
 
 export function loadResume(lessonId, opts = null) {

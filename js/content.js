@@ -13,6 +13,8 @@
 // Each file is fetched once and kept in memory. The folder is `content/` unless the page
 // is on localhost and `?content=<folder>` names another (tests only).
 
+import { rareLetters } from './reviewpick.js';
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 // The content folder as an absolute URL ending in '/'.
@@ -70,6 +72,7 @@ export const loadWriteWords = () => load('write-words.json');
 
 // Every id a stored card or lesson entry can have that is in the compiled content.
 // A card or lesson whose id is not here is kept in the store but not counted (SPECS S3).
+// S41 P2: `rare` on the Set = the letters few course words use (reviewpick.js: they wait longer).
 export function contentIds(units = [], letters = null) {
   const ids = new Set();
   for (const u of units) {
@@ -82,6 +85,7 @@ export function contentIds(units = [], letters = null) {
     const lessons = letters.lessons || {};
     for (const id of Array.isArray(lessons) ? lessons.map((l) => l.id) : Object.keys(lessons)) ids.add(id);
   }
+  if (units.length && units.every(Boolean)) ids.rare = rareLetters(units, letters);
   return ids;
 }
 

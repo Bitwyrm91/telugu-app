@@ -107,6 +107,18 @@ export async function nearTargets(kind, text, letters = [], t = null) {
   return out;
 }
 
+/** S41 P6: the targets of a list of letters, made the same way (the other letters of the course, for a fail's message). */
+export async function letterTargets(texts) {
+  const out = [];
+  let t0 = performance.now();
+  for (const x of new Set(texts)) {
+    const r = await tgt(x);
+    if (r) out.push(r);
+    if (performance.now() - t0 > 8) { await pause(); t0 = performance.now(); }
+  }
+  return out;
+}
+
 export async function checkTargets(kind, text, { id = null, letters = [], carrier = null } = {}) {
   const rivals = [], parts = [];
   if (kind === 'letter' || kind === 'cluster') {

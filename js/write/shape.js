@@ -56,6 +56,7 @@ export const SHAPE = {
   nearMax: 5, nearBy: 4, nearK: 0.97,
   weights: [0.35, 0.35, 0.3],
   stars: [85, 70],
+  closeC: 0.84,           // S41 P6: three stars only when the ink also stays near the centre-line (C: 1 = on it, 0 = tolR away)
   stages: {   // tolR: centre-line reached; tolP: ink near the glyph; tolM: tighter, for naming missing parts
     trace:  { tolR: 70, tolP: 55, tolM: 55, Rmin: 0.85, Pmin: 0.85, norm: false },
     fade:   { tolR: 70, tolP: 55, tolM: 55, Rmin: 0.85, Pmin: 0.85, norm: false },
@@ -653,6 +654,31 @@ export function diffSentence(a, b, has, where, small) {
   return `${a} and ${b} differ in the ${part}: copy the ${part} of ${a}.`;
 }
 
+// ---- S41 P6: which other letter did they write? (read only: never used to pass or fail) --------------------
+export const OTHER = { near: 6, abs: 32, margin: 0.85, keep: 28 };
+/** The letter of `cands` that a refused ink really is: of the few nearest in a quick look, the best fit that is good
+ *  (cost at most `abs`), clearly better than the asked one's (`margin`) and, for a letter with stored strokes
+ *  (entryOf), one the grade itself would accept. -> { text, cost, own } | null
+ *  `keep`: a letter with a stroke left out that already fits this well is told about the stroke, not renamed. */
+export function otherLetter(t, cands, strokes, stage = 'copy', { entryOf = null, missingStroke = null, O = OTHER } = {}) {
+  const S = SHAPE, st = S.stages[stage];
+  const { runs, len } = sampleStrokes(strokes, S.sample);
+  const pts = runs.flat();
+  if (!t || !t.skel.length || !pts.length || (len < S.minInk && pts.length < 2)) return null;
+  const dtI = inkField(runs, t.w, t.h, t.cell), quick = { ...S, slants: [0], sSteps: [1], quick: S.nearBy };
+  const seen = new Set([t.text]);
+  const few = (cands || []).filter(r => r && r.skel && r.skel.length && !seen.has(r.text) && seen.add(r.text))
+    .map(r => [r, align(r, pts, dtI, st.norm, quick).cost]).sort((a, b) => a[1] - b[1]).slice(0, O.near).map(x => x[0]);
+  const { own, list } = fitCosts(t, few, strokes, stage) || { own: 0, list: [] };
+  if (missingStroke && own <= O.keep) return null;
+  const good = list.filter(x => x.cost <= O.abs && x.cost < own * O.margin);
+  for (const x of good) {
+    const r = few.find(y => y.text === x.text), entry = entryOf ? entryOf(x.text) : null;
+    if (!entryOf || gradeShape(r, strokes, stage, { entry, rivals: [], parts: [], rivalQ: null }).ok) return { text: x.text, cost: x.cost, own };
+  }
+  return null;
+}
+
 // ---- design 3 #1: fit costs for the fail message (read only: never used to pass or fail) ----------------
 /** The align cost (0 = the ink lies on the glyph's centre-line, each term capped at 120) of the ink against the
  *  target and each candidate, on the same ink field the grade uses. Used only to decide whether the message may
@@ -1099,7 +1125,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     const rg = missingStroke ? missingStroke.region : regionName([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], t.bbox);
     return { region: rg, phrase: placePhrase(rg), box };
   };
-  const stars = ok ? Math.min(order === 'other' ? 2 : 3, q >= S.stars[0] ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
+  const stars = ok ? Math.min(order === 'other' ? 2 : 3, q >= S.stars[0] && C >= S.closeC ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
     ok, q, stars, R, P, L, C, s: c.s, why, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
     diff, missingStroke, place: ok ? null : placeOf(),

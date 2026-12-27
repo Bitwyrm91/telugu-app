@@ -402,15 +402,15 @@ export function politenessChip(register, opts = {}) {
 const CONF = {
   native: ['shield', 'Checked by a native speaker'],
   attested: ['book', 'From textbook'],
-  checked: ['cpu', 'AI-checked'],
-  low: ['question', 'Awaiting native review'],   // design 2 #6: one quiet chip; the why is behind it
+  checked: ['cpu', 'Checked by AI only'],   // S41: plain words, the same as ui/check-line.js
+  low: ['question', 'Not checked by a native speaker yet'],   // design 2 #6: one quiet chip; the why is behind it
   reviewed: ['shield', 'Checked'],   // S21: stroke order a native writer marked "Looks right"
 };
 const CONF_HELP = {
   native: 'A native speaker in the family has checked this.',
-  attested: 'This Telugu is a whole line from a published source; its English is AI-checked.',
-  checked: 'Checked by AI tools only; a native speaker has not seen it yet.',
-  low: 'Not checked yet. It may contain mistakes.',
+  attested: 'This Telugu is a whole line from a published source; its English was checked by AI only.',
+  checked: 'A native speaker has not seen it yet.',
+  low: 'It may contain mistakes.',
   reviewed: 'A native writer looked at this stroke order and said it looks right.',
 };
 
@@ -423,7 +423,7 @@ export function confidenceLabel(conf, source = null, opts = {}) {
   let helpText = opts.help || CONF_HELP[conf];
   if (conf === 'attested' && source && source.kind === 'tatoeba') {
     ic = 'bubbles'; words = 'From a sentence collection';
-    if (!opts.help) helpText = 'This Telugu is a whole line from Tatoeba, a public collection of sentences; its English is AI-checked.';
+    if (!opts.help) helpText = 'This Telugu is a whole line from Tatoeba, a public collection of sentences; its English was checked by AI only.';
   }
   const short = opts.short && conf === 'native';
   const btn = h('button', { type: 'button', class: `conf conf-${conf}`, 'data-confidence': conf,

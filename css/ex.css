@@ -240,6 +240,39 @@
 @keyframes match-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .match-card.is-wrong { animation: none; } }
 .match-card:disabled { color: var(--ink); }
+/* S41 M1: two columns only while every word stands whole (match.js looks); then one, where a very long word may break */
+.lesson .ex .match-grid:not(.is-one) .match-card .te, .lesson .ex .match-grid:not(.is-one) .match-card .rom, .lesson .ex .match-grid:not(.is-one) .match-card .en { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.match-grid:not(.is-one) .te wbr { display: none; }   /* a word is never broken to keep two columns */
+.lesson .ex .match-grid.is-small .match-card .te { font-size: max(21px, 1.125rem); }
+.lesson .ex .match-grid.is-small .match-card .rom { font-size: max(13px, 0.8125rem); }
+/* S41 M3: the badge of a letter or a form, on the tile's corner like the one on a matched card */
+.ex-letter-build .lb-row .tile { position: relative; overflow: visible; }
+.tile-mark { position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--right); color: var(--right-bg); box-shadow: 0 0 0 2px var(--bg); }
+.tile-mark .icon { width: 16px; height: 16px; stroke-width: 3; }
+.is-wrong > .tile-mark { background: var(--wrong); color: var(--wrong-bg); }
+.ex-letter-build .lb-cons.is-right { border-color: var(--right); background: var(--right-bg); }
+.ex-letter-build .lb-cons.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+.ex-letter-build .lb-cons.is-answer { border: 2px dashed var(--right); }
+.lesson .ex.kiv-small .lb-board { gap: 8px; }
+.lesson .ex.kiv-small .lb-row .tile { min-height: 56px; height: auto; padding-block: 2px; }
+.lesson .ex.kiv-small .lb-row .tile .te { font-size: max(26px, 1.25rem); line-height: 1.5; padding-block: 0; }
+
+.match-grid.is-one { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; }
+.match-grid.is-one .match-card { padding-inline: 16px 28px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
+.match-grid.is-one .te, .match-grid.is-one .rom, .match-grid.is-one .en { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+/* the finished board: a list, one pair in a row, all first lines on one baseline */
+.match-done { list-style: none; margin: 0 auto; padding: 4px 0; width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.match-done > li + li { border-top: 1px solid var(--border); }
+.match-row { width: 100%; min-height: 44px; margin: 0; padding: 4px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: start;
+  display: grid; grid-template-columns: 1.25rem minmax(min-content, 1.2fr) minmax(0, 1fr); column-gap: 10px; align-items: baseline; align-content: center; }
+button.match-row { cursor: pointer; }
+.match-row-play { align-self: center; display: inline-grid; color: var(--primary); }
+.match-row-play .icon { width: 1.125rem; height: 1.125rem; }
+.ex .match-row .te.te-sm { line-height: 1.45; padding-block: 0; }
+.match-row .tew, .match-row .tew-word { gap: 0; }
+.match-row .tew-word > .rom { margin: 0; line-height: 1.25; }
+.match-row-en { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.3; }
+.match-tries { font-size: var(--en-small); color: var(--ink-2); }
 
 /* result */
 .ex-result { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--surface-2); }
@@ -297,9 +330,8 @@
 /* design 2 A3: under 240 px (200 % zoom on a small phone) match cards stack in one column and words
    wrap only between words (a single word wider than the card may still break, rather than overflow) */
 @media (max-width: 14.99875em) {
-  .match-grid { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 8px; }
-  .match-card { padding-inline: 12px 22px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
-  .match-card .en, .match-card .te, .match-card .rom { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+  .match-grid { gap: 8px; }
+  .match-card { padding: 6px; }
 }
 
 /* design 2 #6: "Awaiting native review" is a quiet chip (muted text, amber icon); its sentence opens from it */
@@ -325,13 +357,23 @@
   .lesson .choice-mark:empty { display: none; }
 }
 
+/* S41 M1: no room for two columns of words: the English under its Telugu */
+@container (max-width: 12rem) {
+  .match-row { grid-template-columns: 1.25rem minmax(0, 1fr); padding-block: 8px; }
+  .match-row-play { align-self: baseline; }
+  .match-row-en { grid-column: 2; margin-top: 6px; }
+  .match-row .te { overflow-wrap: anywhere; }
+}
+
 /* S38: text at 200 % on a phone. The window is still 360 px wide then, so the rules above (they ask the window)
    do not fire: these ask the step itself, in rem, which grows with the text. */
 .lesson-stage > .ex { container-type: inline-size; }
 @container (max-width: 16rem) {
   .lesson .ex .te.te-xl { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
-  .match-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; }
-  .match-card { padding-inline: 16px 28px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
+  .match-grid { gap: 8px; }
+  .match-card { padding: 6px; }   /* S41 M1: smaller tiles before one column */
+  .lesson .match-grid:not(.is-one) .te { font-size: var(--te-sm); line-height: var(--te-sm-lh); }
+  .match-row { column-gap: 8px; padding-inline: 8px; }
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex: 1 1 min-content; max-width: 100%; }
   .choice { gap: 8px; padding-inline: 12px; }

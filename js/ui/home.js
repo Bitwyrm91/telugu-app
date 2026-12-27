@@ -200,6 +200,7 @@ export function pathModel(index, letters, progress, settings = {}) {
  *  the lesson screen may still drop or add a step, so the numbers are shown as words, never as a bar. */
 export function lessonSteps(resume, totalSteps) {
   if (!resume || !Array.isArray(resume.results) || !resume.results.length) return null;
+  if (resume.total > 0) return { step: Math.min(resume.results.length + 1, resume.total), total: resume.total };   // S41 P4: saved with the run
   const base = Number(totalSteps);
   if (!Number.isFinite(base) || base <= 0) return null;
   const again = resume.results.filter(r => r && r.first && r.state === 'wrong' && !Array.isArray(r.wrong)).length;
@@ -311,7 +312,7 @@ const nextName = next => (next.kind === 'letters' ? lettersName(next.num) : next
 function halfDone(resume, model, letters, units) {
   if (!resume || typeof resume.lessonId !== 'string' && !resume.kind) return null;
   if (resume.kind) {
-    const total = Array.isArray(resume.ids) ? resume.ids.length : 0;
+    const total = Number(resume.total) || (Array.isArray(resume.ids) ? resume.ids.length : 0);   // S41 P4: as its header counts
     const n = Array.isArray(resume.results) ? resume.results.length : 0;
     if (!n || !total || n >= total) return null;
     return { key: 'review', id: null, title: 'Your review', step: n + 1, total, href: '#/review' };

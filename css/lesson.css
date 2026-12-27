@@ -59,7 +59,7 @@
 .lesson-stage[data-fit] .choice { min-height: 52px; padding-block: 4px; }
 .lesson-stage[data-fit] .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
 .lesson-stage[data-fit="2"] > .ex { gap: 8px; }
-.lesson-stage[data-fit="2"] .choice { min-height: 48px; padding-block: 0; }
+.lesson-stage[data-fit="2"] .choice { min-height: 48px; padding-block: var(--fit-pad, 0px); }
 .lesson-stage[data-fit="2"] .choice .te { line-height: 1.5; padding-block: 0; }
 .lesson-stage[data-fit="2"] .choice .tew-word { row-gap: 0; }
 /* S38 V10: from 768 px the step is a panel about the middle of the window and the action bar is its foot. The panel
@@ -83,6 +83,10 @@
 }
 .lesson-ack { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-ack[hidden] { display: none; }
+/* S41 M6: it lies over the progress line, so the step under the bar stays where it was; a line too long for that (large
+   text) stands above the step as before */
+.lesson-progress { position: relative; }
+.lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; padding: 4px 12px; text-wrap: balance; }
 .lesson-ack.is-past { visibility: hidden; }
 .lesson-notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-stage[data-answered] .ex-actions { display: none; }
@@ -204,12 +208,21 @@
 .fb .stack { align-items: flex-start; }
 /* S39 L1: one line of text, so that a word space is a word space, also beside a marked syllable */
 .fb-line { display: block; padding-bottom: 16px; }   /* room for the ▲ */
-/* design 2 #12: Telugu and its romanization read as one block */
-.fb-line .te, .fb-answer .te, .fb-part .te { line-height: 1.5; padding-block: 0; }
+/* design 2 #12, S41 M5: Telugu and its romanization read as one block, nearer to each other than to the next line; the play
+   button stands in the middle of the Telugu line (--tl), also where that line is lower than the button */
+.fb-line .te, .fb-answer .te, .fb-part .te { line-height: 1.35; padding-block: 0; }
+.fb-answer .stack-row { --tl: calc(1.35 * var(--te-md)); }
+.fb-answer .stack-row:has(.te-lg) { --tl: calc(1.35 * var(--te-lg)); }
+.fb-answer .stack-row:has(.te-xl) { --tl: calc(1.35 * var(--te-xl)); }
+.fb-answer .stack-row:has(> .audio-pair) > .stack { padding-top: max(0px, calc((48px - var(--tl)) / 2)); }
+.fb-answer .stack > .en { margin-top: 4px; }
+/* a Telugu word in a sentence does not push its lines apart */
+.fb-why { line-height: 1.6; }
+.lesson .fb-why .te { line-height: 1; padding-block: 0; }
 .fb-answer .stack, .fb-wrote .stack { gap: 2px; }
-.lesson .fb-answer .te.te-xl, .lesson .fb-answer .te.te-lg { line-height: 1.5; padding-block: 0; }   /* the sound sits right under its glyph */
+.lesson .fb-answer .te.te-xl, .lesson .fb-answer .te.te-lg, .lesson .fb-answer .te.te-md, .lesson .fb-answer .te.te-sm { line-height: 1.35; padding-block: 0; }   /* the sound sits right under its glyph */
 .fb-answer[data-of="letter"] .stack-row { align-items: center; }
-.fb-answer .rom, .fb-line .rom { margin-top: 2px; }
+.fb-answer .rom, .fb-line .rom { margin-top: 0; }
 .fb-mark { border-radius: 0; border-bottom: 3px solid currentColor; position: relative; padding-inline: 0; }
 .fb-mark::after { content: "▲"; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-family: var(--font-ui); font-size: .625rem; line-height: 1; }
 .fb-mark-wrong, .fb-mark-close { background: transparent; }
@@ -223,7 +236,7 @@
 .fb-unit { white-space: nowrap; }
 /* design 4 #9: a glyph inside the sentence does not loosen its lines; room for the mark only when there is one */
 .fb-part { line-height: 1.5; }
-.fb-part .te { line-height: 1; }
+.lesson .fb-part .te { line-height: 1; }
 .fb-line:not(:has(.fb-mark)) { padding-bottom: 0; }
 .fb-built .fb-line { display: inline-block; max-width: 100%; vertical-align: baseline; }   /* S39 L11: in the sentence */
 .fb-typed { margin: 0; }

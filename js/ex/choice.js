@@ -7,6 +7,28 @@ import {
   hasAudio, audioMsg, playWithMsg, soundOn, romGroup, showOrder,
 } from './common.js';
 
+// S41 P3: "Read this word" (a choice_te_en with `read`): Telugu alone, nothing that says it before the answer;
+// then the same line with its romanization and its sound. That line keeps its place, unseen, from the start, so the
+// choices do not move under the finger.
+function readPrompt(t, cx) {
+  const full = tePrompt(t, cx);
+  revealRom(full);
+  full.style.cssText = 'grid-area: 1 / 1; visibility: hidden';
+  full.inert = true;
+  const box = h('div', { class: 'ex-read' }, full,
+    h('div', { class: 'ex-prompt ex-prompt-te', 'data-card': '' }, h('div', { class: 'stack' }, teWords(t, cx, 'xl', { mode: 'none' }))));
+  box.style.display = 'grid';
+  box.lastChild.style.gridArea = '1 / 1';
+  box.reveal = () => {
+    full.inert = false;
+    full.style.cssText = '';
+    box.style.display = '';
+    box.replaceChildren(full);
+    if (soundOn(cx)) autoplay(cx.item(t.itemId), cx);
+  };
+  return box;
+}
+
 const TITLES = {
   choice_te_en: 'What does this mean?',
   choice_en_te: 'Pick the Telugu',
@@ -21,7 +43,7 @@ export function render(exercise, el, onAnswer, ctx = {}, own = {}) {
   const root = h('section', { class: 'ex ex-choice', 'data-type': ex.type });
 
   let prompt = own.prompt || null;
-  if (ex.type === 'choice_te_en') prompt = tePrompt(ex.prompt, cx);
+  if (ex.type === 'choice_te_en') prompt = ex.read ? readPrompt(ex.prompt, cx) : tePrompt(ex.prompt, cx);
   else if (ex.type === 'choice_en_te') prompt = enPrompt(ex.prompt, { cx,   // S26 rules 1, 6
     answer: ((ex.choices || [])[ex.answer] || {}).te });
 
@@ -89,7 +111,7 @@ export function render(exercise, el, onAnswer, ctx = {}, own = {}) {
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(own.title || TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
+  root.append(title(own.title || (ex.read && 'Read this word') || TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
   el.replaceChildren(root);
   if (ex.type === 'listen_choice') autoplay(cx.item(ex.audio), cx);
 

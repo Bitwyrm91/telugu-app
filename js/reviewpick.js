@@ -1,10 +1,14 @@
 // reviewpick.js: which cards a review takes (SPECS S11 F2). Pure, no DOM; used by ui/review.js and
 // the Home "Review" card. `ids` = content.contentIds(...) (a Set); cards outside it are left alone.
-//   dueIds(cards, ids, now)     the next 15 at most. 15 or fewer due: earliest first. More (S32): words in
-//                               the order they are best remembered (save what is still alive), then those
-//                               never graded; letters get their share of the pile, 5 to 9 while words wait (S38).
-//                               While more than 15 letters wait it takes 20: 5 letters on top (10 to 14)
-//   dueCount(cards, ids, now)   the true numbers behind it: {total, words, letters}
+// `ids.rare` (optional, a Set of card ids) = the letters few course words use: see rareLetters().
+//   dueIds(cards, ids, now)     the next 15 at most. Fewer than 15 due today: all, earliest first. Else (S41 P2) words
+//                               first: at least 8 of 15, topped up with words due within three days; letters get the
+//                               rest, at least 5 while they wait. While more than 15 letters wait it takes 20
+//   dueCount(cards, ids, now)   the true numbers behind it: {total, words, letters}. Everything that falls due today
+//                               counts (S41 P5), so `total` minus one review is never less than what waits after it
+//   dueAt(id, card, rare)       when a card is due (ms): its own date; the day after for one missed in a review; later for
+//                               a rare letter known twice
+//   rareLetters(units, letters) the ids ('L:x') of the letters that at most RARE_WORDS course words use
 //   trickyIds(cards, ids)       cards forgotten 4 times or more, most often first (ties by id)
 //   anywayIds(cards, ids)       "Practise anyway": the 10 with the lowest stability (ties by id)
 //   mistakeIds(mistakes, ids)   the mistakes list, newest first (ties by id)
@@ -17,7 +21,7 @@ import { localDate } from './streak.js';
 export const SESSION_MAX = 15;
 export const ANYWAY_MAX = 10;
 export const LETTER_MIN = 5;      // letters in a full review while words wait (S38 F6)
-export const LETTER_MAX = 9;
+export const WORD_MIN = 8;        // words in a review of 15 when that many are due or nearly due (S41 P2)
 export const LETTER_EXTRA = 5;    // with more than LETTER_PILE letters due, a full review has 5 steps more
 export const LETTER_PILE = 15;
 export const TRICKY_LAPSES = 4;   // S32 rule 14; exgen.forReview uses the same number
@@ -27,25 +31,84 @@ const isLetter = id => id.startsWith('L:');
 const cardsIn = (cards, ids) => Object.fromEntries(Object.entries(cards || {})
   .filter(([id, c]) => ids.has(id) && c && c.fsrs));
 
-export function dueIds(cards, ids, now = new Date()) {
-  const mine = cardsIn(cards, ids);
-  const due = srs.due(mine, now);
-  if (due.length <= SESSION_MAX) return due;
-  const at = new Map(due.map((id, i) => [id, i]));   // the order by date
-  const alive = new Map();
-  for (const id of due) if (!isLetter(id)) alive.set(id, srs.retrievability(mine[id], now) ?? -1);
-  const words = [...alive.keys()].sort((a, b) => alive.get(b) - alive.get(a) || at.get(a) - at.get(b));
-  const letters = due.filter(isLetter);
+const DAY = 864e5;
+const nextDay = ms => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); };
+const SOON = 3 * DAY;             // a word due within three days may come early
+const WAITED = 7 * DAY, WAITED_SLOTS = 2;   // two places of a full review are for the words that wait longest
+const RARE_WORDS = 2, RARE_KNOWN = 2, RARE_FACTOR = 2, RARE_MORE = 30 * DAY, RARE_BACK = 7 * DAY;
+
+/** Worked out from the words themselves, so a letter stops being rare when later units use it. */
+export function rareLetters(units, letters) {
+  const used = new Map();
+  const items = (units || []).flatMap(u => (u && u.items) || []);
+  if (!items.length) return new Set();
+  for (const it of items) for (const l of new Set((it.units || []).flatMap(u => u.needs || []))) used.set(l, (used.get(l) || 0) + 1);
+  return new Set(((letters && letters.letters) || []).map(l => l.id).filter(id => (used.get(id) || 0) <= RARE_WORDS).map(id => 'L:' + id));
+}
+
+// Only worked out here: the card itself is not changed, so an older version of the app reads it as before.
+// - A card missed in a review was asked again in that same review: it is back the next day, not minutes later, so the
+//   number that waits does not grow again after a review (S41 P5). A word met today for the first time does come back.
+// - A rare letter answered right twice waits twice as long, at most 30 days more (S41 P2).
+export function dueAt(id, card, rare = null) {
+  const f = card.fsrs, at = Date.parse(f.due), last = Date.parse(card.last || f.last_review);
+  if (last < at && (Number(f.reps) || 0) > 1 && at < nextDay(last)) return nextDay(last);
+  if (!rare || !rare.has(id) || f.state !== 2 || (Number(f.reps) || 0) - (Number(f.lapses) || 0) < RARE_KNOWN) return at;
+  const gap = at - Date.parse(f.last_review || card.last);
+  return gap > 0 ? at + Math.min(gap * (RARE_FACTOR - 1), RARE_MORE) : at;
+}
+
+// What waits today, earliest first: due now, or due before the learner's day ends and not answered yet today.
+// `later`: met today for the first time and due again within minutes; counted, but not taken before it is due.
+function today(mine, ids, now) {
+  const t = new Date(now), end = nextDay(+t), day = localDate(t);
+  const at = new Map(), today = new Set(), later = [];
+  for (const [id, c] of Object.entries(mine)) {
+    const d = dueAt(id, c, ids.rare);
+    at.set(id, d);
+    if (Date.parse(c.last) <= +t && localDate(new Date(c.last)) === day) today.add(id);
+    if (d > +t && d < end && today.has(id) && Number(c.fsrs.reps) === 1) later.push(id);
+  }
+  const list = [...at.keys()].filter(id => at.get(id) <= +t || (at.get(id) < end && !today.has(id)))
+    .sort((a, b) => at.get(a) - at.get(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return { list, at, today, later, now: +t };
+}
+
+function take(mine, ids, now) {
+  const w = today(mine, ids, now), { list, at } = w;
+  if (list.length < SESSION_MAX) return { ...w, taken: list };
+  const byDate = (a, b) => at.get(a) - at.get(b) || (a < b ? -1 : a > b ? 1 : 0);
+  // rare letters give way to the others, but not for more than a week
+  const turn = id => at.get(id) + (ids.rare && ids.rare.has(id) ? RARE_BACK : 0);
+  const letters = list.filter(isLetter).sort((a, b) => turn(a) - turn(b) || byDate(a, b));
   const more = letters.length > LETTER_PILE ? LETTER_EXTRA : 0, size = SESSION_MAX + more;
-  const share = Math.min(LETTER_MAX + more, Math.max(LETTER_MIN + more, Math.ceil(size * letters.length / due.length)));
+  const min = more ? Math.ceil(size * WORD_MIN / SESSION_MAX) : WORD_MIN;
+
+  // words in the order they are best remembered (save what is still alive), after the ones that waited very long
+  const alive = new Map(list.filter(id => !isLetter(id)).map(id => [id, srs.retrievability(mine[id], now) ?? -1]));
+  const old = [...alive.keys()].filter(id => w.now - at.get(id) > WAITED).slice(0, WAITED_SLOTS);
+  const words = [...old, ...[...alive.keys()].filter(id => !old.includes(id)).sort((a, b) => alive.get(b) - alive.get(a) || byDate(a, b))];
+  // once a day: a second review finishes what is there, so what waits only gets less
+  const had = [...w.today].filter(id => !isLetter(id) && Number(mine[id].fsrs.reps) > 1).length;
+  if (words.length < min && had < min) {
+    words.push(...[...at.keys()].filter(id => !isLetter(id) && !alive.has(id) && !w.today.has(id) && at.get(id) <= w.now + SOON)
+      .sort(byDate).slice(0, min - words.length));
+  }
+  const share = Math.min(size - min, Math.max(LETTER_MIN, Math.ceil(size * letters.length / list.length)));
   const nLetters = Math.min(letters.length, Math.max(share, size - words.length));
-  return [...words.slice(0, size - nLetters), ...letters.slice(0, nLetters)];
+  const said = words.slice(0, size - nLetters);
+  return { ...w, taken: [...said.filter(id => !old.includes(id)), ...said.filter(id => old.includes(id)), ...letters.slice(0, nLetters)] };
+}
+
+export function dueIds(cards, ids, now = new Date()) {
+  return take(cardsIn(cards, ids), ids, now).taken;
 }
 
 export function dueCount(cards, ids, now = new Date()) {
-  const due = srs.due(cardsIn(cards, ids), now);
-  const letters = due.filter(isLetter).length;
-  return { total: due.length, words: due.length - letters, letters };
+  const { list, taken, later } = take(cardsIn(cards, ids), ids, now);
+  const all = [...new Set([...list, ...taken, ...(taken.length ? later : [])])];
+  const letters = all.filter(isLetter).length;
+  return { total: all.length, words: all.length - letters, letters };
 }
 
 export function trickyIds(cards, ids) {
@@ -69,8 +132,8 @@ export function mistakeIds(mistakes, ids) {
 
 export function nextDue(cards, ids) {
   let best = null;
-  for (const c of Object.values(cardsIn(cards, ids))) {
-    const t = Date.parse(c.fsrs.due);
+  for (const [id, c] of Object.entries(cardsIn(cards, ids))) {
+    const t = dueAt(id, c, ids.rare);
     if (Number.isFinite(t) && (best === null || t < best)) best = t;
   }
   return best === null ? null : new Date(best).toISOString();

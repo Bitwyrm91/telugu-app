@@ -327,7 +327,7 @@ export async function render(el, route) {
   // between does not change them. This short text of the step list tells when they are others all the same (a run
   // saved before S38, or new content).
   const madeNow = () => ({ cards: session.freezeCards(review ? 'review' : isLetters ? 'letters' : 'lesson', store.get('cards'), ids),
-    ...(isReplay ? { replay: true } : {}), ...(review ? { sits: metSituations().map(s => s.id) } : {}) });
+    ...(isReplay ? { replay: true } : {}), ...(review || isLetters ? { way: 2, reads: !!settings.reads } : {}), ...(review ? { sits: metSituations().map(s => s.id) } : {}) });
   const signOf = list => list.map(e => `${e.type}:${(e.itemIds || []).join('+')}`).join(' ');
   function generate(seed, from) {
     const cards = session.thawCards(from.cards);
@@ -335,14 +335,14 @@ export async function render(el, route) {
       const a = reviewArgs(), rpool = reviewPool(cards);
       return exgen.forReview(a.sess, rpool, { seed, typing: settings.typing || 'tiles',
         letters: (letters && letters.letters) || [], bank_avoid: a.bankAvoid, names: a.names, loan: a.loan,
-        cards, now: new Date(), speak: canSpeak, recall: true,
+        cards, now: new Date(), speak: canSpeak, recall: true, way: from.way, reads: from.reads,
         situations: units.flatMap(u => u.situations || []).filter(s => s && (from.sits || []).includes(s.id)),
         built: (letters && letters.built) || {}, lessons: (letters && letters.lessons) || [] });
     }
     if (isLetters) {
       return exgen.forLetters(lesson, session.knownIds(cards, ids),
         { seed, built: letters.built, letters: letters.letters, lessons: letters.lessons,
-          strokes: strokes ? strokes.letters : null });
+          strokes: strokes ? strokes.letters : null, way: from.way, reads: from.reads, cards, items: [...items.values()] });
     }
     // prior goes in as item objects (looked up in every unit), so a card from a unit outside the
     // distractor pool still counts as prior exactly as before (design 4: the pool is smaller now)
@@ -399,12 +399,16 @@ export async function render(el, route) {
   // S26 rule 11: the one-line acknowledgement of a skip, shown on the step that follows it
   const ack = h('p', { class: 'lesson-ack', role: 'status', 'aria-live': 'polite' });
   ack.hidden = true;
-  stage.before(ack);
+  const line = top.querySelector('.lesson-progress');
+  line.append(ack);
   // S32 rule 29 (LRN-20): the line says what really happens to the step (`text`; '' clears it)
   function setAck(text) {
     ack.hidden = !text;
     ack.classList.remove('is-past');
     ack.textContent = text || '';
+    // S41 M6: over the progress line when it fits in the bar, above the step when it does not
+    if (ack.parentNode !== line) line.append(ack);
+    if (text && ack.offsetHeight > top.clientHeight) stage.before(ack);
   }
   // S38 F8: a recognition step that was missed comes back as its harder one
   const stepNow = () => session.stepAt(exercises, results, queue[pos]);
@@ -694,7 +698,7 @@ export async function render(el, route) {
     results.push(e);
     queue = session.queueOf(exercises, results);
     session.saveResume(lessonId, seed, results, runOpts,
-      { ...(review ? { kind: review.kind, ids: review.ids } : {}), quiet, sign, made });
+      { ...(review ? { kind: review.kind, ids: review.ids } : {}), quiet, sign, made, total: queue.length });
   }
 
   function next() {
@@ -707,7 +711,7 @@ export async function render(el, route) {
   // header or the sheet: a block that cannot fit goes fully out of sight instead. Candidate scroll
   // positions are tried and measured (no paint happens in between), and the best one is kept.
   const ATOMS = ['.ex-title', '.ex-title-small', '.ex-prompt-listen', '.speak-prompt', '.intro-card', '.letter-card', '.lx-say',
-    '.lb-result', '.lx-grid > *', '.choice', '.match-card', '.tile', '.answer-line', '.type-input', 'textarea',
+    '.lb-result', '.lx-grid > *', '.choice', '.match-row', '.tile', '.answer-line', '.type-input', 'textarea',
     '.howto-btn', '.howto', '.audio-btn', '.speak-rec-row', '.speak-plays .btn', '.chip', '.btn', 'p', 'h2', 'h3',
     'label', '.te', '.rom', '.en', '.caption', 'img', 'svg'].join(', ');
   function keepInView(sheet, onSheet = false) {   // onSheet: the question and the answer both stand on the sheet
@@ -715,7 +719,17 @@ export async function render(el, route) {
     if (!ex || !sheet.isConnected) return;
     for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame, .kiv-fold')) c.classList.remove('kiv-cut', 'kiv-frame', 'kiv-fold');
     for (const c of ex.querySelectorAll('.kiv-up')) { c.style.marginTop = ''; c.classList.remove('kiv-up'); }
-    ex.classList.remove('kiv-tight');
+    ex.classList.remove('kiv-tight', 'kiv-small');
+    // S41 M1: a finished board is a plain list: only as far up as it takes to stand above the sheet, never past its
+    // first row; a longer one runs under the sheet and is scrolled like any page
+    const list = ex.querySelector('.match-done');
+    if (list) {
+      const S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight), r = list.getBoundingClientRect();
+      const by = Math.min(Math.max(0, r.bottom + 12 - S), r.top - top.getBoundingClientRect().bottom - 8);
+      window.scrollBy({ top: by, behavior: 'instant' });
+      sheet.classList.toggle('fb-clear', list.getBoundingClientRect().bottom <= S);
+      return;
+    }
     const y0 = window.scrollY;
     // room to scroll a cut prompt fully out under the header: spare space under the step, trimmed
     // to what the chosen position needs at the end
@@ -738,13 +752,15 @@ export async function render(el, route) {
     const inner = all.filter(b => !b.matches(FRAMES));
     const atoms = inner.filter(b => !inner.some(o => o !== b && o.contains(b)));
     if (!atoms.length) { stage.style.paddingBottom = ''; return; }
-    const answerEl = ex.querySelector('[aria-checked="true"], .answer-line, textarea, input[type="text"], .match-grid, .lb-forms') || atoms[atoms.length - 1];
+    const answerEl = ex.querySelector('[aria-checked="true"], .answer-line, textarea, input[type="text"], .match-done, .lb-forms') || atoms[atoms.length - 1];
     // S35 (UX-03): after a wrong pick, the picked and the right choice count as one block, both in sight. When the
     // gap cannot hold the choices between them, those fold away.
     const isChoice = answerEl.matches('.choice');
     // S40: "Build what you hear": what the answer was is the row of forms, not the words above it
     const isForms = answerEl.matches('.lb-forms') && !!answerEl.querySelector('.lb-row');
-    const pair = isChoice ? [answerEl, ...ex.querySelectorAll('.choice.is-answer')] : isForms ? [answerEl.querySelector('.lb-row')] : [answerEl];
+    // S41 M3: and the row of letters over it
+    const forms = isForms ? answerEl.querySelector('.lb-row') : null, letters = isForms ? ex.querySelector('.lb-cons-row') : null;
+    let pair = isChoice ? [answerEl, ...ex.querySelectorAll('.choice.is-answer')] : isForms ? [letters, forms].filter(Boolean) : [answerEl];
     const own = l => pair.some(a => a.contains(l) || l.contains(a));
     const ansRect = () => {
       const rs = pair.map(a => a.getBoundingClientRect());
@@ -765,8 +781,10 @@ export async function render(el, route) {
         c.classList.add('kiv-fold');
       }
     }
-    if (isForms && (both() > room() || ansRect().bottom > S0 - 23.5)) {
-      for (const c of ex.querySelectorAll('.lb-cons-row, .lb-board .caption, .lb-prompt .listen-hint')) c.classList.add('kiv-fold');
+    const tooTall = () => both() > room() || ansRect().bottom > S0 - 23.5;
+    if (isForms && tooTall()) {
+      for (const c of ex.querySelectorAll('.lb-board .caption, .lb-prompt .listen-hint')) c.classList.add('kiv-fold');
+      if (tooTall()) ex.classList.add('kiv-small');   // smaller tiles before a row is given up
     }
     // S40: still too much for the gap: the question gets smaller, then the empty line above the title is given up,
     // before anything is taken out of sight
@@ -774,8 +792,14 @@ export async function render(el, route) {
       if (both() > room()) ex.classList.add('kiv-tight');
       if (both() > room()) giveUpAbove(ex);
     }
+    if (letters && ansRect().height > room()) { letters.classList.add('kiv-fold'); pair = [forms]; }
+    // S41 M4: no room for all of it: the tile the sheet talks about
+    const bad = isForms || answerEl.matches('.answer-line') ? answerEl.querySelector('.is-wrong') : null;
+    let gone = null;
+    if (bad && !isForms && held && both() > room()) { gone = held; held.classList.remove('ex-held'); held.style.top = ''; held = null; }   // its title may go, not the question
+    if (bad && ansRect().height > room()) pair = [bad];
     // a gap too low for the pair (a phone on its side) keeps the question instead: the sheet names both answers
-    const pairFirst = (isChoice || isForms) && ansRect().height <= room();
+    const pairFirst = (isChoice || isForms || !!bad) && ansRect().height <= room();
     // S26 rule 10 (N13): the question (its prompt) is kept in sight above the sheet when it fits
     const measure = () => {
       const Hh = edge(), H = Hh + 8;   // the header (and the title held under it), and it with its fade
@@ -815,7 +839,7 @@ export async function render(el, route) {
       // the answer's end under the sheet's 24px fade: avoided when nothing gets cut for it
       const fadeHit = answerOk === 0 && ar.bottom > S - 23.5 && ar.bottom <= S + 0.5 ? 1 : 0;
       if (!fits) {
-        let parts = [...answerEl.querySelectorAll('.tile, .match-card')].filter(t => !t.closest('.tile-probe'));
+        let parts = [...answerEl.querySelectorAll('.tile, .match-row')].filter(t => !t.closest('.tile-probe'));
         if (!parts.length) parts = [...answerEl.querySelectorAll('.te, .rom, .en, svg')].filter(t => t.getBoundingClientRect().height > 0);
         let whole = 0, cut = 0;
         for (const t of parts) {
@@ -866,6 +890,7 @@ export async function render(el, route) {
     // whatever still straddles the header or the sheet (no position avoided it) is taken out of
     // sight whole rather than shown half cut; the answer itself never is
     const Hh = edge(), S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    if (gone && gone.getBoundingClientRect().top < top.getBoundingClientRect().bottom - 0.5) gone.classList.add('kiv-cut');   // never sliced by the header
     if (held && held.getBoundingClientRect().bottom > S + 0.5) held.classList.add('kiv-cut');   // the sheet covers it (and names it)
     // (design 4 #4: the sheet's 24px fade counts as the sheet)
     for (const l of atoms) {
@@ -880,7 +905,7 @@ export async function render(el, route) {
     }
     // the answer box itself stays, but a frame the header or the sheet's fade would slice is dropped
     { const r = answerEl.getBoundingClientRect();
-      if (answerEl.matches('.answer-line, .match-grid, .lb-forms') && (r.top < Hh - 0.5 || r.bottom > S - 23.5) && r.bottom > Hh && r.top < S) answerEl.classList.add('kiv-frame'); }
+      if (answerEl.matches('.answer-line, .lb-forms') && (r.top < Hh - 0.5 || r.bottom > S - 23.5) && r.bottom > Hh && r.top < S) answerEl.classList.add('kiv-frame'); }
     // a card frame left as an empty sliver (nothing in it fully in sight) goes too
     for (const f of frames) {
       if (f.contains(answerEl)) continue;
@@ -930,13 +955,16 @@ export async function render(el, route) {
   // S38: with large text the sheet can leave no room for the question. Its words then stand on the sheet (S39 L6:
   // on a line of their own under the title; not after a right answer, and not for a match).
   function questionOnSheet(sheet) {
-    if (sheet.dataset.state === 'right' || stage.querySelector('.match-grid')) return;
+    if (sheet.dataset.state === 'right' || stage.querySelector('.match-done')) return;
     const q = stage.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say'), title = stage.querySelector('.ex-title');
     const words = q && !q.matches('.ex-prompt-listen, .lx-say') ? [...q.querySelectorAll('.te, .en')].filter(e => e.offsetParent && !e.closest('button') && !e.parentElement.closest('.te, .en')) : [];
     const Hh = top.getBoundingClientRect().bottom, S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
     const seen = e => { const r = e.getBoundingClientRect(); return !e.closest('.kiv-cut') && r.height > 0 && r.top >= Hh - 0.5 && r.bottom <= S + 0.5; };
+    // S41: a question that slid under the title is not in sight either
+    const held = title && title.classList.contains('ex-held') ? title.getBoundingClientRect().bottom : 0;
+    const clear = e => seen(e) && e.getBoundingClientRect().top >= held - 4;
     // a question that is only heard: its title, its play button or the word it now shows is enough
-    if (words.length ? words.every(seen) : [title, ...(q ? q.querySelectorAll('button, .te') : [])].filter(Boolean).some(seen)) return;
+    if (words.length ? words.every(clear) : [title, ...(q ? q.querySelectorAll('button, .te') : [])].filter(Boolean).some(seen)) return;
     const line = h('p', { class: 'fb-question' }, title ? h('span', { class: 'caption', text: title.textContent.trim() }) : null, ' ',
       words.length ? h('span', { class: 'fb-q-prompt' }, words.flatMap((w, i) => { const c = w.classList.contains('te') ? 'te' : 'en';
         return [i ? ' ' : null, h('span', { class: c, lang: c, text: w.textContent.trim() })]; })) : null);
@@ -964,7 +992,7 @@ export async function render(el, route) {
     if (first) first.style.marginTop = getComputedStyle(first).marginTop;
     // S39 L4: the title stays on its line too; what stands under it scrolls away beneath it
     const t = stage.querySelector('.ex > .ex-title, .ex > .ex-head');
-    if (!t) return;
+    if (!t || stage.querySelector('.match-done')) return;   // S41 M1: a finished board is a list: its title scrolls away with it
     const y = t.getBoundingClientRect().top;
     if (y >= top.getBoundingClientRect().bottom - 0.5) { t.style.top = `${y}px`; t.classList.add('ex-held'); }
   }
@@ -976,7 +1004,13 @@ export async function render(el, route) {
     delete stage.dataset.fit;
     const over = () => document.scrollingElement.scrollHeight - window.innerHeight > 1;
     for (const n of ['1', '2']) { if (!over()) return; stage.dataset.fit = n; }
-    if (over()) delete stage.dataset.fit;
+    if (over()) { delete stage.dataset.fit; return; }
+    // S41: what is left over goes back into the rows, so no letter stands on its frame
+    const rows = [...stage.querySelectorAll('.choice')], bar = stage.querySelector('.ex-actions');
+    stage.style.removeProperty('--fit-pad');
+    if (!rows.length || !bar) return;
+    const left = bar.getBoundingClientRect().top - rows[rows.length - 1].getBoundingClientRect().bottom - 24;
+    stage.style.setProperty('--fit-pad', `${Math.max(0, Math.min(6, Math.floor(left / rows.length / 2)))}px`);
   }
 
   // ---- feedback sheet (S10, DESIGN 7) ----
@@ -1055,7 +1089,7 @@ export async function render(el, route) {
         rest.push(typedLine('fb-typed'));
       }
     } else if (st === 'wrong' && exercise.type === 'match') {
-      parts.push(missedPairs(exercise, res, cx, answer));
+      parts.push(missedPairs(exercise, res, answer));
     } else if (st === 'right' && it && RIGHT_BLOCK.has(exercise.type)) {
       // design 1 #4: after typing or building, the right sheet shows and plays the Telugu too
       const rcx = makeCtx({ item: id => items.get(id) || null, settings });
@@ -1086,6 +1120,10 @@ export async function render(el, route) {
     const why = selfAgain || res.message === 'strict' ? null : whyLine(exercise, answer, res, cx, st, typed, latin) || diffWhy;
     if (why && diffWhy && why.classList.contains('fb-typed')) for (const p of rest.filter(x => x.matches && x.matches('.fb-typed'))) rest.splice(rest.indexOf(p), 1);
     if (why) parts.splice(1, 0, why);
+    if (why && exercise.type === 'letter_build' && answer && answer.syllable) {   // S41 M4: which part of it, under "More"
+      const t = buildWhy(exercise.syllable.te, answer.syllable);
+      if (t) rest.unshift(h('p', { class: 'fb-build-part', text: t }));
+    }
     if (res.message === 'respell') {
       const exp = res.expected || (exercise.accept || [])[0] || {};
       parts.push(infoRow(`Accepted. In this app’s spelling: ${exp.rom || ''}`));
@@ -1262,27 +1300,14 @@ export async function render(el, route) {
         h('div', { class: 'stack' }, teWords(it, rcx, teSize(it.te)), it.en && (HEARD.has(exercise.type) || !ASKED_EN.has(exercise.type)) ? h('p', { class: 'en', text: it.en }) : null)));
   }
 
-  // S4: the pairs a match missed, Telugu = English. S26 rule 5: "One pair took two tries:".
-  function missedPairs(exercise, res, cx, answer) {
-    const missed = new Set(Object.keys(res.perItem || {}).filter(id => res.perItem[id] === 'wrong'));
+  // S26 rule 5, S41 M1: how many pairs took more than one try. Which ones stands in the finished list itself.
+  function missedPairs(exercise, res, answer) {
     const misses = (answer && answer.misses) || {};
-    const rows = (exercise.pairs || []).filter(p => p && p.t && missed.has(p.t.itemId)).map(p => {
-      const it = items.get(p.t.itemId) || null;
-      const te = p.t.te ? p.t : it;
-      const en = p.en ?? (it ? it.en : '');
-      return h('li', { class: 'fb-pair', 'data-item': p.t.itemId },
-        te ? teWords(te, cx, 'md', { tapReveal: true }) : null,
-        h('span', { class: 'fb-eq', 'aria-hidden': 'true', text: '=' }),
-        h('span', { class: 'en', text: String(en || '') }));
-    });
+    const ids = (exercise.pairs || []).map(p => p && p.t && p.t.itemId).filter(id => id && (res.perItem || {})[id] === 'wrong');
     const N = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-    const tries = rows.length === 1 ? (Number(misses[rows[0].dataset.item]) || 1) + 1 : 0;
-    const cap = rows.length === 1
-      ? `One pair took ${N[tries] || tries} tries:`
-      : `${N[rows.length] ? N[rows.length][0].toUpperCase() + N[rows.length].slice(1) : rows.length} pairs took more than one try:`;
-    return h('div', { class: 'fb-missed' },
-      h('p', { class: 'caption', text: cap }),
-      h('ul', { class: 'fb-pairs' }, rows));
+    const tries = (Number(misses[ids[0]]) || 1) + 1, many = N[ids.length] || String(ids.length);
+    return h('p', { class: 'fb-missed', text: ids.length === 1 ? `One pair took ${N[tries] || tries} tries.`
+      : `${many[0].toUpperCase()}${many.slice(1)} pairs took more than one try.` });
   }
 
   // ---- S26 rule 2/3: the "why" sentence ----
@@ -1431,7 +1456,7 @@ export async function render(el, route) {
       const form = Object.values(exercise.forms || {}).flat().find(f => f && nfc(f.te) === builtTe);
       const built = { te: builtTe, rom: (form && form.rom) || '' };
       const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
-      return p('You built ', ...teSay(built, lcx), `. ${buildWhy(want.te, builtTe)}`.trimEnd());   // S39 L10
+      return p('You built ', ...teSay(built, lcx), '. It should be ', ...teSay(want, lcx), '.');   // S41 M4
     }
     return null;
   }
@@ -1476,21 +1501,26 @@ export async function render(el, route) {
     return h('div', { class: 'fb-wrote' }, h('p', { class: 'caption', text: 'You wrote' }), markedLine(segs, st, 'lg'));
   }
 
-  // S39 L11: a word built from tiles: what was built, its first wrong tile marked, and what is missing or too many
+  // S39 L11: a word built from tiles: what was built, and what is wrong, missing or too many. S41 M4: the tile is named
   function youBuilt(exercise, diff, cx) {
     const off = diff.filter(d => d.status !== 'ok'), all = s => off.every(d => d.status === s);
     const got = diff.filter(d => d.got !== null), sorted = k => diff.map(d => d[k]).filter(Boolean).sort().join('|');
     const space = off.every(d => !String(d.exp || d.got).trim()), one = off.length === 1;
     const text = all('missing') ? (space ? (one ? 'A space is missing.' : 'The spaces are missing.') : one ? 'One tile is missing.' : `${off.length} tiles are missing.`)
-      : all('extra') ? (space ? 'There is a space too many.' : one ? 'The marked tile is too many.' : `There are ${off.length} tiles too many.`)
-      : sorted('exp') === sorted('got') ? 'The tiles are right, but the order is not.'
-      : one ? 'The marked tile is not right.' : 'The first tile that differs is marked.';
+      : all('extra') ? (space ? 'There is a space too many.' : one ? null : `There are ${off.length} tiles too many.`)
+      : sorted('exp') === sorted('got') ? 'The tiles are right, but the order is not.' : null;
     const at = got.findIndex(d => d.status !== 'ok');
+    const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][at] || 'next';
+    const glyph = s => (String(s).trim() ? teNode(s, { class: 'te-sm' }) : 'a space');
+    const tile = () => [`The ${nth} tile, `, glyph(got[at].got), ', '];
+    const say = text !== null ? [text] : at < 0 ? ['Some tiles are missing.']
+      : all('extra') ? [...tile(), 'should not be there.']
+      : one ? [...tile(), 'should be ', glyph(got[at].exp), '.'] : [`It goes wrong at the ${nth} tile, `, glyph(got[at].got), '.'];
     const known = got.map(d => (exercise.tiles || []).find(t => String(t.te).normalize('NFC') === d.got));
     const word = { rom: known.every(Boolean) ? known.map(t => t.rom).join('') : '', needs: known.flatMap(t => (t && t.needs) || []) };
     return h('p', { class: 'fb-why fb-built', 'data-why': exercise.type }, 'You built ',
-      markedLine(got.map((d, i) => ({ te: d.got, mark: i === at })), 'wrong', 'sm'),
-      word.rom && romMode(word, cx) === 'show' ? [' ', h('span', { class: 'rom', text: `(${word.rom})` })] : null, '. ', text);
+      markedLine(got.map(d => ({ te: d.got, mark: false })), 'wrong', 'sm'),
+      word.rom && romMode(word, cx) === 'show' ? [' ', h('span', { class: 'rom', text: `(${word.rom})` })] : null, '. ', say);
   }
 
   // Per-part lines (S2 step 6). design 2 #1: a vowel line shows the learner's own syllable and the
@@ -1895,7 +1925,7 @@ export async function render(el, route) {
     if (!isLetters && !Object.keys((store.get('writing') || {}).items || {}).length) return;
     const done = (store.get('progress') || {}).lessons || {};
     const met = isLetters ? (letters.lessons || []).filter(l => l.id === lessonId || (done[l.id] || {}).done).flatMap(l => l.letters || []) : [];
-    import('./write.js').then(m => (isLetters ? m.readThisCard(met, { fresh: lesson.letters || [] }) : m.writeThisLink(lessonId)))
+    import('./write.js').then(m => (isLetters ? !exercises.some(e => e.read) && m.readThisCard(met, { fresh: lesson.letters || [] }) : m.writeThisLink(lessonId)))
       .then(n => { if (!n || !box.isConnected) return; if (isLetters) box.querySelector('.sum-actions').before(n); else box.append(n); }).catch(() => { /* the lesson is finished without it */ });
   }
 
