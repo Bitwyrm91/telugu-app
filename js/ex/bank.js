@@ -5,7 +5,7 @@ import {
   h, ensureStyles, makeCtx, tePrompt, enPrompt, listenPrompt, title, actionBar, showVerdict,
   correctAnswer, infoRow, autoplay, shortcutOk,
 } from './common.js';
-import { bankWhy } from '../grade.js';
+import { bankWhy, nextWanted } from '../grade.js';
 import { tileBoard } from './board.js';
 
 const TITLES = {
@@ -30,7 +30,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   // tile, so the capital does not give the first word away. Display only: the tile's value (graded) is unchanged.
   // Kept as written: "I" and "I'm"..., and a word that is capitalised anywhere but first (a name).
   const accEn = (ex.accept || []).map(a => String(Array.isArray(a) ? a.join(' ') : a).replace(/\(.*?\)/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/[.,!?]+$/, '')));
-  const firstOnly = w => /^[A-Z][a-z']+$/.test(w) && !/^I(?:'|$)/.test(w)
+  const firstOnly = w => /^[A-Z][a-z'’]+$/.test(w) && !/^I(?:['’]|$)/.test(w)
     && accEn.some(ws => ws[0] === w) && !accEn.some(ws => ws.slice(1).includes(w));
   const shown = w => (firstOnly(w) ? w[0].toLowerCase() + w.slice(1) : w);
   const tiles = (ex.bank || []).map(b => english
@@ -67,7 +67,10 @@ export function render(exercise, el, onAnswer, ctx = {}) {
       done = true;
       const st = result.skipped ? '' : result.close ? 'close' : result.correct ? 'right' : 'wrong';
       // S26 rule 2: a wrong order marks only the tiles that are out of place or not in the sentence
-      board.lock(st, st === 'wrong' ? bankWhy(board.values(), ex.accept || [], english).marks : null);
+      // S42 R3: nothing off but a word left out: no tile is marked, the place is
+      const vals = board.values(), next = st === 'wrong' ? nextWanted(vals, ex.accept || [], { english, tiles: board.offered }) : null;
+      board.lock(st, st !== 'wrong' ? null : next && next.skipped ? vals.map(() => false) : bankWhy(vals, ex.accept || [], english).marks,
+        next && next.skipped ? next.at : -1);
       if (prompt.reveal) prompt.reveal();
       const it = cx.item(ex.itemIds && ex.itemIds[0]);
       const extra = [];

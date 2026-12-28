@@ -537,7 +537,9 @@ export function endAtRest(box, bar) {
   const left = () => document.documentElement.scrollHeight - innerHeight - scrollY;
   const cue = () => {
     // the page is longer by the pill's own row while it shows: counted, so it cannot switch itself on and off
-    const on = pill.isConnected ? left() > pill.offsetHeight + 28 : left() > 32;
+    // the next card already looks out under the buttons: nothing to point at
+    const peeks = innerHeight - bar.getBoundingClientRect().bottom > 40;
+    const on = !peeks && (pill.isConnected ? left() > pill.offsetHeight + 28 : left() > 32);
     if (on) {
       pill.style.bottom = `${bar.offsetHeight}px`;   // stands on the bar, which keeps its own first button
       if (bar.previousElementSibling !== pill) bar.before(pill);
@@ -545,7 +547,7 @@ export function endAtRest(box, bar) {
     }
     const had = document.activeElement === pill;
     pill.remove();
-    if (had) bar.querySelector('button').focus({ preventScroll: true });
+    if (had) bar.querySelector('button, a').focus({ preventScroll: true });
   };
   const blocks = () => [...box.children].filter(c => c !== bar && c !== pill && c.getBoundingClientRect().height > 0);
   // the smallest pieces the edge may not cut: a card whole, unless it is taller than most of the room; a list by its rows
@@ -560,6 +562,8 @@ export function endAtRest(box, bar) {
   const fit = () => {
     queued = 0;
     if (!box.isConnected) return;
+    // S42 R2: with large text the bar is not sticky: the buttons come after the page, so nothing is covered or fitted
+    if (getComputedStyle(bar).position !== 'sticky') { pill.remove(); delete box.dataset.rest; blocks().forEach(b => { b.style.marginTop = ''; }); return; }
     if (scrollY > 2) touched = true;   // on the move: nothing shifts under the reader any more
     if (touched) { cue(); return; }
     let best = null;
@@ -569,17 +573,22 @@ export function endAtRest(box, bar) {
       cue();
     };
     // last try: a card may go on under the bar, its rows still whole, rather than wide holes above it
-    for (const [step, share] of [[0, 0.7], [1, 0.7], [2, 0.7], [0, 0], [2, 0]]) {
+    for (const [step, share] of [[0, 0.75], [1, 0.75], [2, 0.75], [0, 0], [2, 0]]) {
       if (!share && best.px <= 36) break;
-      set(step, null);
-      const edge = (pill.isConnected ? pill : bar).getBoundingClientRect().top, room = edge - box.getBoundingClientRect().top;
-      const all = blocks();
-      let cut = null;
-      all.forEach((b, i) => pieces(b, room, share).forEach(r => {
-        if (r.top < edge - 0.5 && r.bottom > edge - 7.5 && (!cut || r.top < cut.top)) cut = { top: r.top, i };
-      }));
-      const px = cut && cut.i ? Math.ceil((edge - cut.top) / cut.i) : 0;
-      if (!best || px < best.px) best = { step, px, n: cut ? cut.i : 0 };
+      let px = 0, n = 0;
+      // what is pushed down can bring the piece above it to the edge: measured again until the edge is clear
+      for (let go = 0; go < 4; go++) {
+        set(step, px ? { px, n } : null);
+        const edge = (pill.isConnected ? pill : bar).getBoundingClientRect().top, room = edge - box.getBoundingClientRect().top;
+        let cut = null;
+        blocks().forEach((b, i) => pieces(b, room, share).forEach(r => {
+          if (r.top < edge - 0.5 && r.bottom > edge - 7.5 && (!cut || r.top < cut.top)) cut = { top: r.top, i };
+        }));
+        if (!cut || !cut.i) break;
+        n = cut.i;
+        px += Math.ceil((edge - cut.top) / n);
+      }
+      if (!best || px < best.px) best = { step, px, n };
       if (px <= 12) break;
     }
     set(best.step, best.px ? best : null);
@@ -602,12 +611,10 @@ export function endAtRest(box, bar) {
 export function listenPrompt(itemId, cx, opts = {}) {
   const it = cx.item(itemId);
   const hidden = h('div', { class: 'listen-text', hidden: true });
-  // Q3f minors 2-3: one message only. No clip: the line beside the button says "No audio for this
-  // one yet" and there is no "Listen" hint; a clip that fails: the hint gives way to the failure line.
-  const hint = hasAudio(it) ? h('p', { class: 'en listen-hint', text: 'Listen' }) : null;
-  const pair = audioButtons(it, cx, { label: 'Play again', onSkip: opts.onSkip, noneText: NO_AUDIO_HINT,
-    onState: s => { if (hint) hint.hidden = s === 'fail'; } });
-  const box = h('div', { class: 'ex-prompt ex-prompt-listen', 'data-card': '' }, pair, hint, hidden);
+  // Q3f minors 2-3: one message only: no clip, or a clip that fails, is said beside the button. S42 R5: no "Listen"
+  // caption under it, the title and the button say that already.
+  const pair = audioButtons(it, cx, { label: 'Play again', onSkip: opts.onSkip, noneText: NO_AUDIO_HINT });
+  const box = h('div', { class: 'ex-prompt ex-prompt-listen', 'data-card': '' }, pair, hidden);
   box.reveal = () => {
     pair.noSkip = true; // answered: nothing left to skip
     for (const b of (pair.msg || pair).querySelectorAll('.audio-skip')) b.remove();

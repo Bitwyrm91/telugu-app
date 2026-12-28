@@ -2,7 +2,7 @@
  "id": "u02",
  "title": "Who’s who",
  "section": 1,
- "scope": "Sentences that say what or who something is, with no word for 'is' (A B). Denying with kādu as the last word, about things only. Yes/no questions made by adding -ā to the last word (after a consonant, after a dropped final u, and -am becoming -amā), with kādā and avunā. nā / mī (my / polite your) before a noun; idi / adi (this / that, standing alone) and ī / ā (this / that, before a noun); the respectful āyana / āviḍa (he / she) and īyana / īviḍa (this man / this lady), which also serve unchanged as his / her. Question words ēmiṭi (what) and evaru (who), normally placed last. Polite speech only: mīru and mī for 'you / your'; familiar forms come later. Not taught here: 'I am a ...' sentences and sentences with the familiar 'you' (the noun takes an ending there), kādu about a person, family words, 'there is'.",
+ "scope": "Sentences that say what or who something is, with no word for “is” (A B). Denying with kādu as the last word, about things only. Yes/no questions made by adding -ā to the last word (after a consonant, after a dropped final u, and -am becoming -amā), with kādā and avunā. nā / mī (my / polite your) before a noun; idi / adi (this / that, standing alone) and ī / ā (this / that, before a noun); the respectful āyana / āviḍa (he / she) and īyana / īviḍa (this man / this lady), which also serve unchanged as his / her. Question words ēmiṭi (what) and evaru (who), normally placed last. Polite speech only: mīru and mī for “you / your”; familiar forms come later. Not taught here: “I am a ...” sentences and sentences with the familiar “you” (the noun takes an ending there), kādu about a person, family words, “there is”.",
  "names": {
   "రవి": "Ravi",
   "సిరి": "Siri"
@@ -1465,7 +1465,7 @@
    "te": "నా పేరు రవి",
    "en": "My name is Ravi",
    "en_alt": [
-    "My name's Ravi",
+    "My name’s Ravi",
     "Ravi is my name"
    ],
    "te_alt": [],
@@ -1597,7 +1597,7 @@
    "te": "మీ పేరు ఏమిటి?",
    "en": "What is your name? (polite)",
    "en_alt": [
-    "What's your name?",
+    "What’s your name?",
     "Your name is what?"
    ],
    "te_alt": [
@@ -2088,7 +2088,7 @@
    "te": "నమస్కారం, నా పేరు సిరి",
    "en": "Hello, my name is Siri",
    "en_alt": [
-    "Hello, my name's Siri",
+    "Hello, my name’s Siri",
     "Hello, Siri is my name",
     "Hi, my name is Siri",
     "Greetings, my name is Siri",
@@ -2377,7 +2377,7 @@
    "en": "And your name? (polite)",
    "en_alt": [
     "And what is your name?",
-    "And what's your name?",
+    "And what’s your name?",
     "And your name is?",
     "And your name is what?",
     "And yours?",
@@ -3343,10 +3343,10 @@
    "te": "ఇది ఏమిటి?",
    "en": "What is this?",
    "en_alt": [
-    "What's this?",
+    "What’s this?",
     "This is what?",
     "What is this thing?",
-    "What's this thing?",
+    "What’s this thing?",
     "What is it?"
    ],
    "te_alt": [
@@ -3766,7 +3766,7 @@
     "This is my telephone",
     "This one is my phone",
     "It is my phone",
-    "It's my phone"
+    "It’s my phone"
    ],
    "te_alt": [],
    "words": [
@@ -3895,10 +3895,10 @@
    "te": "అది మీ పుస్తకం",
    "en": "That is your book (polite)",
    "en_alt": [
-    "That's your book",
+    "That’s your book",
     "That one is your book",
     "It is your book",
-    "It's your book"
+    "It’s your book"
    ],
    "te_alt": [],
    "words": [
@@ -4036,13 +4036,13 @@
    "te": "అది నిజం",
    "en": "That is true",
    "en_alt": [
-    "That's true",
+    "That’s true",
     "It is true",
-    "It's true",
+    "It’s true",
     "That is the truth",
-    "That's the truth",
+    "That’s the truth",
     "It is the truth",
-    "It's the truth"
+    "It’s the truth"
    ],
    "te_alt": [],
    "words": [
@@ -4149,7 +4149,7 @@
    "en_alt": [
     "This one is my name",
     "It is my name",
-    "It's my name"
+    "It’s my name"
    ],
    "te_alt": [],
    "words": [
@@ -4379,7 +4379,11 @@
      }
     },
     "mā āyana": {
-     "te": "మా ఆయన"
+     "te": "మా ఆయన",
+     "audio": {
+      "f": "../audio/u02/83b0a82b7eeab4ca.f.mp3?v=fcfedb14",
+      "m": "../audio/u02/113bf4816875af92.m.mp3?v=3b353648"
+     }
     }
    }
   },
@@ -4620,7 +4624,11 @@
    "confidence": "checked",
    "note_forms": {
     "īyana pēru": {
-     "te": "ఈయన పేరు"
+     "te": "ఈయన పేరు",
+     "audio": {
+      "f": "../audio/u02/b5e6afb206e84227.f.mp3?v=55982ca7",
+      "m": "../audio/u02/fe5220d93ce7846b.m.mp3?v=c72470d5"
+     }
     }
    }
   },
@@ -4747,7 +4755,11 @@
    "confidence": "checked",
    "note_forms": {
     "īviḍa pēru": {
-     "te": "ఈవిడ పేరు"
+     "te": "ఈవిడ పేరు",
+     "audio": {
+      "f": "../audio/u02/97cb40537366c9f2.f.mp3?v=c417e0da",
+      "m": "../audio/u02/27206ecc1bb653b8.m.mp3?v=26fafc9f"
+     }
     },
     "īme": {
      "te": "ఈమె",
@@ -4856,14 +4868,14 @@
    "te": "ఆయన ఎవరు?",
    "en": "Who is he? (respectful)",
    "en_alt": [
-    "Who's he?",
+    "Who’s he?",
     "He is who?",
     "Who is that?",
-    "Who's that?",
+    "Who’s that?",
     "Who is that man?",
-    "Who's that man?",
+    "Who’s that man?",
     "Who is that gentleman?",
-    "Who's that gentleman?"
+    "Who’s that gentleman?"
    ],
    "te_alt": [
     "ఎవరు ఆయన?",
@@ -5182,12 +5194,12 @@
    "te": "ఆవిడ పేరు ఏమిటి?",
    "en": "What is her name? (respectful)",
    "en_alt": [
-    "What's her name?",
+    "What’s her name?",
     "Her name is what?",
-    "What is that lady's name?",
-    "What's that lady's name?",
-    "What is that woman's name?",
-    "What's that woman's name?"
+    "What is that lady’s name?",
+    "What’s that lady’s name?",
+    "What is that woman’s name?",
+    "What’s that woman’s name?"
    ],
    "te_alt": [
     "ఏమిటి ఆవిడ పేరు?",
@@ -6221,15 +6233,15 @@
    "te": "ఈవిడ ఎవరు?",
    "en": "Who is this? (a woman, respectful)",
    "en_alt": [
-    "Who's this?",
+    "Who’s this?",
     "This is who?",
     "Who is she?",
-    "Who's she?",
+    "Who’s she?",
     "She is who?",
     "Who is this lady?",
-    "Who's this lady?",
+    "Who’s this lady?",
     "Who is this woman?",
-    "Who's this woman?"
+    "Who’s this woman?"
    ],
    "te_alt": [
     "ఎవరు ఈవిడ?",
@@ -6662,7 +6674,11 @@
    "confidence": "checked",
    "note_forms": {
     "vaidyurālu": {
-     "te": "వైద్యురాలు"
+     "te": "వైద్యురాలు",
+     "audio": {
+      "f": "../audio/u02/49b7f5396fa6ff74.f.mp3?v=3727b574",
+      "m": "../audio/u02/e2166761b8517d47.m.mp3?v=37eaa4d4"
+     }
     }
    }
   },
@@ -6780,7 +6796,11 @@
    "confidence": "checked",
    "note_forms": {
     "snēhiturālu": {
-     "te": "స్నేహితురాలు"
+     "te": "స్నేహితురాలు",
+     "audio": {
+      "f": "../audio/u02/1c9cae3602a9e9df.f.mp3?v=f777ac00",
+      "m": "../audio/u02/9e89cc08df288c0a.m.mp3?v=27edf78e"
+     }
     }
    }
   },
@@ -6944,7 +6964,11 @@
    "confidence": "checked",
    "note_forms": {
     "nēnu kūḍā": {
-     "te": "నేను కూడా"
+     "te": "నేను కూడా",
+     "audio": {
+      "f": "../audio/u02/b5b198dbbba23aeb.f.mp3?v=d6577e95",
+      "m": "../audio/u02/720c9cea8f290f4c.m.mp3?v=e0625df7"
+     }
     }
    }
   },
@@ -7054,7 +7078,11 @@
    "confidence": "checked",
    "note_forms": {
     "nā tappu": {
-     "te": "నా తప్పు"
+     "te": "నా తప్పు",
+     "audio": {
+      "f": "../audio/u02/943ed9bb800457aa.f.mp3?v=23c3a534",
+      "m": "../audio/u02/b86b39c3be562889.m.mp3?v=0fcfb3b5"
+     }
     }
    }
   },
@@ -7064,7 +7092,7 @@
    "te": "ఆవిడ డాక్టర్",
    "en": "She is a doctor (respectful)",
    "en_alt": [
-    "She's a doctor",
+    "She’s a doctor",
     "That lady is a doctor",
     "That woman is a doctor"
    ],
@@ -7343,12 +7371,12 @@
    "en": "This is my friend (a man, respectful)",
    "en_alt": [
     "He is my friend",
-    "He's my friend",
+    "He’s my friend",
     "This man is my friend",
     "This gentleman is my friend",
     "This is a friend of mine",
     "He is a friend of mine",
-    "He's a friend of mine"
+    "He’s a friend of mine"
    ],
    "te_alt": [],
    "words": [
@@ -7480,33 +7508,33 @@
    "id": "u02.s16",
    "kind": "sentence",
    "te": "నేను కూడా బాగున్నాను",
-   "en": "I'm fine too",
+   "en": "I’m fine too",
    "en_alt": [
     "I am fine too",
-    "I'm also fine",
+    "I’m also fine",
     "I am also fine",
-    "I'm fine as well",
+    "I’m fine as well",
     "I am fine as well",
-    "I'm fine also",
+    "I’m fine also",
     "I too am fine",
-    "I'm well too",
+    "I’m well too",
     "I am well too",
-    "I'm also well",
+    "I’m also well",
     "I am also well",
-    "I'm well as well",
-    "I'm good too",
+    "I’m well as well",
+    "I’m good too",
     "I am good too",
-    "I'm also good",
+    "I’m also good",
     "I am also good",
-    "I'm okay too",
+    "I’m okay too",
     "I am okay too",
-    "I'm also okay",
+    "I’m also okay",
     "I am also okay",
-    "I'm doing well too",
-    "I'm also doing well",
-    "I'm doing fine too",
-    "I'm also doing fine",
-    "Me too, I'm fine",
+    "I’m doing well too",
+    "I’m also doing well",
+    "I’m doing fine too",
+    "I’m also doing fine",
+    "Me too, I’m fine",
     "Me too, I am fine"
    ],
    "te_alt": [
@@ -7517,7 +7545,7 @@
    "words": [
     "నేను=I",
     "కూడా=also, too",
-    "బాగున్నాను=I'm fine"
+    "బాగున్నాను=I’m fine"
    ],
    "chunks": [
     "నేను కూడా",
@@ -7646,7 +7674,7 @@
       "cl-nna",
       "na"
      ],
-     "hint": "I'm fine"
+     "hint": "I’m fine"
     }
    ],
    "alts": [
@@ -7927,17 +7955,17 @@
    "te": "అది నా తప్పు కాదు",
    "en": "That is not my fault",
    "en_alt": [
-    "That's not my fault",
-    "That isn't my fault",
+    "That’s not my fault",
+    "That isn’t my fault",
     "It is not my fault",
-    "It's not my fault",
-    "It isn't my fault",
+    "It’s not my fault",
+    "It isn’t my fault",
     "That is not my mistake",
-    "That's not my mistake",
-    "That isn't my mistake",
+    "That’s not my mistake",
+    "That isn’t my mistake",
     "It is not my mistake",
-    "It's not my mistake",
-    "It isn't my mistake"
+    "It’s not my mistake",
+    "It isn’t my mistake"
    ],
    "te_alt": [
     "నా తప్పు కాదు"
@@ -8164,14 +8192,14 @@
    "te": "ఇది నా ఫోన్ కాదు",
    "en": "This is not my phone",
    "en_alt": [
-    "This isn't my phone",
+    "This isn’t my phone",
     "This one is not my phone",
-    "This one isn't my phone",
+    "This one isn’t my phone",
     "It is not my phone",
-    "It's not my phone",
-    "It isn't my phone",
+    "It’s not my phone",
+    "It isn’t my phone",
     "This is not my mobile",
-    "This isn't my mobile",
+    "This isn’t my mobile",
     "This is not my mobile phone",
     "This is not my cell phone",
     "This is not my telephone"
@@ -8338,12 +8366,12 @@
    "te": "ఇది మీ పుస్తకం కాదు",
    "en": "This is not your book (polite)",
    "en_alt": [
-    "This isn't your book",
+    "This isn’t your book",
     "This one is not your book",
-    "This one isn't your book",
+    "This one isn’t your book",
     "It is not your book",
-    "It's not your book",
-    "It isn't your book"
+    "It’s not your book",
+    "It isn’t your book"
    ],
    "te_alt": [],
    "words": [
@@ -8760,7 +8788,11 @@
    "confidence": "checked",
    "note_forms": {
     "upādhyāyurālu": {
-     "te": "ఉపాధ్యాయురాలు"
+     "te": "ఉపాధ్యాయురాలు",
+     "audio": {
+      "f": "../audio/u02/8c615caea917564d.f.mp3?v=d540173b",
+      "m": "../audio/u02/365ef16a8493bbb9.m.mp3?v=ba1c2a42"
+     }
     }
    }
   },
@@ -8878,13 +8910,13 @@
    "id": "u02.kaadaa",
    "kind": "phrase",
    "te": "కాదా?",
-   "en": "it isn't?",
+   "en": "it isn’t?",
    "en_alt": [
     "is it not?",
-    "isn't it?",
-    "it's not?",
+    "isn’t it?",
+    "it’s not?",
     "is it not so?",
-    "isn't that so?",
+    "isn’t that so?",
     "is that not so?"
    ],
    "te_alt": [],
@@ -9423,14 +9455,14 @@
    "id": "u02.s22",
    "kind": "sentence",
    "te": "ఇది ఆయన పుస్తకం కాదా?",
-   "en": "Isn't this his book? (respectful)",
+   "en": "Isn’t this his book? (respectful)",
    "en_alt": [
     "Is this not his book?",
     "Is it not his book?",
-    "Isn't it his book?",
-    "Isn't this one his book?",
-    "Isn't this that man's book?",
-    "Isn't this that gentleman's book?"
+    "Isn’t it his book?",
+    "Isn’t this one his book?",
+    "Isn’t this that man’s book?",
+    "Isn’t this that gentleman’s book?"
    ],
    "te_alt": [
     "ఇది ఈయన పుస్తకం కాదా?"
@@ -10174,7 +10206,7 @@
    "te": "ఆ టీచర్ ఎవరు?",
    "en": "Who is that teacher?",
    "en_alt": [
-    "Who's that teacher?",
+    "Who’s that teacher?",
     "That teacher is who?"
    ],
    "te_alt": [
@@ -10677,7 +10709,11 @@
      "id": "u02.kuda"
     },
     "adi kūḍā": {
-     "te": "అది కూడా"
+     "te": "అది కూడా",
+     "audio": {
+      "f": "../audio/u02/ea00016dd04145f1.f.mp3?v=2e69247e",
+      "m": "../audio/u02/751c1c2c7918315e.m.mp3?v=f1876b09"
+     }
     }
    }
   },
@@ -10687,13 +10723,13 @@
    "te": "అది నా కారు కాదు",
    "en": "That is not my car",
    "en_alt": [
-    "That's not my car",
-    "That isn't my car",
+    "That’s not my car",
+    "That isn’t my car",
     "That one is not my car",
-    "That one isn't my car",
+    "That one isn’t my car",
     "It is not my car",
-    "It's not my car",
-    "It isn't my car"
+    "It’s not my car",
+    "It isn’t my car"
    ],
    "te_alt": [],
    "words": [

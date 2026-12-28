@@ -7,6 +7,7 @@
 //                             rings, 'search' ring with a handle, 'steps' Progress, 'talk' two bubbles, 'letters' a letter,
 //                             'away' a line that broke off (not loaded); none of these: the house figure.
 //                             Decorative, the words say it.
+//   kolamMargin() -> [<svg>]  S42 R4: the quiet braid left and right of a lesson's card on a wide window (lesson.css .kolam-margin)
 
 const FIGURE = 'M15 60 C15 25 35 15 60 15 C85 15 105 25 105 60 C105 95 85 105 60 105 C35 105 15 95 15 60 Z'
   + ' M45 45 C55 33 65 33 75 45 C87 55 87 65 75 75 C65 87 55 87 45 75 C33 65 33 55 45 45 Z';
@@ -71,4 +72,17 @@ export function emptyKolam(kind = '') {
   const kids = draw ? (([lines, dots]) => [svg('path', { class: 'muggu-line', d: lines.join(' ') }),
     ...dots.map(([x, y]) => svg('circle', { cx: Math.round(x * 10) / 10, cy: Math.round(y * 10) / 10, r: 2.5, class: 'muggu-dot' }))])(draw()) : figure();
   return svg('svg', { viewBox: '10 10 104 100', class: 'muggu empty-kolam', 'aria-hidden': 'true', focusable: 'false', 'data-kolam': kind || 'house' }, kids);
+}
+
+// Two lines cross and part around a row of dots, and join in a loop at both ends: one closed line.
+export function kolamMargin(rings = 6) {
+  const L = 72, y = i => 24 + i * L, end = y(rings);
+  const side = (i, s) => `C${36 + s * 40} ${y(i) + 22} ${36 + s * 40} ${y(i) + L - 22} 36 ${y(i + 1)}`;
+  const back = (i, s) => `C${36 + s * 40} ${y(i) + L - 22} ${36 + s * 40} ${y(i) + 22} 36 ${y(i)}`;
+  const steps = Array.from({ length: rings }, (_, i) => i), turn = i => (i % 2 ? -1 : 1);
+  const d = `M36 ${y(0)} ${steps.map(i => side(i, turn(i))).join(' ')} C${36 + turn(rings) * 22} ${end + 16} 44 ${end + 22} 36 ${end + 22}`
+    + ` C28 ${end + 22} ${36 - turn(rings) * 22} ${end + 16} 36 ${end} ${steps.reverse().map(i => back(i, -turn(i))).join(' ')}`
+    + ` C14 16 28 2 36 2 C44 2 58 16 36 ${y(0)} Z`;
+  return ['start', 'end'].map(at => svg('svg', { viewBox: `0 0 72 ${end + 24}`, width: 72, height: end + 24, class: 'muggu kolam-margin', 'data-at': at, 'aria-hidden': 'true', focusable: 'false' },
+    [svg('path', { class: 'muggu-line', d }), ...Array.from({ length: rings }, (_, i) => svg('circle', { cx: 36, cy: y(i) + L / 2, r: 3, class: 'muggu-dot' }))]));
 }

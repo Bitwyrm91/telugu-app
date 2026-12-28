@@ -210,11 +210,9 @@ function renderChoice(ex, el, onAnswer, cx) {
   let chosen = -1, done = false;
   let prompt, pair = null;
   if (sound) {
-    const hint = hasAudio(target) ? h('p', { class: 'en listen-hint', text: 'Listen' }) : null;
     pair = audioButtons(target, cx, { label: 'Play again', noneText: NO_AUDIO_HINT,
-      onState: s => { if (hint) hint.hidden = s === 'fail'; },
       onSkip: () => { if (done) return; done = true; onAnswer({ skip: true }); } });
-    prompt = h('div', { class: 'ex-prompt ex-prompt-listen lx-listen', 'data-card': '' }, pair, hint);
+    prompt = h('div', { class: 'ex-prompt ex-prompt-listen lx-listen', 'data-card': '' }, pair);
   } else {
     prompt = h('div', { class: 'ex-prompt lx-say', 'data-card': '' },
       h('div', { class: 'lc-well' }, teNode(ex.say || '', { class: 'te-hero' })));

@@ -10,6 +10,7 @@ import {
 } from './common.js';
 import { tileBoard } from './board.js';
 import { split } from '../aksharas.js';
+import { nextWanted } from '../grade.js';
 
 // The S6 Latin scheme, as the learner types it.
 export const SCHEME = [
@@ -138,7 +139,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     showResult(result) {
       done = true;
       const st = result.skipped ? '' : result.close ? 'close' : result.correct ? 'right' : 'wrong';
-      if (board) board.lock(st, st === 'wrong' ? offTiles(board.values(), ex.accept || []) : null);
+      const next = board && st === 'wrong' ? nextWanted(board.values(), (ex.accept || []).map(a => split(String(a.te))), { tiles: board.offered }) : null;
+      if (board) board.lock(st, st === 'wrong' ? offTiles(board.values(), ex.accept || []) : null, next && next.skipped ? next.at : -1);   // S42 R3
       if (input) { input.readOnly = true; input.dataset.state = st; }
       if (prompt.reveal) prompt.reveal();
       const it = cx.item(ex.itemIds && ex.itemIds[0]);

@@ -1,12 +1,13 @@
 // ui/load-failed.js: one way to say "a file did not arrive" (S37, ENG-09).
 //
-//   loadFailed(retry, {title, home}) -> element   the whole screen, or a card inside one
+//   loadFailed(retry, {title, home}) -> element   the whole screen, or a card inside one; its link appears when the
+//                                                 screen it leads to has really loaded (S42 S4)
 //   partMissing(retry)               -> element | null   one line when only a unit or the letters failed
 //   retryPart(load, draw)            -> the retry for it: loads again, draws the screen again, keeps the focus
 //
 // retry() may be async; when it fails too, the button comes back and the line says so.
 
-import { missingFiles } from '../content.js';
+import { loadIndex, loadLetters, missingFiles } from '../content.js';
 import { emptyKolam } from './kolam.js';
 
 function el(tag, attrs, ...kids) {
@@ -30,7 +31,25 @@ function retryButton(retry, say) {
   return b;
 }
 
-/** `title`: the screen's name as its h1 (leave it out inside a screen that has one). home: false = no way out. */
+// S42 S4: the ways out, the best one first. Each is loaded here, module and content, before it is offered: what is in
+// memory opens without a connection, and a link that ends on a second "could not load" is never shown.
+const WAYS = [
+  { hash: '#/', text: 'Go to Learn', load: () => Promise.all([import('./home.js'), loadIndex()]) },
+  { hash: '#/letters', text: 'Go to Letters', load: () => Promise.all([import('./letters.js'), loadLetters()]) },
+  { hash: '#/settings', text: 'Go to Settings', load: () => import('./settings.js') },
+];
+
+async function wayOut(home) {
+  const here = location.hash || '#/';
+  for (const w of WAYS) {
+    if (w.hash === here || (w.hash === '#/' && !home)) continue;
+    try { await w.load(); } catch { continue; }
+    return el('a', { class: 'btn btn-quiet', href: w.hash }, w.text);
+  }
+  return null;
+}
+
+/** `title`: the screen's name as its h1 (leave it out inside a screen that has one). home: false = this is Learn itself. */
 export function loadFailed(retry, { title = '', home = true } = {}) {
   const text = el('p', {}, 'Could not load this. Check your connection.');
   // S41 N3: a whole screen that failed shows the main navigation, a lesson too; a new try has the screen's own layout
@@ -42,7 +61,7 @@ export function loadFailed(retry, { title = '', home = true } = {}) {
   if (title) box.append(el('h1', { class: 'screen-title' }, title));
   box.append(text, retryButton(again, t => { text.textContent = t; }));
   queueMicrotask(() => tabs(true));   // on the page by then, unless the learner has left it
-  if (home) box.append(el('a', { class: 'btn btn-quiet', href: '#/' }, 'Go to Learn'));
+  wayOut(home).then(a => { if (a) box.append(a); });
   return box;
 }
 

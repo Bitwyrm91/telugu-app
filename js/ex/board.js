@@ -133,8 +133,10 @@ export function tileBoard(tiles, opts) {
     line,
     bank,
     values: () => placed.map(p => tiles[p.i].value),
+    offered: tiles.map(t => t.value),
     // S26 rule 2, S38 V11: marks[i] false leaves placed tile i neutral; only an off tile is red, with a cross
-    lock(state, marks = null) {
+    // gap: S42 R3: the index where a word is left out; a small dashed place stands there
+    lock(state, marks = null, gap = -1) {
       locked = true;
       for (const b of bankBtns) b.disabled = true;
       // design 4 #6: once graded, the used tiles' ghosts leave the pool (an empty pool goes too)
@@ -146,6 +148,11 @@ export function tileBoard(tiles, opts) {
         p.node.classList.add(`is-${state}`);
         if (state === 'wrong') p.node.append(h('span', { class: 'tile-mark', 'aria-hidden': 'true' }, icon('cross')));
       });
+      if (gap >= 0) {
+        const tall = line.offsetHeight, hole = h('span', { class: 'tile-gap', 'aria-hidden': 'true' });
+        line.insertBefore(hole, placed[gap] ? placed[gap].node : null);
+        if (line.offsetHeight > tall) hole.remove();   // no new row for it: the sheet says it in words
+      }
       line.dataset.state = state || '';
     },
     destroy() { document.removeEventListener('keydown', onKey); },

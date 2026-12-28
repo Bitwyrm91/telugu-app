@@ -37,12 +37,13 @@ const SCREENS = {
   review: ['review', 'Review', 'nav'],     // S11 F2 (a run inside it switches to 'focus' itself)
   stats: ['stats', 'Progress', 'nav'], // S11 F3
   practice: ['practice', 'Practice', 'nav'], // S27 A: the Practice tab
+  two: ['two', 'Which of the two?', 'focus'],   // S42 T5
 };
 
 // Which main-navigation entry a route belongs to.
 const NAV_OF = { home: 'home', notes: 'home', letters: 'letters', settings: 'settings' };
 // S27 A: every practice mode lights up Practice (writing too, walk S22)
-for (const r of ['practice', 'review', 'write', 'writeItem', 'talk', 'talkRun', 'phrases', 'game']) NAV_OF[r] = 'practice';
+for (const r of ['practice', 'review', 'write', 'writeItem', 'talk', 'talkRun', 'phrases', 'game', 'two']) NAV_OF[r] = 'practice';
 NAV_OF.stats = 'home';   // S35: Progress opens from the Today card
 
 // S27 D: one name for letter lessons ("Letters 3", course order) in the page title too.

@@ -4,7 +4,7 @@
 import {
   h, ensureStyles, makeCtx, teWords, revealRom, tePrompt, enPrompt, listenPrompt, title,
   actionBar, showVerdict, correctAnswer, numberKeys, radioKeys, icon, autoplay, shortcutOk,
-  hasAudio, audioMsg, playWithMsg, soundOn, romGroup, showOrder,
+  hasAudio, audioButtons, NO_AUDIO_HINT, audioMsg, playWithMsg, soundOn, romGroup, showOrder,
 } from './common.js';
 
 // S41 P3: "Read this word" (a choice_te_en with `read`): Telugu alone, nothing that says it before the answer;
@@ -25,6 +25,24 @@ function readPrompt(t, cx) {
     box.style.display = '';
     box.replaceChildren(full);
     if (soundOn(cx)) autoplay(cx.item(t.itemId), cx);
+  };
+  return box;
+}
+
+// S42 T2 "What did they mean?": the sound alone. With no clip, no sound or a clip that fails the Telugu text shows;
+// else it comes with the answer.
+function meantPrompt(ex, cx) {
+  const it = cx.item(ex.audio);
+  const can = hasAudio(it) && soundOn(cx);
+  const text = h('div', { class: 'listen-text listen-meant', hidden: can }, it ? teWords(it, cx, String(it.te).trim().includes(' ') ? 'lg' : 'xl') : null);
+  const pair = audioButtons(it, cx, { label: 'Play again', noneText: NO_AUDIO_HINT, onState: s => {
+    if (s !== 'fail') return;
+    text.hidden = false;
+  } });
+  const box = h('div', { class: 'ex-prompt ex-prompt-listen', 'data-card': '' }, pair, text);
+  box.reveal = () => {
+    if (cx.verdict === false) return;   // in a lesson the sheet gives the answer, once (S39 L3)
+    text.hidden = false;
   };
   return box;
 }
@@ -50,7 +68,7 @@ export function render(exercise, el, onAnswer, ctx = {}, own = {}) {
   let chosen = -1;
   let done = false;
   const skip = () => { if (done) return; done = true; onAnswer({ skip: true }); };
-  if (ex.type === 'listen_choice') prompt = listenPrompt(ex.audio, cx, { onSkip: skip });
+  if (ex.type === 'listen_choice') prompt = ex.meaning ? meantPrompt(ex, cx) : listenPrompt(ex.audio, cx, { onSkip: skip });
   const { bar, btn } = actionBar();
   // S35 (UX-02): the romanization shows under every Telugu choice or under none
   const rom = romGroup((ex.choices || []).filter(c => c && typeof c === 'object').map(c => [c]), cx);
@@ -111,7 +129,7 @@ export function render(exercise, el, onAnswer, ctx = {}, own = {}) {
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(own.title || (ex.read && 'Read this word') || TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
+  root.append(title(own.title || (ex.read && 'Read this word') || (ex.type === 'listen_choice' && ex.meaning && 'What did they mean?') || TITLES[ex.type] || 'Choose'), prompt, list, tapMsg, bar);
   el.replaceChildren(root);
   if (ex.type === 'listen_choice') autoplay(cx.item(ex.audio), cx);
 

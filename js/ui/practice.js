@@ -21,6 +21,7 @@ import { buildList } from '../phrases.js';
 import { kolamGround } from './back.js';
 import { unsentLine } from './data-views.js';
 import { partMissing, retryPart } from './load-failed.js';
+import { pairsOf, metLetters } from './two.js';   // S42 T5
 
 let styled = false;
 function practiceStyles() {
@@ -41,6 +42,7 @@ export const PR_ICONS = {
   talk: `<path d="M4 5h11v8H9l-3 3v-3H4z" ${S}/><path d="M17 9h3v8h-2v3l-3-3h-4v-2" ${S}/>`,
   phrases: `<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" ${S}/><path d="M12 6v13" ${S}/>`,
   play: `<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z" ${S}/><path d="M12 8.5v6M9 11.5h6" ${S}/>`,
+  two: `<path d="M4 10v4h3l4 3.5v-11L7 10z" ${S}/><path d="M14.5 9.5a3.5 3.5 0 0 1 0 5M17 7a7 7 0 0 1 0 10" ${S}/>`,
   chev: `<path d="M9.5 6l6 6-6 6" ${S}/>`,
   practice: `<path d="M4 7h16M4 12h10M4 17h7" ${S}/><circle cx="18" cy="16" r="3" ${S}/>`,
 };
@@ -140,6 +142,7 @@ export function laterText(names) {
   return `${list} ${names.length === 1 && names[0] !== 'Conversations' ? 'opens' : 'open'} as you learn.`;
 }
 
+export const TWO_LINE = 'Tell letters that sound alike apart';
 export const PLAY_LINE = 'Shoot the falling words and letters';
 
 function dialoguesOf(index) {
@@ -187,7 +190,8 @@ export async function practiceState({ index = null, letters, units = null, writi
   let learnt = 0;
   try { learnt = buildList(index, units, progress.lessons || {}).entries.filter(e => e.learnt).length; } catch { learnt = 0; }
   const write = writing ? await writingState() : null;
-  const out = { review, write, talk, phrases: { learnt, partial } };
+  const two = { pairs: letters ? pairsOf(letters.letters, metLetters(progress, cards)).length : 0 };
+  const out = { review, write, talk, two, phrases: { learnt, partial } };
   out.ready = (review.due > 0 ? 1 : 0) + (writeReady(write) ? 1 : 0) + (talk.ready > 0 ? 1 : 0);
   return out;
 }
@@ -217,11 +221,12 @@ export async function render(el) {
       ['write', '#/write', 'Writing', writingText(st.write), writeReady(st.write), !!(st.write && st.write.taught)]]],
     ['talk', 'Talk', [
       ['talk', '#/talk', 'Conversations', talkText(st.talk), st.talk.ready > 0, st.talk.open > 0],
-      ['phrases', '#/phrases', 'Phrasebook', phrasesText(st.phrases), false, true]]],
+      ['phrases', '#/phrases', 'Phrasebook', phrasesText(st.phrases), false, true],
+      ['two', '#/two', 'Which of the two?', TWO_LINE, false, st.two.pairs > 0]]],
     ['fun', 'Fun', [
       ['play', '#/game', 'Sky Shield', PLAY_LINE, false, true]]],
   ];
-  const later = groups.flatMap(([, , rows]) => rows.filter(r => !r[5]).map(r => r[2]));
+  const later = groups.flatMap(([, , rows]) => rows.filter(r => !r[5] && r[0] !== 'two').map(r => r[2]));
   const list = h('div', { class: 'pr-list', 'data-practice': '' },
     ...groups.map(([key, title, rows]) => {
       const open = rows.filter(r => r[5]);

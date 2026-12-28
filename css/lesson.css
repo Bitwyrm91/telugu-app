@@ -81,6 +81,19 @@
   .lesson-stage > .ex > .intro-card, .lesson-stage > .ex > .speak-prompt, .lesson-stage > .ex > .letter-card { border: 0; padding: 8px 0; background: none; }
   .lesson > .lesson-sheet-slot > .fb, .lesson > .fb { margin-top: 4px; margin-bottom: auto; border-bottom-style: solid; border-bottom-width: 2px; border-radius: 16px; }   /* it may end above the window's edge */
 }
+/* S42 R4: from 1000 px the bare sides carry a quiet kolam braid, in the middle of each side. It takes no room and no clicks. */
+.kolam-margin { display: none; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  .kolam-margin { display: block; position: fixed; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--line); }
+  .kolam-margin[data-at="start"] { left: max(calc((100vw - 624px) / 4 - 36px), calc(50vw - 312px - 200px)); }
+  .kolam-margin[data-at="end"] { right: max(calc((100vw - 624px) / 4 - 36px), calc(50vw - 312px - 200px)); }
+  .kolam-margin .muggu-line { stroke-width: 2; }
+}
+/* S42 R4: the question in Telugu is what a wide window has room for */
+@media (min-width: 768px) and (min-height: 700px) {
+  .lesson .ex .ex-prompt .te.te-xl { font-size: 3.5rem; }
+  .lesson .ex .ex-prompt .te.te-lg { font-size: 2.5rem; }
+}
 .lesson-ack { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-ack[hidden] { display: none; }
 /* S41 M6: it lies over the progress line, so the step under the bar stays where it was; a line too long for that (large
@@ -199,7 +212,7 @@
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
-.fb.fb-brief:not([data-open]) .why-mean { display: none; }
+.fb.fb-brief:not([data-open]) :is(.why-mean, .why-next) { display: none; }
 /* a phone on its side: the reason and the answer side by side keep the sheet low */
 @media (max-height: 30em) and (min-width: 40em) {
   .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 24px; }
@@ -265,7 +278,14 @@
 @media (max-width: 480px) { .fb-actions .btn { flex: 1; } }
 .fb-continue.cont-right { background: var(--right); border-color: var(--right); color: var(--on-primary); }
 .fb-continue.cont-close { background: var(--close); border-color: var(--close); color: var(--on-primary); }
-.fb-continue.cont-wrong { background: var(--wrong); border-color: var(--wrong); color: var(--on-primary); }
+/* S42 R5: after a wrong answer it is the app's usual button; red would read as a warning */
+/* S42 R1: the tick and the answer settle within 200 ms; the sheet and its button stand still */
+@media (prefers-reduced-motion: no-preference) {
+  .fb-right .fb-icon { animation: fb-tick .18s cubic-bezier(.2, .8, .3, 1.3); }
+  .fb-right .fb-answer { animation: fb-drop .18s ease-out; }
+  @keyframes fb-tick { from { transform: scale(.5); } }
+  @keyframes fb-drop { from { transform: translateY(-4px); } }
+}
 
 /* report + leave sheets */
 .rp-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: color-mix(in srgb, var(--ink) 40%, transparent); }
@@ -288,17 +308,20 @@
 
 /* summary (DESIGN 7) */
 .lesson-summary { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-block: 16px 24px; text-align: center; }
-/* S35 "Lesson end": the muggu is a small mark beside the title, the hero is what the learner can do now */
-.sum-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; text-align: start; }
-/* S38 V6: the unit's kolam opens the page: the drawing, the title under it, both on the page's axis */
-.sum-head:has(.end-art) { flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
+/* S42 R2: one end screen for a lesson, a review and a conversation, everything on the page's axis (a list in its card
+   keeps its left edge): the headline, the drawing, up to three facts, one filled button and one link, other ways on under them */
+.sum-head { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .sum-head .end-art { flex: none; max-width: 100%; }
 /* S39 L7: a short screen: the drawing gives way before anything is cut by the bar (endAtRest in ex/common.js) */
 [data-rest="1"] .end-art { width: 96px; height: 96px; }
 [data-rest="2"] .end-art { width: 64px; height: 64px; }
 [data-rest="2"] .sum-head { gap: 4px; }
-.sum-title { margin: 0; }
-.sum-hero { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: start; }
+[data-rest="2"] .sum-hero { gap: 8px; padding-block: 12px; }
+[data-rest="2"] .sum-can + .sum-tonight { padding-top: 8px; }
+.sum-title { margin: 0; text-wrap: balance; }
+.sum-title:focus { outline: none; }
+.two[data-part="end"] > .lesson-top { display: none; }
+.sum-hero { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .sum-can { margin: 0; display: flex; flex-direction: column; gap: 2px; }
 .sum-can-label { color: var(--ink-2); font-weight: 600; }
 .sum-can-what { font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; text-wrap: balance; }
@@ -314,19 +337,24 @@
 .sum-unit-letters { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .sum-can + .sum-tonight { border-top: 1px solid var(--line); padding-top: 16px; }
 .sum-tonight .caption, .sum-tonight .en { margin: 0; }
-.sum-tonight .stack-row { align-items: flex-start; flex-wrap: wrap; }
-.sum-tonight .stack { min-width: 0; align-items: flex-start; }
-.sum-tonight .stack-row > .stack { flex: 1 1 8.5rem; }   /* S38 W: goes under the play button at 200 % text */
-.sum-line { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0; width: 100%; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.sum-line > span { white-space: nowrap; }
-.sum-line > span:not(:last-child)::after { content: "\00b7"; margin-inline: 8px; }   /* S39 L7: the dot stays with what is before it */
+.sum-tonight .stack-row { align-items: flex-start; justify-content: center; flex-wrap: wrap; }   /* the sign beside the Telugu line */
+.sum-tonight .stack { min-width: 0; align-items: center; text-align: center; }
+.sum-tonight .tew, .sum-tonight .tew-word { justify-content: center; align-items: center; text-align: center; }
+.sum-tonight .stack-row > .stack { flex: 0 1 auto; }   /* S38 W: goes under the play button at 200 % text */
+.sum-line { display: flex; align-items: stretch; justify-content: center; gap: 8px 0; margin: 0; width: 100%; max-width: 440px; font-variant-numeric: tabular-nums; }
+.sum-line > span { flex: 1 1 0; min-width: 0; padding-inline: 8px; color: var(--ink-2); text-wrap: balance; }
+.sum-line > span:only-child { flex: 0 1 auto; }
+.sum-line > span + span { border-inline-start: 1px solid var(--line); }
+.sum-line strong { color: var(--ink); font-weight: 700; }
+.sum-mark { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 8px 16px; border-radius: 12px; background: var(--primary-bg); color: var(--ink); font-weight: 700; }
 .sum-hero:has(.sum-togo) { gap: 4px; }
 .sum-togo-sub { margin: 0; color: var(--ink-2); }
 .sum-togo { margin: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; }
-.sum-revisit { width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: start; }
+.sum-revisit { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .sum-h2 { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
-.sum-words { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.sum-word { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; }
+.sum-words { list-style: none; margin: 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: start; display: flex; flex-direction: column; }
+.sum-word + .sum-word { border-top: 1px solid var(--line); }
+.sum-word { padding: 12px 0; display: flex; flex-direction: column; align-items: flex-start; }
 .sum-word .stack { align-items: flex-start; gap: 2px; }
 /* design 3 #7: Telugu, romanization and English share one left edge, with even gaps */
 .sum-word .tew { justify-content: flex-start; }
@@ -338,23 +366,30 @@
 .sum-letter .stack { gap: 0; }
 .lesson-summary .sum-letter .te.te-lg { line-height: 1.5; padding-block: 0; }
 /* design 3 #7: Continue stays reachable without scrolling (a sticky bar at the bottom of the screen) */
-.sum-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; position: sticky; bottom: 0; z-index: 2;
+.sum-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; position: sticky; bottom: 0; z-index: 2;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
-/* S26 follow-ups: the link to Review's mistakes list, and Home's "Daily goal met" line */
-.sum-review-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.sum-goal { display: flex; width: 100%; align-items: center; gap: 8px; margin: 0; color: var(--primary); font-weight: 600; }
+.sum-actions .btn { width: 100%; max-width: 360px; }
+.sum-actions .btn-quiet, .sum-ways .btn { min-height: 48px; text-decoration: underline; text-underline-offset: 3px; }
+.sum-ways { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.sum-ways:empty { display: none; }
+.sum-ways .btn { width: auto; border-color: transparent; background: none; color: var(--primary); padding-inline: 8px; }
+/* large text: the buttons come after what they follow; nothing is covered by a bar */
+@media (max-width: 14.99875em), (max-height: 24em) {
+  .sum-actions { position: static; box-shadow: none; background: none; }
+  .lesson-summary .end-art { width: 96px; height: 96px; }
+}
+@media (max-width: 14.99875em) { .sum-line { flex-direction: column; } .sum-line > span + span { border: 0; } }
+.sum-goal { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; margin: 0; color: var(--primary); font-weight: 600; }
 .sum-goal-tick { width: 18px; height: 18px; flex: none; color: var(--primary); }
-.sum-actions .btn { min-width: 200px; }
-@media (max-width: 480px) { .sum-actions .btn { width: 100%; } }
 /* S39 L7: "More below" stands on the bar while the page goes on under it */
 .btn.end-more { position: sticky; z-index: 2; width: 100%; min-height: 48px; margin-bottom: -16px; display: flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: 0; background: var(--bg); box-shadow: 0 -1px 0 var(--line); font-size: var(--en-small); }
 .end-more + .sum-actions { box-shadow: none; padding-top: 4px; }
 /* S20 lesson-to-writing bridge: one quiet card under Continue */
-.sum-meet { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: start; }
+.sum-meet { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .sum-meet-h { margin: 0; font-size: 1rem; font-weight: 600; }
 .sum-meet-note { margin: 0; color: var(--ink-2); font-size: 0.875rem; }
-.sum-meet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sum-meet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
 .sum-meet-more { color: var(--ink-2); font-size: 0.875rem; }
 /* S26 rule 7: each letter chip has its own 44 px play control */
 .sum-meet-item { display: inline-flex; align-items: center; gap: 4px; padding-inline-end: 8px; border: 1px solid var(--line); border-radius: 22px; min-height: 44px; }
@@ -363,7 +398,7 @@
 .sum-meet-play:disabled { opacity: 0.4; cursor: default; }
 .sum-meet-play svg { inline-size: 20px; block-size: 20px; }
 .sum-meet-go { min-height: 44px; }
-.lesson-summary .ww-read { width: 100%; align-items: flex-start; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: start; }
+.lesson-summary .ww-read { width: 100%; align-items: center; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
 .lesson-summary .ww-read .ww-h2 { font-size: 1rem; font-weight: 600; }
 .lesson-summary .ww-write-this { gap: 8px; }
 
@@ -406,6 +441,3 @@
   .fb-actions > .fb-more > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 }
 
-@media (max-width: 14.99875em) {
-  .sum-actions .btn { min-width: 0; width: 100%; }
-}

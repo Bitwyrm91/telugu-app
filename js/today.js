@@ -174,6 +174,11 @@ export function plan(facts = {}) {
   const waits = !!(f.lesson && !f.reads && !f.partial && due.total && due.total + reviewed > PILE && reviewed < 2 * REVIEW_RUN
     && !(f.run && f.run.key !== 'review') && (comeback || f.firstDayBack || f.lately));
 
+  // S42 T1: no word lesson is left and a pile still waits after the day's first review: the second one comes next.
+  // Never a third by itself.
+  const second = !f.lesson && !f.partial && reviewed >= REVIEW_RUN && reviewed < 2 * REVIEW_RUN && due.total > PILE
+    && !(f.run && f.run.key === 'review');
+
   // ---- what is left, most useful first ----
   const todo = [];
   if (comeback && f.talk.last) todo.push(talkRow(f.talk.last, 'A conversation you know'));
@@ -199,17 +204,22 @@ export function plan(facts = {}) {
     if (f.letters && (next || !f.lesson) && !f.reads) { if (!held) todo.push(lessonRow('letters', f.letters)); }
     else if (f.lesson) todo.push(lessonRow('lesson', f.lesson));
   }
+  // before writing and conversation; only a half-done lesson goes first
+  if (second) {
+    todo.splice(todo[0] && todo[0].go === 'Continue' ? 1 : 0, 0, { key: 'review', title: 'One more review', href: '#/review', go: 'Start',
+      secs: inReview * CARD_SECS, note: pileNote(due, inReview, f.partial) });
+  }
   // on its day writing comes before a new conversation, and before a second lesson
   if (turn) {
     const last = todo[todo.length - 1];
-    const second = (talkFirst || (f.doneToday || []).length) && last && (last.key === 'lesson' || last.key === 'letters') && last.go !== 'Continue';
-    todo.splice(second ? todo.length - 1 : todo.length, 0, writing);
+    const extra = (talkFirst || (f.doneToday || []).length) && last && (last.key === 'lesson' || last.key === 'letters') && last.go !== 'Continue';
+    todo.splice(extra ? todo.length - 1 : todo.length, 0, writing);
   }
   if (chat && !talkFirst && (chat === f.talk.fresh || f.allDone)) todo.push(chatRow(chat));
   if (writing && !turn) todo.push(writing);
   if (f.allDone || !todo.length) todo.push({ key: 'game', title: 'Sky Shield', note: 'A quick game', href: '#/game', go: 'Play', secs: GAME_SECS });
   // the review is done, a pile is left and only a game would follow: a second review helps more
-  if (todo[0].key === 'game' && !few) {
+  if (todo[0].key === 'game' && !few && reviewed < 2 * REVIEW_RUN) {
     todo.unshift({ key: 'review', title: 'One more review', href: '#/review', go: 'Start', secs: inReview * CARD_SECS, note: pileNote(due, inReview, f.partial) });
   }
   // nothing waits, but there are words: going over them beats a game as the only thing on offer
@@ -246,7 +256,11 @@ export function plan(facts = {}) {
     lead = f.letters ? 'You have done every word lesson.' : 'You have done every lesson.';
   } else if (due.total > PILE && !reviewedToday && !left.some(r => r.key === 'review')) lead = pile;   // else its row says it
   if (waits && !(f.doneToday || []).length) lead = [lead, 'A new lesson comes after the reviews.'].filter(Boolean).join(' ');
-  if (held && !comeback) lead = [lead, 'New letters wait until you have less to review.'].filter(Boolean).join(' ');
+  // S42 T1: what really happens: the letters come today when the reviews that are left bring the pile down enough
+  const runs = held ? Math.max(0, 2 - Math.floor(reviewed / REVIEW_RUN)) : 0;
+  const after = runs && due.total - inReview <= PILE ? 'New letters come after the review.'
+    : runs > 1 && due.total - 2 * REVIEW_RUN <= PILE ? 'New letters come after the reviews.' : 'New letters wait until you have less to review.';
+  if (held && !comeback) lead = [lead, after].filter(Boolean).join(' ');
   return {
     rows, main: finished.length, mins, title, lead, comeback, allDone: !!f.allDone, goal,
     streak: { text: streakText(f.days, f.practised), rest: !!(f.rest && num(f.days) >= 2) },

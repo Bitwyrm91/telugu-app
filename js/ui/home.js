@@ -448,8 +448,17 @@ function todayRow(r, isMain) {
     h('a', { class: 'btn btn-main today-go', href: hrefOf(r), 'aria-label': `${r.go}: ${r.title}` }, r.go));
 }
 
-function todayCard(p) {
-  const g = p.goal;
+// S42 S6: what waits for review is said once: a review row with "15 now, 31 more after" needs no sentence above it
+// and no "15 more" in the row under it
+function saidOnce(p) {
+  const at = p.rows.findIndex(r => !r.done && r.key === 'review' && /^\d+ now, \d+ more after$/.test(r.note || ''));
+  if (at < 0) return p;
+  return { ...p, lead: p.lead ? p.lead.replace(/^\d+ to review\.(?: Start with \d+\.)?\s*/, '') : p.lead,
+    rows: p.rows.map((r, i) => (i > at && r.key === 'review' && /^\d+ more$/.test(r.note || '') ? { ...r, note: null } : r)) };
+}
+
+function todayCard(plan) {
+  const p = saidOnce(plan), g = p.goal;
   const fill = h('span', { class: 'home-goal-fill' });
   fill.style.setProperty('--goal', String(Math.min(1, g.done / g.goal)));
   const progress = p.streak.text || 'Progress';

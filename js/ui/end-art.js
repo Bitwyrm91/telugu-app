@@ -6,9 +6,14 @@
 //     weak         a run worth another round: nothing is lit up or drawn in
 //     size         'small' for a header (nothing moves), else the big one of a lesson's end
 //     fresh        false when the lesson was already finished before: nothing is drawn in
+//     share        {right, of, clean}: S42 R2, the end of a run: as full as what was right in it; `clean` (nothing missed)
+//                  closes the ring and draws the last loop in. Takes the place of done and total.
+//   endFacts, endMark: the plain facts under it, one shape for a lesson, a review and a conversation
 //
 // Decorative (aria-hidden): the page says the same in words. It brings its own size and colours (tokens), so a
 // screen needs no stylesheet for it; class `end-art` is there for one that wants its own size.
+
+import { current, practised } from '../streak.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const DRAW_MS = 800;      // today's loop
@@ -42,16 +47,39 @@ function rim(parts) {
   return `${d} Z`;
 }
 
-export function endArt({ done, total, weak = false, size = '', fresh = true } = {}) {
+/** S42 R2: a long run of days, on the end screen of the session that reached it: practised that day for the first time. */
+const LONG_RUN = [7, 14, 30, 50, 100];   // then every 100, as in home-notices.js
+export function endMark(before, after, today) {
+  const run = current(after, today);
+  if (practised(after, today) <= practised(before, today) || !(LONG_RUN.includes(run) || (run > 100 && run % 100 === 0))) return null;
+  return `You reached a ${run}-day streak`;
+}
+
+/** At most three plain facts, [[class, text], ...]; the empty ones left out. A number stands out, the words follow it. */
+export function endFacts(facts) {
+  const p = document.createElement('p');
+  p.className = 'sum-line';
+  for (const [cls, text] of facts.filter(f => f && f[1]).slice(0, 3)) {
+    const s = document.createElement('span'), n = String(text).match(/^\d+( of \d+|(?=-day))?/);
+    s.className = cls;
+    if (n) { const b = document.createElement('strong'); b.textContent = n[0]; s.append(b); }
+    s.append(String(text).slice(n ? n[0].length : 0));
+    p.append(s, ' ');
+  }
+  return p;
+}
+
+export function endArt({ done, total, weak = false, size = '', fresh = true, share = null } = {}) {
+  if (share) { done = share.right; total = share.of; }
   const small = size === 'small';
   const lessons = Math.max(0, Math.round(Number(total) || 0));
   const all = lessons || 8;
-  const parts = Math.max(4, Math.min(MAX_PARTS, all));
+  const parts = share ? 8 : Math.max(4, Math.min(MAX_PARTS, all));
   const count = Math.max(0, Math.min(all, lessons ? Math.round(Number(done) || 0) : all));
-  const whole = count >= all;
+  const whole = share ? !!share.clean : count >= all;
   // a unit with other than 4 to 14 lessons: the loops share them out, and only all of them close the ring
-  const lit = whole ? parts : Math.min(parts - 1, count ? Math.max(1, Math.round((count / all) * parts)) : 0);
-  const today = !weak && fresh && lessons && !small && lit ? lit - 1 : -1;
+  const lit = whole ? parts : share ? (count >= all ? parts : Math.min(parts - 1, Math.round((count / all) * parts))) : Math.min(parts - 1, count ? Math.max(1, Math.round((count / all) * parts)) : 0);
+  const today = !weak && fresh && lessons && !small && lit && (!share || whole) ? lit - 1 : -1;
   const line = small ? 7 : 3.4;
 
   const svg = node('svg', { viewBox: '0 0 200 200', class: `end-art${small ? ' end-art-small' : ''}`, 'aria-hidden': 'true', focusable: 'false',
@@ -68,7 +96,7 @@ export function endArt({ done, total, weak = false, size = '', fresh = true } = 
     const d = loop(parts, i * step);
     const [x, y] = polar(60, i * step);
     if (i < lit) {
-      const wash = node('path', { d, fill: i === today ? 'var(--accent)' : 'var(--primary-bg)', 'fill-opacity': i === today ? '.38' : '.8' });
+      const wash = node('path', { d, fill: i === today && !share ? 'var(--accent)' : 'var(--primary-bg)', 'fill-opacity': i === today && !share ? '.38' : '.8' });
       const stroke = node('path', { d, class: 'end-art-loop', 'data-i': i });
       fills.append(wash);
       lines.append(stroke);

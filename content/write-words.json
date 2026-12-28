@@ -89,7 +89,7 @@
     "న్నా",
     "ను"
    ],
-   "gloss": "I'm fine",
+   "gloss": "I’m fine",
    "rom": "bāgunnānu",
    "lesson": "u01.l1",
    "unit": "u01",
@@ -158,7 +158,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/b14f76eff16a273b.f.mp3?v=f130e2b9",
+    "m": "../audio/u01/c5d0b42e18bb2d40.m.mp3?v=fc7759cb"
+   },
    "base": [
     "ma",
     "ra"
@@ -243,7 +246,7 @@
     "కా",
     "దు"
    ],
-   "gloss": "no, it isn't",
+   "gloss": "no, it isn’t",
    "rom": "kādu",
    "lesson": "u01.l2",
    "unit": "u01",
@@ -444,7 +447,7 @@
     "లే",
     "దు"
    ],
-   "gloss": "it's okay, no problem",
+   "gloss": "it’s okay, no problem",
    "rom": "parvālēdu",
    "lesson": "u01.l3",
    "unit": "u01",
@@ -516,7 +519,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/b57a7933b801db71.f.mp3?v=43e28d29",
+    "m": "../audio/u01/93ac53c56f030b1b.m.mp3?v=1b04ebc5"
+   },
    "base": [
     "na",
     "ka"
@@ -542,7 +548,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/ba0f3f0e75d457be.f.mp3?v=66fd66f7",
+    "m": "../audio/u01/acf53454ace31c3e.m.mp3?v=7eca4451"
+   },
    "base": [
     "ta",
     "la",
@@ -569,7 +578,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/1a4165a05c6b23f0.f.mp3?v=367dc01b",
+    "m": "../audio/u01/6830c7ab414a88dd.m.mp3?v=94b4b6e4"
+   },
    "base": [
     "va",
     "cha"
@@ -621,13 +633,16 @@
     "లే",
     "దు"
    ],
-   "gloss": "didn't become",
+   "gloss": "didn’t become",
    "rom": "kālēdu",
    "lesson": "u01.l4",
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/4205184fcc83c325.f.mp3?v=4b43c7b2",
+    "m": "../audio/u01/12ef00f03c732656.m.mp3?v=274955e7"
+   },
    "base": [
     "ka",
     "la",
@@ -656,7 +671,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/129a70b88d755e03.f.mp3?v=c9263487",
+    "m": "../audio/u01/ef7ef5ce3bec7476.m.mp3?v=e3d48b2a"
+   },
    "base": [
     "ma",
     "la",
@@ -685,7 +703,10 @@
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/155e744a1590537e.f.mp3?v=3158e604",
+    "m": "../audio/u01/b44294a5bc591548.m.mp3?v=b3d37f52"
+   },
    "base": [
     "cha",
     "pa",
@@ -737,7 +758,7 @@
     "స్తా",
     "ను"
    ],
-   "gloss": "goodbye (\"I'll go and come back\")",
+   "gloss": "goodbye (“I’ll go and come back”)",
    "rom": "veḷḷostānu",
    "lesson": "u01.l5",
    "unit": "u01",
@@ -777,13 +798,16 @@
     "లు",
     "ద్దాం"
    ],
-   "gloss": "let's meet",
+   "gloss": "let’s meet",
    "rom": "kaluddām",
    "lesson": "u01.l5",
    "unit": "u01",
    "also": [],
    "source": "token",
-   "audio": null,
+   "audio": {
+    "f": "../audio/u01/94139c3c141e15da.f.mp3?v=5ec3814c",
+    "m": "../audio/u01/d5f0097269a374f6.m.mp3?v=dcfd2958"
+   },
    "base": [
     "ka",
     "la",
@@ -931,7 +955,7 @@
     "మా",
     "మ"
    ],
-   "gloss": "mother's brother; father-in-law",
+   "gloss": "mother’s brother; father-in-law",
    "rom": "māma",
    "lesson": "u01.a1",
    "unit": "u01",
@@ -1447,7 +1471,7 @@
     "కా",
     "దా"
    ],
-   "gloss": "it isn't?",
+   "gloss": "it isn’t?",
    "rom": "kādā?",
    "lesson": "u02.l5",
    "unit": "u02",
@@ -2109,7 +2133,7 @@
     "అ",
     "త్త"
    ],
-   "gloss": "father's sister; mother-in-law",
+   "gloss": "father’s sister; mother-in-law",
    "rom": "atta",
    "lesson": "u04.a3",
    "unit": "u04",

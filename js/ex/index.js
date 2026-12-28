@@ -41,6 +41,7 @@ export function moduleFor(type) {
 
 export async function render(exercise, el, onAnswer, ctx = {}) {
   let mod = STATIC[exercise.type];
+  if (exercise.recall) mod = await import('./letter-type.js');   // S42 T6: a letter's sound typed, not picked
   if (!mod && LATER[exercise.type]) mod = await import(LATER[exercise.type]);
   if (!mod) throw new Error(`ex: unknown exercise type ${exercise.type}`);
   return mod.render(exercise, el, onAnswer, ctx);

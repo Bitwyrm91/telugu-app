@@ -127,7 +127,8 @@ export async function render(el) {
 
   const tile = (cls, num, label) => h('li', { class: `st-tile ${cls}` },
     h('span', { class: 'st-num', text: num }), h('span', { class: 'st-label', text: label }));
-  const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const count = n => n.toLocaleString('en-GB');   // 12,350
+  const days = n => `${count(n)} ${n === 1 ? 'day' : 'days'}`;
   const bar = (cls, label, a, b) => h('li', { class: `st-bar-row ${cls}` },
     h('div', { class: 'st-bar-head' }, h('span', { text: label }), h('span', { text: `${a} of ${b}` })),
     h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('span', { style: `width:${b ? Math.round((a / b) * 100) : 0}%` })));
@@ -168,6 +169,15 @@ export async function render(el) {
       h('span', { class: 'visually-hidden', text: `${said}${d.date === today ? ' (today)' : ''}: ${d.done ? 'done' : 'not done'}` }));
   });
   const goal = goalText(st.goal);
+  // S38: the run may start again, the days practised never fall. S42 S5: each fact once: the same number of days is not
+  // said twice, and "days" stands in one of the two only
+  const twice = st.current === st.practised;
+  const totals = [
+    st.current ? tile('st-current', days(st.current), 'Streak') : null,
+    st.practised && !twice ? tile('st-practised', count(st.practised), 'Days practised') : null,
+    st.longest > st.current ? tile('st-longest', count(st.longest), 'Longest streak') : null,
+    st.secs >= 60 ? tile('st-time', fmtTime(st.secs), 'Time spent') : null,
+    st.xpTotal ? tile('st-xp-total', count(st.xpTotal), 'XP') : null].filter(Boolean);
   const more = goalMore(st.goal, ((store.get('streak') || {}).cards || {})[today],
     whole ? dueCount(store.get('cards'), content.contentIds(units, letters), new Date()).total : Infinity);
   page.append(h('section', { class: 'st-card st-last14', 'aria-labelledby': 'st-14-h' },
@@ -175,13 +185,7 @@ export async function render(el) {
       h('p', { class: 'st-goal', 'data-met': st.goal.done >= st.goal.goal ? '' : null, text: goal })),
     more ? h('p', { class: 'st-goal-more', text: more }) : null,
     h('ol', { class: 'st-days' }, marks),
-    h('ul', { class: 'st-grid', 'aria-label': 'Totals' },
-      // S38: the run may start again, the days practised never fall
-      st.current ? tile('st-current', days(st.current), 'Streak') : null,
-      st.practised ? tile('st-practised', days(st.practised), 'Days practised') : null,
-      st.longest > st.current ? tile('st-longest', days(st.longest), 'Longest streak') : null,
-      st.secs >= 60 ? tile('st-time', fmtTime(st.secs), 'Time spent') : null,
-      st.xpTotal ? tile('st-xp-total', String(st.xpTotal), 'XP') : null)));
+    h('ul', { class: 'st-grid', 'aria-label': 'Totals', 'data-n': String(totals.length) }, totals)));
 
   if (!whole) return;
   page.append(course);

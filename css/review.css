@@ -38,7 +38,7 @@
 .rv-item .stack { min-width: 0; align-items: flex-start; text-align: start; }
 .rv-item .en { margin: 0; overflow-wrap: break-word; }
 .rv-missed { margin: 0; display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); white-space: nowrap; }
-.rv-missed-icon { width: 18px; height: 18px; color: var(--wrong); }
+.rv-missed-icon { width: 1.125rem; height: 1.125rem; color: var(--wrong); }
 
 /* S41 N4: on a wide window the mistakes stand beside the review, not under it */
 @media (min-width: 1024px) and (min-width: 64em) {
@@ -107,6 +107,6 @@
 .st-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .st-bar-row { display: flex; flex-direction: column; gap: 4px; }
 .st-bar-head { display: flex; justify-content: space-between; gap: 8px; }
-.st-bar-head span:last-child { font-weight: 600; }
+.st-bar-head span:last-child { flex: none; font-weight: 600; }
 .st-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .st-bar > span { display: block; height: 100%; background: var(--primary); border-radius: 4px; }

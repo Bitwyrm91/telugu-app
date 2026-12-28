@@ -55,6 +55,7 @@
 .ex-prompt-te { flex-flow: row wrap; justify-content: space-between; gap: 4px 12px; text-align: start; }
 .ex-prompt-te > .audio-pair { flex: none; }
 .ex-prompt-listen { padding: 16px; border-radius: 12px; background: var(--surface-2); }
+.ex-prompt-listen:not(.lb-prompt) > .audio-pair:has(> .audio-slow) ~ .listen-hint { display: none; }   /* S42 R5: the title and the button say it */
 .listen-text { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 /* audio (DESIGN 7 "Audio button") */
@@ -191,6 +192,7 @@
 .tile-mark { position: absolute; top: -10px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--wrong); color: var(--wrong-bg); box-shadow: 0 0 0 2px var(--stage, var(--bg)); }
 .tile-mark .icon { width: 16px; height: 16px; stroke-width: 3; }
 .answer-line:has(.tile-mark) { row-gap: 14px; }
+.tile-gap { align-self: stretch; width: 36px; border: 2px dashed var(--right); border-radius: 12px; }   /* S42 R3: here something is left out */
 .tile:disabled { cursor: default; color: var(--ink); }
 
 /* typed answer (DESIGN 7 "Typed answer field") */
@@ -263,11 +265,13 @@
 /* the finished board: a list, one pair in a row, all first lines on one baseline */
 .match-done { list-style: none; margin: 0 auto; padding: 4px 0; width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .match-done > li + li { border-top: 1px solid var(--border); }
-.match-row { width: 100%; min-height: 44px; margin: 0; padding: 4px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: start;
-  display: grid; grid-template-columns: 1.25rem minmax(min-content, 1.2fr) minmax(0, 1fr); column-gap: 10px; align-items: baseline; align-content: center; }
+.match-row { width: 100%; min-height: 48px; margin: 0; padding: 4px 12px 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: start;
+  display: grid; grid-template-columns: 40px minmax(min-content, 1.2fr) minmax(0, 1fr); column-gap: 10px; align-items: baseline; align-content: center; }
 button.match-row { cursor: pointer; }
-.match-row-play { align-self: center; display: inline-grid; color: var(--primary); }
-.match-row-play .icon { width: 1.125rem; height: 1.125rem; }
+/* S42 R5: the play sign as large as on every other row with a sound */
+.match-row-play { align-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--primary); }
+.match-row-play:not(:empty) { background: var(--primary-bg); }
+.match-row-play .icon { width: 24px; height: 24px; }
 .ex .match-row .te.te-sm { line-height: 1.45; padding-block: 0; }
 .match-row .tew, .match-row .tew-word { gap: 0; }
 .match-row .tew-word > .rom { margin: 0; line-height: 1.25; }
@@ -359,8 +363,8 @@ button.match-row { cursor: pointer; }
 
 /* S41 M1: no room for two columns of words: the English under its Telugu */
 @container (max-width: 12rem) {
-  .match-row { grid-template-columns: 1.25rem minmax(0, 1fr); padding-block: 8px; }
-  .match-row-play { align-self: baseline; }
+  .match-row { grid-template-columns: 28px minmax(0, 1fr); column-gap: 4px; padding-inline: 4px; padding-block: 8px; }
+  .match-row-play { align-self: start; width: 28px; height: 28px; }
   .match-row-en { grid-column: 2; margin-top: 6px; }
   .match-row .te { overflow-wrap: anywhere; }
 }
@@ -405,3 +409,36 @@ button.match-row { cursor: pointer; }
 .audio-btn .i-again { display: none; }
 [data-again]:not([data-playing]) .i-play { display: none; }
 [data-again]:not([data-playing]) .i-again { display: block; }
+
+/* ---- S42 T: the rest of a note behind "More" ---- */
+.intro-more { align-self: center; justify-self: center; }
+.intro-rest { display: flex; flex-direction: column; align-items: center; gap: 12px; outline: none; }
+.intro-rest[hidden], .intro-card[data-calm] .fb-notes { display: none; }
+.intro-rest > * { width: 100%; }
+.intro-rest > .intro-note { width: auto; }
+
+/* ---- S42 T6: a letter's sound typed (ex/letter-type.js) ---- */
+.ex-letter-type .type-field { max-width: 22rem; width: 100%; margin-inline: auto; }
+.ex-letter-type .te-hero { font-size: 4.5rem; line-height: 1.5; }
+.ex-letter-type .type-input { text-align: center; }
+.ex-letter-type .lt-hint { margin: 4px 0 0; color: var(--ink-2); text-align: center; }
+
+/* S42 R1: a right answer settles, within 200 ms and with nothing changing its place */
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-stage .choice.is-right, .lesson-stage .tile-placed.is-right { animation: ex-settle .2s ease-out; }
+  @keyframes ex-settle { 40% { transform: scale(1.025); } }
+}
+
+/* ---- S42 T5: "Which of the two?" (ui/two.js) ---- */
+.two-body { display: flex; flex-direction: column; gap: 16px; }
+.two-body > :not(.ex-actions) { margin-block: 0; }
+.two-prompt { min-height: 96px; justify-content: center; }
+.two-name { margin: 0; font-size: var(--en-h2); }
+.two-choices, .two-after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.two-choice .te { font-size: 2rem; }
+.two-after { min-height: 48px; }
+.two-both { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.two-said { min-height: 1.5em; text-align: center; }
+.two-missed { display: grid; gap: 12px; }
+.two-end .two-after { width: 100%; }
+.two-missed h3 { margin: 0; font-size: var(--en-body); }

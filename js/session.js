@@ -162,8 +162,8 @@ export function evidenceFor(exercises, results, opts = {}) {
     const ids = match ? (ex.pairs || []).filter(p => p && p.t && !p.fill).map(p => p.t.itemId) : ex.itemIds || [];
     for (const id of ids) {
       const e = out[id] || (out[id] = { type: null, produced: false });
-      if (!match || !e.type) e.type = ex.type;
-      if (MEMORY.has(ex.type) && r.state !== 'wrong') e.produced = true;
+      if (!match || !e.type) e.type = ex.recall ? 'letter_type' : ex.type;   // S42 T6
+      if ((MEMORY.has(ex.type) || ex.recall) && r.state !== 'wrong') e.produced = true;
       if (ex.read) e.read = true;   // S41 P3: "Read this word"
     }
   }
@@ -442,15 +442,18 @@ export function freezeCards(kind, cards, ids) {
     if (kind === 'lesson') row.push(last ? last.toString(36) : '');
     if (kind !== 'lesson') row.push('', c.lt || '');
     if (kind !== 'lesson' && readAt(c)) row.push(readAt(c).toString(36));
+    // S42 T2, T6: a letter that is asked from memory, a word whose listening step may ask its meaning. A run saved
+    // before has no such mark and keeps the steps it had.
+    if (kind !== 'lesson' && (!id.startsWith('L:') || srs.recallReady(c))) row[5] = 1;
     out[id] = row;
   }
   return out;
 }
 
 export function thawCards(frozen) {
-  return Object.fromEntries(Object.entries(frozen || {}).map(([id, [stability, lapses, last, lt, rd]]) => [id,
-    { fsrs: { stability }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null,
-      ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}) }]));
+  return Object.fromEntries(Object.entries(frozen || {}).map(([id, [stability, lapses, last, lt, rd, ready]]) => [id,
+    { fsrs: { stability, ...(ready ? { state: 2 } : {}) }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null,
+      ...(ready ? {} : { old: true }), ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}) }]));
 }
 
 export function loadResume(lessonId, opts = null) {

@@ -25,14 +25,14 @@
   width: 44px; height: 44px; border-radius: 50%;
   background: var(--primary-bg); color: var(--primary);
 }
-.pr-icon .icon { width: 24px; height: 24px; }
+.pr-icon .icon { width: min(1.5rem, 30px); height: min(1.5rem, 30px); }
 .pr-text { display: grid; gap: 2px; min-width: min(100%, 9em); flex: 1 1 0; }   /* a title never breaks in a word */
 .pr-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; overflow-wrap: break-word; }
 .pr-state { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); overflow-wrap: break-word; }
 /* S41 N4: something waits: the dot of the Practice tab, on the icon; the line beside it says what */
 .pr-icon { position: relative; }
 .pr-row[data-ready] .pr-icon::after { content: ''; position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
-.pr-chev { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+.pr-chev { width: 1.125rem; height: 1.125rem; flex: none; color: var(--ink-2); }
 /* S38 W: large text wraps the row; the chevron then keeps the corner beside the icon, not a line of its own */
 .pr-group { container: prg / inline-size; }
 @media (min-width: 18.75em) {   /* narrower windows place it below */

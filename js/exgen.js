@@ -20,6 +20,7 @@
 
 import { rivals } from './grade.js';
 import { readableWords, readAt } from './reading.js';
+import { recallReady } from './srs.js';
 
 const CHOICE_ROT = ['choice_te_en', 'choice_en_te', 'listen_choice'];
 const BANK_ROT = ['bank_te_en', 'bank_en_te', 'listen_bank'];
@@ -378,6 +379,47 @@ function withAgain(list, ctx, seed, find) {   // a missed "Read this word" comes
   });
 }
 
+/**
+ * S42 T2 "What did they mean?": about one in three listening steps asks for the meaning: the sound first, English to
+ * choose, the Telugu with the answer. It takes the place of a listen_choice of the same card, in a review also of a
+ * built or typed one while enough steps from memory stay. It has a random stream of its own, so the rest of the run stays
+ * as it was; a half-done one from before (`old`, session.thawCards) keeps the types it had. Only for an item met with its
+ * meaning twice: an old one, or a new one after two of its steps. Never two right meanings.
+ */
+const HEARS = new Set(['listen_choice', 'listen_bank', 'listen_type']);
+const SHOWS_MEANING = new Set(['intro', 'choice_te_en', 'choice_en_te', 'bank_te_en', 'bank_en_te', 'typein', 'match', 'say_recall']);
+function withMeanings(list, ctx, seed, find, cards = null) {
+  const rng = mulberry32((Math.trunc(Number(seed) || 0) ^ 0x3c6ef372) >>> 0);
+  const met = new Map(), able = [];
+  const saw = id => met.set(id, (met.get(id) || 0) + 1);
+  const shownAt = new Map();   // a word is a choice only after its own card
+  list.forEach((ex, k) => {
+    const id = (ex.itemIds || [])[0];
+    if (ex.type === 'intro') shownAt.set(id, k);
+    if (cards && (cards[id] || {}).lt === 'listen_choice') return;   // never the last kind again (S32 rule 20)
+    if ((ex.type === 'listen_choice' || (cards && HEARS.has(ex.type) && !(cards[id] || {}).old)) && find(id) && (ex.isNew === false || (met.get(id) || 0) >= 2)) able.push(k);
+    if (ex.type === 'match') for (const p of ex.pairs || []) { if (p && p.t) saw(p.t.itemId); }
+    else if (SHOWS_MEANING.has(ex.type)) saw(id);
+  });
+  let left = Math.round(list.filter(ex => HEARS.has(ex.type)).length / 3);
+  const out = list.slice();
+  const mind = ex => MEMORY.has(ex.type), words = list.filter(ex => find((ex.itemIds || [])[0])).length;
+  let spare = list.filter(mind).length - Math.max(Math.ceil(list.length * MEMORY_SHARE), Math.min(WAY_MEMORY, Math.ceil(words / 2)));
+  for (const k of shuffle(able, rng).sort((a, b) => mind(list[a]) - mind(list[b]))) {
+    if (left <= 0) break;
+    if (mind(list[k]) && spare <= 0) break;
+    const it = find(list[k].itemIds[0]);
+    const said = new Set([it.te, ...(it.te_alt || [])].map(s => nfc(s).trim()));
+    const own = { ...ctx, rng, cands: () => ctx.cands().filter(c => !(shownAt.get(c.id) > k) && !sharesEn(it, c) && ![c.te, ...(c.te_alt || [])].some(s => said.has(nfc(s).trim()))) };
+    const ex = choiceEx(own, it, 'listen_choice', false, list[k].isNew);
+    if (!ex) continue;
+    if (mind(list[k])) spare--;
+    out[k] = { id: list[k].id, ...ex, meaning: true };
+    left--;
+  }
+  return out;
+}
+
 // ---- situations (S32) ----------------------------------------------------------------------
 // {id, after, who, ask, answer, others: [ids]} -> "You are speaking to <who>. <ask>" with Telugu choices.
 // Only forms the learner has met. Fewer than 3 options: topped up with other known items.
@@ -644,7 +686,7 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
       out.push({ type: 'pattern_ask', pattern: p.id, itemIds: [], isNew: false, from: a.from, en: a.choices[0].en, choices, answer: choices.indexOf(a.choices[0]) });
     }
   }
-  return withAgain(numbered(out, lessonId), ctx, opts.seed, get);
+  return withAgain(withMeanings(numbered(out, lessonId), ctx, opts.seed, get), ctx, opts.seed, get);
 }
 
 const LATE_ANY = ['listen_type', 'typein', 'bank_en_te', 'choice_en_te', 'listen_choice', 'choice_te_en'];
@@ -702,10 +744,36 @@ function pickLetters(target, cands, rng) {
 const SAME_SOUND = [['ర', 'ఱ'], ['శ', 'ష']];
 const soundsLike = (a, b) => SAME_SOUND.some(g => g.includes(nfc(a.glyph)) && g.includes(nfc(b.glyph)));
 
+// S42 T4: the letters the ear mixes up (`soundalike` in the letters file; a short and a long vowel share `confusable`).
+// Two that sound the same are never put side by side.
+const vowelish = l => l.type === 'vowel' || l.type === 'sign';
+const soundGroup = l => l.soundalike || (vowelish(l) ? l.confusable : null) || null;
+export const soundPartners = (l, taught) => (soundGroup(l) ? taught.filter(o => o.id !== l.id && o.type === l.type
+  && soundGroup(o) === soundGroup(l) && nfc(o.rom) !== nfc(l.rom) && !soundsLike(l, o)) : []);
+
+// one taught partner among the wrong answers of "Which letter did you hear?", in place of the last one
+function withPartner(target, ds, taught, twin) {
+  const partners = soundPartners(target, taught);
+  if (!partners.length || ds.some(d => partners.includes(d))) return ds;
+  const drop = ds.length > 1 && ds[ds.length - 1] === twin ? ds.length - 2 : ds.length - 1;
+  const rest = ds.filter((d, i) => i !== drop);
+  const fit = partners.filter(p => !rest.some(d => soundsLike(p, d) || nfc(d.rom) === nfc(p.rom)));
+  if (!fit.length) return ds;
+  // chosen by what stands there already: no draw from the run's stream, so the other steps stay as they were
+  const pick = fit[[...ds].reduce((n, d) => n + d.id.length + d.id.charCodeAt(0), 0) % fit.length];
+  return ds.map((d, i) => (i === drop ? pick : d));
+}
+
+/** S42 T6: the letter's sound typed in English letters, with nothing to choose from. One rule for what is accepted
+ *  (grade.checkRecall): the sound with or without its last "a", a sign also without the n that carries it. */
+export function letterRecall(l, isNew = false) {
+  return { type: 'letter_name', recall: true, itemIds: ['L:' + l.id], isNew, say: l.say, rom: l.rom, sign: ['sign', 'mark', 'final'].includes(l.type) };
+}
+
 // One letter_sound / letter_name, or null when there is no possible distractor.
 // alike (reviews): a known letter that looks like this one is always among the choices.
 function letterChoice(target, type, taught, rng, isNew, confusable = false, alike = false) {
-  let cands;
+  let cands, twin = null;
   if (confusable) {
     if (!target.confusable) return null;
     cands = shuffle(taught.filter(l => l.id !== target.id && l.confusable === target.confusable), rng);
@@ -719,15 +787,16 @@ function letterChoice(target, type, taught, rng, isNew, confusable = false, alik
     const twins = alike && target.confusable ? taught.filter(l => l.id !== target.id && l.confusable === target.confusable
       && nfc(l.rom) !== nfc(target.rom) && !(type === 'letter_sound' && soundsLike(target, l))) : [];
     if (twins.length) {
-      const twin = twins[Math.floor(rng() * twins.length)];
+      twin = twins[Math.floor(rng() * twins.length)];
       cands = [twin, ...cands.filter(l => l !== twin)];
     }
   }
   if (type === 'letter_sound') {
     cands = cands.filter((c, i) => !soundsLike(target, c) && !cands.slice(0, i).some(o => soundsLike(o, c)));
   }
-  const ds = pickLetters(target, cands, rng);
+  let ds = pickLetters(target, cands, rng);
   if (!ds.length) return null;
+  if (type === 'letter_sound' && !confusable) ds = withPartner(target, ds, taught, twin);
   const all = shuffle([target, ...ds], rng);
   const ex = { type, itemIds: ['L:' + target.id], isNew };
   if (type === 'letter_sound') {
@@ -870,7 +939,7 @@ export function forLetters(lesson, known = [], opts = {}) {
 
   K.slice(0, 2).forEach((l, k) => {
     const ex = letterChoice(l, k === 0 ? 'letter_sound' : 'letter_name', taught, rng, false);
-    if (ex) out.push(ex);
+    if (ex) out.push(k === 1 && recallReady((opts.cards || {})['L:' + l.id]) ? letterRecall(l) : ex);   // S42 T6
   });
 
   for (const l of L) {
@@ -1008,18 +1077,19 @@ export function forReview(items, pool = [], opts = {}) {
     return firstStep(ctx, it, it.kind === 'sentence' || tokenTexts(it).length > 1 ? ['bank_en_te', 'listen_type'] : ['typein', 'listen_type'],
       false, true, 'tiles');
   };
-  const recalled = ex => MEMORY.has(ex.type) || ex.type === 'letter_build';
+  const recalled = ex => MEMORY.has(ex.type) || ex.type === 'letter_build' || !!ex.recall;
   const steps = [];
   for (const it of entries) {
     const ex = isLetterObj(it) ? letterStep(it) : wordStep(it);
     if (!ex) continue;
     count.set(ex.type, (count.get(ex.type) || 0) + 1);
-    steps.push({ it, ex });
+    // S42 T6: a letter picked right twice is said from memory about every second time (the last kind of step is on the card)
+    steps.push({ it, ex: isLetterObj(it) && recallReady(cardOf(it)) ? letterRecall(it) : ex });
   }
   // (one to three cards by themselves stay as firm cards or new ones are asked)
   let short = steps.length < 4 ? 0 : Math.ceil((steps.length + (opts.situations ? 1 : 0)) * MEMORY_SHARE) - steps.filter(s => recalled(s.ex)).length;
   // first the cards that did not have such a step last time
-  const last = s => (lt(s.it) === 'letter_build' || MEMORY.has(lt(s.it)) ? 1 : 0);
+  const last = s => (lt(s.it) === 'letter_build' || lt(s.it) === 'letter_type' || MEMORY.has(lt(s.it)) ? 1 : 0);
   for (const s of steps.filter(x => !recalled(x.ex)).sort((a, b) => last(a) - last(b) || stab(b.it) - stab(a.it))) {
     if (short <= 0) break;
     const ex = fromMemory(s.it);
@@ -1057,7 +1127,8 @@ export function forReview(items, pool = [], opts = {}) {
     const s = situationFor(ctx, Array.isArray(opts.situations) ? opts.situations : []);
     if (s) out.push(s);
   }
-  return withAgain(numbered(withCards(shuffle(out, rng), tricky), 'review'), ctx, opts.seed, id => itemMap.get(id));
+  const find = id => itemMap.get(id);
+  return withAgain(withMeanings(numbered(withCards(shuffle(out, rng), tricky), 'review'), ctx, opts.seed, find, cards), ctx, opts.seed, find);
 }
 
 /** S32 rule 22: each tricky card's intro goes in early enough for two other steps before its question. */

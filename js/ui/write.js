@@ -193,9 +193,13 @@ export async function render(el, route) {
     try { title.focus({ preventScroll: true }); } catch { /* ignore */ }
   }
 
-  // a play button beside a row
+  // a play button beside a row; without a clip the row says so, as audioButtons() in ex/common.js does (S42)
   function playBtn(it) {
-    if (!soundOf(it, L.letters)) return null;
+    if (!soundOf(it, L.letters)) {
+      return h('span', { class: 'audio-pair', 'data-noaudio': '' },
+        h('span', { class: 'audio-none', text: 'no audio yet' }),
+        h('button', { type: 'button', class: 'ww-play', disabled: true, 'aria-label': 'No audio yet' }, icon('noaudio')));
+    }
     const b = h('button', { type: 'button', class: 'ww-play', 'aria-label': `Play ${nameOf(it)}` }, icon('play'));
     b.addEventListener('click', () => {
       live.textContent = '';

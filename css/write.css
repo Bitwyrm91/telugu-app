@@ -85,7 +85,7 @@
 .wl-en { font-size: var(--en-body); line-height: var(--en-body-lh); color: var(--ink); max-width: 32ch; overflow-wrap: break-word; }
 .wl-hear.audio-btn { flex: none; min-width: 44px; min-height: 44px; }
 .wl-hear.wl-play { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
-.wl-hear .icon { width: 22px; height: 22px; }
+.wl-hear .icon { width: min(1.375rem, 32px); height: min(1.375rem, 32px); }
 .wl-meaning { min-height: 44px; padding-inline: 4px; }
 .wl-sound-fail { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin-top: 4px;
   padding: 6px 10px; border-radius: 10px; background: var(--close-bg); color: var(--ink); }
@@ -159,7 +159,7 @@
 .wl-look-rom { color: var(--ink-2); font-weight: 500; padding-inline: 2px; }
 .wl-look-play { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -9px; vertical-align: middle;
   padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; }
-.wl-look-play .icon { width: 22px; height: 22px; }
+.wl-look-play .icon { width: min(1.375rem, 32px); height: min(1.375rem, 32px); }
 /* design 4 (top issue 10): the 44 px target's empty right half no longer reads as a space before the full stop */
 .wl-look-play { margin-inline-end: -11px; }
 .wl-say[data-hint] { font-weight: 600; }
@@ -204,7 +204,7 @@
 .wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-row { display: contents; }
 /* S41 N9: how it is said and what it means stay, as one line under the word; a long meaning takes a second line, never none */
 .wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-words { flex: 0 0 100%; flex-flow: row wrap; justify-content: center; align-items: baseline; gap: 0 .4em; max-width: 100%; text-align: center; line-height: 1.3; }
-.wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-words > * { font-size: clamp(19px, 6.1cqi, 24px); line-height: inherit; }
+.wl.is-tight .wl-target:has(> .wl-word-te) .wl-target-words > * { font-size: clamp(19px, 7.4cqi, 1.75rem); line-height: inherit; }
 .wl.is-tight .wl-target-te .te { line-height: 1.4; }
 .wl.is-tight .wl-target-te.wl-word-te .te { font-size: calc(var(--wl-word-px, max(clamp(32px, 9vw, 40px), 1.5rem)) * var(--wl-tight, 1)); }   /* --wl-tight: write.js, a long word beside its play button */
 .wl.is-tightest .wl-slot { min-height: 0; }
@@ -353,7 +353,7 @@
 .ww-item > .ww-cell { flex: 1 1 auto; }
 .ww-play { align-self: center; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
   border-radius: 50%; border: 2px solid var(--primary); background: var(--surface); color: var(--primary); cursor: pointer; }
-.ww-play .icon { width: 22px; height: 22px; }
+.ww-play .icon { width: min(1.375rem, 30px); height: min(1.375rem, 30px); }
 .ww-play:disabled { border-color: var(--line); color: var(--ink-2); cursor: default; }
 .ww-play:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* S25 F1: the stage in words */
@@ -370,7 +370,7 @@
 .ww-first-lead { margin: 0; }
 
 .ww-close { min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.ww-close .icon { width: 24px; height: 24px; }
+.ww-close .icon { width: min(1.5rem, 32px); height: min(1.5rem, 32px); }
 
 .ww-cell:hover { border-color: var(--primary); }
 .ww-cell:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -563,17 +563,18 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .ww-start .ww-go { min-height: 52px; }
 .ww-start .ww-intro { font-size: var(--en-body); }
 .ww-rows { display: flex; flex-direction: column; border-block: 1px solid var(--line); }
-.ww-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 4px; border: 0; background: none;
+.ww-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; background: none;
   color: var(--ink); font: inherit; font-weight: 600; text-align: start; text-decoration: none; cursor: pointer; }
 .ww-row + .ww-row { border-top: 1px solid var(--line); }
-.ww-row::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 6px; border-right: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); transform: rotate(45deg); }
+.ww-row::after { content: ''; flex: none; width: .5625rem; height: .5625rem; margin-right: 6px; border-right: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); transform: rotate(45deg); }
 .ww-row:hover, .ww-wlink:hover .ww-wen { text-decoration: underline; text-underline-offset: 3px; }
 .ww-row:focus-visible, .ww-wlink:focus-visible, .ww-copy-cell:focus-visible, .ww-more > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
 .ww-more > summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
 .ww-more > summary::-webkit-details-marker { display: none; }
-.ww-more > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin-left: 2px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); }
+.ww-more > summary::before { content: ''; flex: none; width: .5rem; height: .5rem; margin-left: 2px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); }
 .ww-more[open] > summary::before { transform: rotate(45deg); }
 .ww-free-btn { align-self: center; }
+@media (min-width: 1024px) { .ww-free-btn { align-self: flex-start; } }   /* S42: on the left edge like the rest of the wide page */
 .ww > .screen-title { margin: -8px 0 0; }   /* S39: the title at the height every second-level screen has it */
 
 .ww-wlist { list-style: none; margin: 0; padding: 0; }
@@ -615,3 +616,6 @@ html.is-writing, html.is-writing body { overscroll-behavior: none; user-select: 
 .ww-read-row { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; }
 .ww-read-row [hidden] { display: none; }
 .ww-read-ans { margin: 0; }
+/* S42 S2: the Writing screen itself fills the shell every screen has; a run of writing keeps its own width */
+.shell[data-route="write"] .ww { max-width: none; }
+@media (min-width: 720px) { .shell[data-route="write"] .ww-start .ww-go { align-self: flex-start; min-width: 16rem; } }

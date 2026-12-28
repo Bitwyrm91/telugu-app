@@ -27,6 +27,8 @@ a.talk-row:hover { border-color: var(--primary); }
 /* ---- #/talk/<id> run ---- */
 .talk-run { display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - 16px); min-height: calc(100dvh - 16px); }
 .talk-run [hidden] { display: none !important; }
+/* the end of a conversation, a lesson and a round of two sounds stand alone: nothing left to leave or to measure */
+.talk-run[data-part="summary"] > .talk-top { display: none; }
 .talk-body { display: flex; flex-direction: column; gap: 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 .talk-head { display: flex; flex-direction: column; gap: 4px; }
 .talk-title { margin: 0; font-size: var(--en-small); color: var(--ink-2); font-weight: 600; }
@@ -92,7 +94,8 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-body:has(> .talk-summary) { padding-bottom: 0; }
 .talk-summary { flex: 1 0 auto; }
 .talk-body:has(> .talk-summary) { flex: 1 0 auto; }
-.talk-summary > .talk-retry { width: 100%; padding-top: 0; text-align: start; }
+.talk-summary > .talk-retry { width: 100%; padding-top: 0; }
+.talk-summary .talk-retry-list { text-align: start; }
 .talk-summary > .sum-actions { margin-top: auto; }
 .talk-summary .sum-fraction { white-space: normal; }   /* a very narrow window: "3 of 4 right first time" may take two lines */
 .talk-extra {
@@ -128,11 +131,12 @@ a.talk-row:hover { border-color: var(--primary); }
 /* design 3 (sweep at 180 px): at 150-200 % zoom the row icon goes and the padding shrinks, so the title and the
    setting wrap at spaces and never run under the chevron */
 @media (max-width: 18.74875em) {
-  /* S40 #4: the end's heading is whole above the buttons: a smaller flower, Done and Again side by side */
+  /* S40 #4: the end's heading is whole above the buttons: a smaller flower */
   .talk-summary .sum-head .end-art { width: 80px; height: 80px; }
-  .talk-summary > .talk-end .talk-done, .talk-summary > .talk-end .talk-again { flex: 1 1 0; width: auto; }
   .talk-row { gap: 8px; padding: 12px 10px; }
   .talk-row-icon { display: none; }
   /* one long word: it must fit at 200 % text on a small phone */
   .talk-list .screen-title { font-size: 1.25rem; overflow-wrap: anywhere; }
 }
+/* S42 S2: in the wide shell two conversations side by side, so their lines stay short */
+@media (min-width: 1024px) and (min-width: 64em) { .talk-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

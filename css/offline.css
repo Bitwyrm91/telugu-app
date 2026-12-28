@@ -7,7 +7,7 @@
   padding: 4px 4px 4px 12px; border-radius: 12px;
   background: var(--primary-bg); color: var(--ink);
 }
-.update-line > .icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
+.update-line > .icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--primary); }
 .update-text { font-weight: 600; }
 .update-reload { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -19,7 +19,7 @@
 .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .dl-text { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); font-variant-numeric: tabular-nums; }
 .dl-text:empty { display: none; }
-.dl-text .icon { flex: none; width: 18px; height: 18px; }
+.dl-text .icon { flex: none; width: 1.125rem; height: 1.125rem; }
 .dl[data-dl-state="done"] .dl-text .icon { color: var(--right); }
 .dl[data-dl-state="missing"] .dl-text .icon { color: var(--ink-2); }
 .dl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -24,9 +24,9 @@ const CONTRACTIONS = {
 const ARTICLES = new Set(['a', 'an', 'the']);
 
 export function normEnglish(s) {
-  let t = String(s).toLowerCase().replace(/’/g, "'");
+  let t = String(s).toLowerCase().replace(/[‘’]/g, "'");
   t = t.replace(/\([^)]*\)/g, ' ');
-  t = t.replace(/[.,!?"]/g, '').replace(/-/g, ' ');
+  t = t.replace(/[.,!?"“”]/g, '').replace(/-/g, ' ');   // S42: the content has typographic quotes, a keyboard may not
   const toks = [];
   for (const w of t.split(/\s+/).filter(Boolean)) {
     for (const x of (CONTRACTIONS[w] || w).split(' ')) toks.push(x);
@@ -504,6 +504,50 @@ export function bankWhy(placed, accept, english = false) {
   return { why: 'missing', marks, extra: [] };
 }
 
+/**
+ * S42 R3: where an answer leaves the accepted order it follows longest, and what stands at that place.
+ * placed: tile values; accept: accepted orders (token lists or strings), the one the sheet shows first; tiles: what the
+ * bank holds (an order that cannot be built from it is not proposed). -> null, or {at: index among the placed tiles,
+ * after: the word before the place ('' at the start), next: the wanted word, got: the word placed there or null,
+ * sure: this holds for every accepted order, skipped: the rest is right, only something is left out}
+ */
+export function nextWanted(placed, accept, { english = false, tiles = null } = {}) {
+  const norm = w => (/^\s+$/.test(w) ? (english ? '' : ' ') : english ? normEnglish(w) : treatTelugu(w));
+  // an English article counts as nothing: it is said together with the word it stands before
+  const read = a => {
+    const out = [];
+    let lead = '';
+    for (const w of Array.isArray(a) ? a : english ? String(a).trim().split(/\s+/) : tokens(a)) {
+      const show = english ? String(w).replace(/[.,?!]+$/, '') : String(w), k = norm(String(w));
+      if (!k) { if (english) lead += show.trim() ? `${show} ` : ''; continue; }
+      out.push({ k, show: lead + show, last: show });
+      lead = '';
+    }
+    return out;
+  };
+  const all = (placed || []).map(v => norm(String(v))), pos = [];
+  all.forEach((k, i) => { if (k) pos.push(i); });
+  const got = pos.map(i => all[i]);
+  const orders = (accept || []).map(read).filter(o => o.length);
+  if (!orders.length || !got.length) return null;
+  const have = (tiles || []).map(v => norm(String(v)));
+  const buildable = o => {
+    const left = have.slice();
+    return o.every(w => { const i = left.indexOf(w.k); if (i < 0) return false; if (w.k !== ' ') left.splice(i, 1); return true; });
+  };
+  const usable = tiles && orders.some(buildable) ? orders.filter(buildable) : orders;
+  const same = o => { let n = 0; while (n < got.length && n < o.length && o[n].k === got[n]) n += 1; return n; };
+  const best = usable.filter(o => same(o) < o.length).reduce((b, o) => (!b || same(o) > same(b) ? o : b), null);
+  if (!best) return null;
+  const n = same(best), prev = n ? best[n - 1] : null, want = best[n];
+  let i = n;
+  for (let j = n; j < best.length && i < got.length; j += 1) if (best[j].k === got[i]) i += 1;
+  const holds = o => (!n ? o[0].k === want.k
+    : (same(o) >= n && !!o[n] && o[n].k === want.k) || o.every((w, j) => w.k !== prev.k || (!!o[j + 1] && o[j + 1].k === want.k)));
+  return { at: n < pos.length ? pos[n] : all.length, after: prev ? prev.last : '', next: want.show,
+    got: n < pos.length ? String(placed[pos[n]]) : null, twice: !!prev && prev.k === want.k, sure: orders.every(holds), skipped: i === got.length };
+}
+
 // ---- Word order (banks) -------------------------------------------------------
 
 export function tokens(te) {
@@ -557,11 +601,29 @@ function asText(answer) {
   return Array.isArray(answer) ? answer.join(' ') : String(answer ?? '');
 }
 
+/**
+ * S42 T6: a letter's sound typed in English letters. Right: its sound, with or without the last "a" (ka, k); for a sign
+ * also without the n that carries it (nā, ā). A near miss (ta for ṭa, a for ā) counts and is told, also with Strict on.
+ */
+function checkRecall(ex, text) {
+  const rom = String(ex.rom || '').normalize('NFC');
+  const forms = [rom];
+  if (/[^aāiīuūeēoōṛ]a$/.test(rom)) forms.push(rom.slice(0, -1));
+  if (ex.sign && /^n./.test(rom)) forms.push(rom.slice(1));
+  const r = checkLatin({ accept: forms.map(x => ({ te: ex.say, rom: x })) }, text, {});
+  r.typed = text.trim();
+  r.expected = { te: ex.say, rom };
+  if (r.close) r.message = 'respell';
+  r.diff = null;
+  return r;
+}
+
 export function check(exercise, answer, settings = {}) {
   const ex = exercise || {};
   if (isSkip(ex, answer)) { const r = base(); r.skipped = true; return r; }
   const type = ex.type;
 
+  if (ex.recall) return checkRecall(ex, String(answer ?? ''));
   if (CHOICE.has(type)) {
     const r = base();
     r.expected = ex.answer;

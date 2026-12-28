@@ -2,7 +2,7 @@
  "id": "u01",
  "title": "Hello",
  "section": 1,
- "scope": "Whole phrases only, learned by ear; no grammar is taught yet. Polite (-aṇḍi / mīru) forms, as used with a partner's parents and elders; the few plain phrases say who they are for.",
+ "scope": "Whole phrases only, learned by ear; no grammar is taught yet. Polite (-aṇḍi / mīru) forms, as used with a partner’s parents and elders; the few plain phrases say who they are for.",
  "names": {},
  "bank_avoid": [
   "పర్వాలేదు",
@@ -1040,20 +1040,20 @@
    "id": "u01.bagunnanu",
    "kind": "phrase",
    "te": "బాగున్నాను",
-   "en": "I'm fine",
+   "en": "I’m fine",
    "en_alt": [
     "I am fine",
-    "I'm well",
+    "I’m well",
     "I am well",
-    "I'm good",
+    "I’m good",
     "I am good",
-    "I'm doing well",
-    "I'm okay",
+    "I’m doing well",
+    "I’m okay",
     "I am okay",
-    "I'm doing fine",
-    "I'm ok",
-    "I'm alright",
-    "I'm all right",
+    "I’m doing fine",
+    "I’m ok",
+    "I’m alright",
+    "I’m all right",
     "fine"
    ],
    "te_alt": [
@@ -1655,7 +1655,7 @@
    "id": "u01.s1",
    "kind": "sentence",
    "te": "మీరు బాగున్నారా?",
-   "en": "How are you? (polite, with the word for \"you\")",
+   "en": "How are you? (polite, with the word for “you”)",
    "en_alt": [
     "are you well",
     "are you well?",
@@ -2524,26 +2524,26 @@
    "id": "u01.s3",
    "kind": "sentence",
    "te": "బాగున్నాను, మరి మీరు?",
-   "en": "I'm fine, and you?",
+   "en": "I’m fine, and you?",
    "en_alt": [
     "I am fine, and you?",
-    "I'm well, and you?",
-    "I'm good, and you?",
-    "I'm fine, what about you?",
+    "I’m well, and you?",
+    "I’m good, and you?",
+    "I’m fine, what about you?",
     "I am well, and you?",
-    "I'm fine, how about you?",
-    "I'm fine, and how are you?",
-    "I'm okay, and you?",
-    "I'm fine, you?",
+    "I’m fine, how about you?",
+    "I’m fine, and how are you?",
+    "I’m okay, and you?",
+    "I’m fine, you?",
     "I am fine, you?",
-    "I'm good, you?",
-    "I'm well, you?",
-    "I'm okay, you?",
+    "I’m good, you?",
+    "I’m well, you?",
+    "I’m okay, you?",
     "I am fine, what about you?",
     "I am fine, how about you?",
-    "I'm good, how about you?",
-    "I'm good, what about you?",
-    "I'm well, how about you?",
+    "I’m good, how about you?",
+    "I’m good, what about you?",
+    "I’m well, how about you?",
     "I am good, and you?",
     "I am okay, and you?",
     "fine, and you?",
@@ -2563,7 +2563,7 @@
     "నేను బాగున్నానండి, మరి మీరు బాగున్నారా?"
    ],
    "words": [
-    "బాగున్నాను=I'm fine",
+    "బాగున్నాను=I’m fine",
     "మరి=and, then",
     "మీరు=you (polite)"
    ],
@@ -2678,7 +2678,7 @@
       "cl-nna",
       "na"
      ],
-     "hint": "I'm fine"
+     "hint": "I’m fine"
     },
     {
      "te": "మరి",
@@ -4009,7 +4009,7 @@
    "en_alt": [
     "yeah",
     "yes it is",
-    "that's right"
+    "that’s right"
    ],
    "te_alt": [
     "ఔను",
@@ -4203,9 +4203,9 @@
    "en_alt": [
     "yes",
     "yes sir",
-    "yes ma'am",
+    "yes ma’am",
     "yes, sir",
-    "yes, ma'am"
+    "yes, ma’am"
    ],
    "te_alt": [
     "అవునండీ",
@@ -4372,14 +4372,14 @@
    "id": "u01.kadu",
    "kind": "word",
    "te": "కాదు",
-   "en": "no, it isn't",
+   "en": "no, it isn’t",
    "en_alt": [
     "no",
-    "it isn't",
+    "it isn’t",
     "it is not",
     "no, it is not",
     "not so",
-    "that's not right"
+    "that’s not right"
    ],
    "te_alt": [
     "కాదండి"
@@ -4706,7 +4706,7 @@
    "en_alt": [
     "good",
     "fine",
-    "that's good",
+    "that’s good",
     "very well",
     "that is good"
    ],
@@ -4838,18 +4838,18 @@
    "id": "u01.s4",
    "kind": "sentence",
    "te": "అవునండి, బాగున్నాను",
-   "en": "Yes, I'm fine (respectful)",
+   "en": "Yes, I’m fine (respectful)",
    "en_alt": [
-    "yes, I'm fine",
+    "yes, I’m fine",
     "yes, I am fine",
-    "yes, I'm well",
-    "yes, I'm good",
-    "yeah, I'm fine",
-    "yes, I'm okay",
+    "yes, I’m well",
+    "yes, I’m good",
+    "yeah, I’m fine",
+    "yes, I’m okay",
     "yes, I am okay",
     "yes, I am well",
     "yes, fine",
-    "yeah, I'm good"
+    "yeah, I’m good"
    ],
    "te_alt": [
     "అవునండీ, బాగున్నాను",
@@ -4861,7 +4861,7 @@
    ],
    "words": [
     "అవునండి=yes (respectful)",
-    "బాగున్నాను=I'm fine"
+    "బాగున్నాను=I’m fine"
    ],
    "chunks": [],
    "order": "fixed",
@@ -4978,7 +4978,7 @@
       "cl-nna",
       "na"
      ],
-     "hint": "I'm fine"
+     "hint": "I’m fine"
     }
    ],
    "alts": [
@@ -5557,10 +5557,10 @@
     "okay, fine",
     "ok, good",
     "all right, good",
-    "okay, that's good",
+    "okay, that’s good",
     "ok, fine",
-    "okay, it's good",
-    "ok, it's good"
+    "okay, it’s good",
+    "ok, it’s good"
    ],
    "te_alt": [
     "సరేనండీ, మంచిది"
@@ -6138,7 +6138,7 @@
    "en": "sorry, pardon me (formal)",
    "en_alt": [
     "sorry",
-    "I'm sorry",
+    "I’m sorry",
     "I am sorry",
     "pardon me",
     "forgive me",
@@ -6311,17 +6311,17 @@
    "id": "u01.parvaledu",
    "kind": "word",
    "te": "పర్వాలేదు",
-   "en": "it's okay, no problem",
+   "en": "it’s okay, no problem",
    "en_alt": [
-    "it's okay",
+    "it’s okay",
     "no problem",
-    "it's fine",
+    "it’s fine",
     "never mind",
-    "it doesn't matter",
-    "that's okay",
-    "it's all right",
+    "it doesn’t matter",
+    "that’s okay",
+    "it’s all right",
     "not bad",
-    "you're welcome",
+    "you’re welcome",
     "no worries"
    ],
    "te_alt": [
@@ -6770,7 +6770,7 @@
    "forms": [
     {
      "te": "పర్వాలేదండి",
-     "en": "it's okay (respectful)",
+     "en": "it’s okay (respectful)",
      "rom": "parvālēdaṇḍi",
      "units": [
       {
@@ -6861,23 +6861,23 @@
    "id": "u01.s6",
    "kind": "sentence",
    "te": "బాగున్నాను, థాంక్స్",
-   "en": "I'm fine, thanks",
+   "en": "I’m fine, thanks",
    "en_alt": [
     "I am fine, thanks",
-    "I'm fine, thank you",
-    "I'm well, thanks",
-    "I'm good, thanks",
-    "I'm okay, thanks",
+    "I’m fine, thank you",
+    "I’m well, thanks",
+    "I’m good, thanks",
+    "I’m okay, thanks",
     "I am okay, thanks",
-    "I'm okay, thank you",
-    "I'm well, thank you",
-    "I'm good, thank you",
+    "I’m okay, thank you",
+    "I’m well, thank you",
+    "I’m good, thank you",
     "fine, thanks",
     "fine, thank you",
     "I am fine, thank you",
     "I am well, thanks",
     "I am good, thanks",
-    "I'm ok, thanks"
+    "I’m ok, thanks"
    ],
    "te_alt": [
     "బాగున్నాను, ధన్యవాదాలు",
@@ -6895,7 +6895,7 @@
     "నేను బాగున్నానండి, ధన్యవాదాలండి"
    ],
    "words": [
-    "బాగున్నాను=I'm fine",
+    "బాగున్నాను=I’m fine",
     "థాంక్స్=thanks"
    ],
    "chunks": [],
@@ -6981,7 +6981,7 @@
       "cl-nna",
       "na"
      ],
-     "hint": "I'm fine"
+     "hint": "I’m fine"
     },
     {
      "te": "థాంక్స్",
@@ -8583,24 +8583,24 @@
    "id": "u01.s14",
    "kind": "sentence",
    "te": "పర్వాలేదండి, థాంక్స్",
-   "en": "It's okay, thanks (respectful)",
+   "en": "It’s okay, thanks (respectful)",
    "en_alt": [
-    "it's okay, thanks",
-    "it's fine, thanks",
+    "it’s okay, thanks",
+    "it’s fine, thanks",
     "no problem, thanks",
-    "it's all right, thanks",
-    "that's okay, thanks",
-    "it's okay, thank you",
-    "it's fine, thank you",
+    "it’s all right, thanks",
+    "that’s okay, thanks",
+    "it’s okay, thank you",
+    "it’s fine, thank you",
     "no problem, thank you",
     "never mind, thanks",
-    "it's ok, thanks",
-    "it's alright, thanks",
-    "that's fine, thanks",
-    "that's all right, thanks",
+    "it’s ok, thanks",
+    "it’s alright, thanks",
+    "that’s fine, thanks",
+    "that’s all right, thanks",
     "no worries, thanks",
-    "it doesn't matter, thanks",
-    "it's all right, thank you"
+    "it doesn’t matter, thanks",
+    "it’s all right, thank you"
    ],
    "te_alt": [
     "పర్వాలేదండీ, థాంక్స్",
@@ -8610,7 +8610,7 @@
     "పర్వాలేదండి, థ్యాంక్స్"
    ],
    "words": [
-    "పర్వాలేదండి=it's okay (respectful)",
+    "పర్వాలేదండి=it’s okay (respectful)",
     "థాంక్స్=thanks"
    ],
    "chunks": [],
@@ -8711,7 +8711,7 @@
       "dda",
       "sign-i"
      ],
-     "hint": "it's okay (respectful)"
+     "hint": "it’s okay (respectful)"
     },
     {
      "te": "థాంక్స్",
@@ -10034,20 +10034,20 @@
    "id": "u01.artham-kaledu",
    "kind": "sentence",
    "te": "నాకు అర్థం కాలేదు",
-   "en": "I didn't understand",
+   "en": "I didn’t understand",
    "en_alt": [
     "I did not understand",
-    "I don't understand",
+    "I don’t understand",
     "I do not understand",
-    "I didn't get it",
-    "I couldn't understand",
-    "I didn't understand that",
+    "I didn’t get it",
+    "I couldn’t understand",
+    "I didn’t understand that",
     "I did not understand that",
-    "I didn't understand you",
+    "I didn’t understand you",
     "I did not understand you",
-    "I don't understand you",
+    "I don’t understand you",
     "I do not understand you",
-    "I couldn't understand you"
+    "I couldn’t understand you"
    ],
    "te_alt": [
     "అర్థం కాలేదు",
@@ -10057,7 +10057,7 @@
    "words": [
     "నాకు=to me",
     "అర్థం=meaning",
-    "కాలేదు=didn't become"
+    "కాలేదు=didn’t become"
    ],
    "chunks": [],
    "order": "fixed",
@@ -10175,7 +10175,7 @@
       "da",
       "sign-u"
      ],
-     "hint": "didn't become"
+     "hint": "didn’t become"
     }
    ],
    "alts": [
@@ -11221,29 +11221,29 @@
    "id": "u01.s8",
    "kind": "sentence",
    "te": "సారీ, నాకు అర్థం కాలేదు",
-   "en": "Sorry, I didn't understand",
+   "en": "Sorry, I didn’t understand",
    "en_alt": [
     "sorry, I did not understand",
-    "sorry, I don't understand",
-    "sorry, I didn't get it",
+    "sorry, I don’t understand",
+    "sorry, I didn’t get it",
     "sorry, I do not understand",
-    "I'm sorry, I didn't understand",
-    "I'm sorry, I don't understand",
-    "sorry, I don't get it",
-    "pardon me, I didn't understand",
-    "excuse me, I didn't understand",
+    "I’m sorry, I didn’t understand",
+    "I’m sorry, I don’t understand",
+    "sorry, I don’t get it",
+    "pardon me, I didn’t understand",
+    "excuse me, I didn’t understand",
     "sorry, I did not get it",
-    "sorry, I didn't get that",
-    "sorry, I didn't understand that",
-    "I'm sorry, I didn't get it",
-    "sorry, I couldn't understand",
-    "sorry, I didn't understand you",
+    "sorry, I didn’t get that",
+    "sorry, I didn’t understand that",
+    "I’m sorry, I didn’t get it",
+    "sorry, I couldn’t understand",
+    "sorry, I didn’t understand you",
     "sorry, I did not understand you",
-    "sorry, I don't understand you",
+    "sorry, I don’t understand you",
     "sorry, I do not understand you",
-    "I'm sorry, I didn't understand you",
-    "I'm sorry, I don't understand you",
-    "sorry, I couldn't understand you"
+    "I’m sorry, I didn’t understand you",
+    "I’m sorry, I don’t understand you",
+    "sorry, I couldn’t understand you"
    ],
    "te_alt": [
     "సారీ, అర్థం కాలేదు",
@@ -11262,7 +11262,7 @@
     "సారీ=sorry",
     "నాకు=to me",
     "అర్థం=meaning",
-    "కాలేదు=didn't become"
+    "కాలేదు=didn’t become"
    ],
    "chunks": [],
    "order": "fixed",
@@ -11417,7 +11417,7 @@
       "da",
       "sign-u"
      ],
-     "hint": "didn't become"
+     "hint": "didn’t become"
     }
    ],
    "alts": [
@@ -13790,19 +13790,19 @@
    "id": "u01.vellostanu",
    "kind": "phrase",
    "te": "వెళ్ళొస్తాను",
-   "en": "goodbye (\"I'll go and come back\")",
+   "en": "goodbye (“I’ll go and come back”)",
    "en_alt": [
     "goodbye",
     "bye",
-    "I'll go and come back",
-    "I'll be back",
+    "I’ll go and come back",
+    "I’ll be back",
     "see you",
-    "I'm off",
+    "I’m off",
     "bye bye",
     "good bye",
     "I will go and come back",
-    "I'll go and come",
-    "I'll take my leave"
+    "I’ll go and come",
+    "I’ll take my leave"
    ],
    "te_alt": [
     "వెళ్లొస్తాను",
@@ -14228,7 +14228,11 @@
    "confidence": "checked",
    "note_forms": {
     "veḷḷostām": {
-     "te": "వెళ్ళొస్తాం"
+     "te": "వెళ్ళొస్తాం",
+     "audio": {
+      "f": "../audio/u01/7cb1b727854139e6.f.mp3?v=965ede21",
+      "m": "../audio/u01/e8c5856f33e6196f.m.mp3?v=a31b18b1"
+     }
     }
    }
   },
@@ -14238,10 +14242,10 @@
    "te": "మళ్ళీ కలుద్దాం",
    "en": "see you again",
    "en_alt": [
-    "let's meet again",
+    "let’s meet again",
     "see you",
     "see you later",
-    "we'll meet again",
+    "we’ll meet again",
     "let us meet again"
    ],
    "te_alt": [
@@ -14251,7 +14255,7 @@
    ],
    "words": [
     "మళ్ళీ=again",
-    "కలుద్దాం=let's meet"
+    "కలుద్దాం=let’s meet"
    ],
    "chunks": [],
    "order": "fixed",
@@ -14339,7 +14343,7 @@
       "sign-aa",
       "anusvara"
      ],
-     "hint": "let's meet"
+     "hint": "let’s meet"
     }
    ],
    "alts": [
@@ -15112,9 +15116,9 @@
     "ok, goodbye",
     "okay, bye",
     "ok, bye",
-    "okay, I'll go and come back",
+    "okay, I’ll go and come back",
     "all right, goodbye",
-    "okay, I'm off",
+    "okay, I’m off",
     "okay, see you",
     "fine, goodbye",
     "alright, goodbye",
@@ -15122,8 +15126,8 @@
     "all right, bye",
     "okay, bye bye",
     "ok, see you",
-    "ok, I'm off",
-    "ok, I'll go and come back"
+    "ok, I’m off",
+    "ok, I’ll go and come back"
    ],
    "te_alt": [
     "సరేనండీ, వెళ్ళొస్తాను",
@@ -15133,7 +15137,7 @@
    ],
    "words": [
     "సరేనండి=okay (respectful)",
-    "వెళ్ళొస్తాను=goodbye (I'll go and come back)"
+    "వెళ్ళొస్తాను=goodbye (I’ll go and come back)"
    ],
    "chunks": [],
    "order": "fixed",
@@ -15256,7 +15260,7 @@
       "na",
       "sign-u"
      ],
-     "hint": "goodbye (I'll go and come back)"
+     "hint": "goodbye (I’ll go and come back)"
     }
    ],
    "alts": [
@@ -15645,28 +15649,28 @@
    "en": "Good, see you again",
    "en_alt": [
     "fine, see you again",
-    "good, let's meet again",
+    "good, let’s meet again",
     "good, see you later",
-    "fine, let's meet again",
+    "fine, let’s meet again",
     "good, see you",
     "okay, see you again",
     "all right, see you again",
     "alright, see you again",
-    "okay, let's meet again",
-    "all right, let's meet again",
-    "alright, let's meet again",
+    "okay, let’s meet again",
+    "all right, let’s meet again",
+    "alright, let’s meet again",
     "fine, see you later",
     "okay, see you later",
     "fine, see you",
-    "good, we'll meet again",
+    "good, we’ll meet again",
     "good, let us meet again",
     "ok, see you again",
-    "it's good, see you again",
-    "that's good, see you again",
+    "it’s good, see you again",
+    "that’s good, see you again",
     "okay, see you",
     "ok, see you",
-    "it's good, see you",
-    "that's good, see you"
+    "it’s good, see you",
+    "that’s good, see you"
    ],
    "te_alt": [
     "మంచిది, మళ్లీ కలుద్దాం",
@@ -15680,7 +15684,7 @@
    "words": [
     "మంచిది=good, fine",
     "మళ్ళీ=again",
-    "కలుద్దాం=let's meet"
+    "కలుద్దాం=let’s meet"
    ],
    "chunks": [],
    "order": "fixed",
@@ -15813,7 +15817,7 @@
       "sign-aa",
       "anusvara"
      ],
-     "hint": "let's meet"
+     "hint": "let’s meet"
     }
    ],
    "alts": [
@@ -16528,7 +16532,11 @@
    "confidence": "checked",
    "note_forms": {
     "kaluddāmaṇḍi": {
-     "te": "కలుద్దామండి"
+     "te": "కలుద్దామండి",
+     "audio": {
+      "f": "../audio/u01/72280dec668e02c1.f.mp3?v=fc8bed94",
+      "m": "../audio/u01/b90dab11c5ae7a72.m.mp3?v=db9eb65d"
+     }
     }
    }
   }

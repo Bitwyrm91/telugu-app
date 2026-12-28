@@ -9,7 +9,8 @@
 //   summaryOffer(dialogues, lessonId, progress) -> the first conversation unlocked by that lesson, not yet done
 //   choiceOrder(line, key) -> [item ids]          the line's item and its two wrong ids, seeded order
 //   picksPerRun(d) -> number                      choices in one run (every line, once: part 2 + part 3)
-//   record(prev, right, of, at) -> {done, best, of, at}
+//   record(prev, right, of, at) -> {done, best, of, at, slip?}   slip: true = a miss in this run although an earlier one had none
+//   knowsIt(rec) -> bool                          the last run had every line right: the next one opens at From memory (S42 T3)
 //   mergeTalk(a, b), mergeTalkMap(a, b)           import merge: higher done, higher best, later at
 //   addMark(marks, itemId, ok), countFor(prev, now) -> 0 | 1                 after a run (S34 item 1)
 
@@ -92,7 +93,13 @@ export function picksPerRun(d) {
 
 export function record(prev, right, of, at) {
   const p = prev && typeof prev === 'object' ? prev : {};
-  return { done: num(p.done) + 1, best: Math.max(num(p.best), num(right)), of, at };
+  const best = Math.max(num(p.best), num(right));
+  return { done: num(p.done) + 1, best, of, at, ...(best >= num(of) && num(right) < num(of) ? { slip: true } : {}) };
+}
+
+// S42 T3. A record from before has no `slip`: its best says it.
+export function knowsIt(rec) {
+  return !!(rec && num(rec.done) > 0 && num(rec.of) > 0 && num(rec.best) >= num(rec.of) && rec.slip !== true);
 }
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -106,7 +113,10 @@ export function mergeTalk(a, b) {
   if (num(b.best) > num(a.best)) { out.best = b.best; if (b.of !== undefined) out.of = b.of; }
   if (out.of === undefined && b.of !== undefined) out.of = b.of;
   const ta = time(a.at), tb = time(b.at);
-  if (tb !== null && (ta === null || tb > ta)) out.at = b.at;
+  if (tb !== null && (ta === null || tb > ta)) {
+    out.at = b.at;
+    if (b.slip === true) out.slip = true; else delete out.slip;   // it is about the last run
+  }
   return out;
 }
 

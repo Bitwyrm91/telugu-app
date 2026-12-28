@@ -66,6 +66,17 @@
 /* S38 W: at 200 % text the words go under the play circle, not out of the card */
 .ob-hear { flex-wrap: wrap; }
 .ob-hear .ob-stack { flex: 1 1 8.5rem; }
+/* S42 S7: there the word comes first, over its play circle, and the picture above is small: the word is in the first view */
+@media (max-width: 16.25em) {
+  .ob { gap: 10px; }
+  .ob-body { gap: 8px; }
+  .ob-hear { padding: 10px 12px; gap: 6px 12px; }
+  .ob-hear .ob-stack { order: -1; }
+  .ob .ob-brand-mark { flex-wrap: nowrap; gap: 8px; padding-block: 0; }
+  .ob .ob-brand-mark-svg { width: 44px; height: 44px; }
+  .ob .ob-brand-mark-te { font-size: 28px; line-height: 1.5; }
+}
+@media (max-width: 16.25em) and (max-height: 21.875em) { .ob .ob-brand-mark { display: none; } }
 .ob-en { color: var(--ink); }
 .ob .te.ob-te { font-size: var(--te-lg); line-height: var(--te-lg-lh); color: var(--ink); }
 .ob .rom.ob-rom { font-size: var(--rom-lg); color: var(--ink-2); overflow-wrap: anywhere; }

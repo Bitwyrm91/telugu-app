@@ -5,18 +5,12 @@
 .pb .pb-title { margin: 0; }
 .pb-house .pb-title { margin-top: 8px; }
 
-/* At 1024 px and wider the list may be up to 720 px wide (the usual column is 640 px). */
-@media (min-width: 1024px) {
-  .shell[data-route="phrases"] .main { max-width: calc(720px + 2 * 24px); }
-  .pb { max-width: 720px; }
-}
-
 /* the link to "At their house" */
 .pb-house-link {
   display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px 8px 16px;
   background: var(--primary-bg); color: var(--ink); border-radius: 16px; text-decoration: none;
 }
-.pb-house-link > .icon { flex: none; width: 24px; height: 24px; color: var(--primary); }
+.pb-house-link > .icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--primary); }
 .pb-house-link-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .pb-house-link-title { font-weight: 600; font-size: var(--en-body); line-height: var(--en-body-lh); }
 .pb-house-link-sub { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
@@ -47,7 +41,7 @@
 .pb-input::placeholder { color: var(--ink-2); opacity: 1; }
 /* design 4 (top issue 11): a placeholder that does not fit ends in an ellipsis, not a cut glyph; under 300 px it is smaller */
 .pb-input { text-overflow: ellipsis; }
-@media (max-width: 18.74875em) { .pb-input { padding-left: 40px; } .pb-input::placeholder { font-size: 0.875rem; } }
+@media (max-width: 18.74875em) { .pb-search-icon { left: 10px; } .pb-input { padding-left: calc(14px + min(1.5rem, 36px)); } .pb-input::placeholder { font-size: 0.875rem; } }
 .pb-input:focus-visible { border-color: var(--primary); }
 /* S38: our own clear button in place of the browser's */
 .pb-input::-webkit-search-cancel-button { display: none; }
@@ -57,7 +51,7 @@
   border: 0; border-radius: 10px; background: none; color: var(--ink-2); cursor: pointer;
 }
 .pb-wipe[hidden] { display: none; }
-.pb-wipe .icon { width: 22px; height: 22px; }
+.pb-wipe .icon { width: min(1.375rem, 32px); height: min(1.375rem, 32px); }
 @media (hover: hover) { .pb-wipe:hover { background: var(--surface-2); color: var(--ink); } }
 
 .pb-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
@@ -94,7 +88,6 @@
 }
 .pb-row + .pb-row { border-top: 1px solid var(--line); }
 .pb-row { scroll-margin-top: 8px; scroll-margin-bottom: 8px; }
-.pb-row[data-open] { background: var(--surface); }
 
 .pb-head { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 8px; }
 .pb-main {
@@ -113,7 +106,7 @@
 .pb-main[aria-expanded="true"] .pb-chev { transform: rotate(180deg); }
 .pb-play { flex: none; }
 
-/* ---- the open row ---- */
+/* ---- the open row (no background of its own: it covered the card's round corners and border, S42 S1) ---- */
 .pb-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 4px 16px 16px 14px; }
 .pb-panel > .audio-msg { align-items: flex-start; text-align: left; }
 .pb-acts { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
@@ -132,6 +125,7 @@
 .pb .pb-hint { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
 .pb-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: 100%; }
 .pb-tags .conf-wrap { margin-left: -8px; }
+.pb-tags .conf-help { padding-left: 8px; }   /* S42 S1: on the row's own left edge, as the chip's words are */
 .pb-reg { align-self: center; }
 .pb-note { margin: 0; color: var(--ink); line-height: 1.6; overflow-wrap: break-word; }
 
@@ -188,8 +182,9 @@
 
 /* ---- narrow (200 % zoom on a phone) ---- */
 @media (max-width: 18.75em) {
-  .pb-chev { display: none; }
-  /* S40: the play button stands beside the Telugu, at the row's end */
+  /* S40: the play button stands beside the Telugu, at the row's end; S42 S3: the chevron under it (a part of .pb-main still) */
+  .pb-head { position: relative; min-height: calc(60px + 1.75rem); }
+  .pb-chev { position: absolute; top: calc(56px + .125rem); right: calc(4px + 24px - .75rem); }
   .pb-head { flex-direction: row-reverse; align-items: flex-start; padding: 2px 4px 6px 2px; gap: 0; }
   .pb-main { padding: 6px 2px 2px 8px; }
   .pb-play { margin-top: 4px; }
@@ -206,17 +201,13 @@
   :root:not([data-theme="light"]) .pb-rows, :root:not([data-theme="light"]) .pb-house-card { box-shadow: none; }
 }
 :root[data-theme="dark"] .pb-rows, :root[data-theme="dark"] .pb-house-card { box-shadow: none; }
-/* S40 #12: two columns from 900 px. A grid and not CSS columns, so that opening a row never moves another one
-   to the other side. In em too: at 200 % text one column stays. */
-@media (min-width: 900px) and (min-width: 56.25em) {
-  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"][data-route] .main { max-width: calc(960px + 2 * 24px); }
-  .pb:not(.pb-house) { max-width: 960px; }
+/* S40 #12: two columns in the wide shell (S42 S2: from 1024 px, as on the other screens). A grid and not CSS columns, so
+   that opening a row never moves another one to the other side. In em too: at 200 % text one column stays. */
+@media (min-width: 1024px) and (min-width: 64em) {
+  .shell[data-route="phrases"] .pb { max-width: none; }
+  .shell[data-route="phrases"] .pb-house { max-width: 720px; margin-inline: 0; }
   .pb-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--pb-half, 1), auto); grid-auto-flow: column; }
   .pb-row[data-col-top] { border-top: 0; }
   .pb-row[data-col-two] { border-left: 1px solid var(--line); }
   .pb-row[data-only] { grid-column: 1 / -1; }
-}
-/* design 3 #11: with the left-aligned desktop column (1100 px and wider) the Phrasebook keeps its 720 px list */
-@media (min-width: 1100px) {
-  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route="phrases"] .main { max-width: calc(720px + 40px + 24px); }
 }

@@ -25,9 +25,10 @@ import { pathModel, lessonHeading } from './home.js';   // lessonHeading: S26 fo
 import { summaryTalkCard } from './talk-cards.js';   // S23
 import { SESSION_MAX, dueIds, dueCount } from '../reviewpick.js';
 import { notFound } from './back.js';
-import { endArt } from './end-art.js';   // S38 V12: the unit's kolam
+import { endArt, endFacts, endMark } from './end-art.js';   // S38 V12: the unit's kolam
 import { streakText, goalMore } from '../today.js';
 import { loadFailed } from './load-failed.js';   // S37
+import { kolamMargin } from './kolam.js';   // S42 R4
 import { unsavedView, reportDone } from './data-views.js';
 import { goalToday, current as currentRun, practised } from '../streak.js';   // S26 follow-up 3: the Home goal count
 import {
@@ -395,7 +396,7 @@ export async function render(el, route) {
   const sheetSlot = h('div', { class: 'lesson-sheet-slot' });
   const page = h('section', { class: 'lesson', 'data-lesson': lessonId, 'data-kind': review ? 'review' : isLetters ? 'letters' : 'lesson' },
     h('h1', { class: 'visually-hidden', text: (isLetters && lessonHeading(lesson.id, letters && letters.lessons)) || lesson.title || (isLetters ? 'Letter lesson' : 'Lesson') }),
-    top, stage, sheetSlot);
+    top, stage, sheetSlot, ...kolamMargin());
   // S26 rule 11: the one-line acknowledgement of a skip, shown on the step that follows it
   const ack = h('p', { class: 'lesson-ack', role: 'status', 'aria-live': 'polite' });
   ack.hidden = true;
@@ -1000,6 +1001,31 @@ export async function render(el, route) {
   // S39 L4: every choice stands above the bar when the step opens, where the window can hold them: closer lines
   // (data-fit 1), then low rows (2). A step that is too long either way keeps its normal spacing.
   function fitStep() {
+    fitChoices();
+    liftStep();
+  }
+
+  // S42 R4: a short step stands about the middle between the bar and the button. Only as far as the answer sheet leaves it
+  // where it is: under a wrong answer's sheet (its height by kind of step) what was in sight stays in sight, so nothing
+  // jumps. Not for a step that fills the page, nor one with a keyboard on the way. 720 to 767 px: lesson.css does it.
+  const LIFT = { choice_te_en: 310, choice_en_te: 310, listen_choice: 310, pattern_ask: 310, situation: 330, letter_sound: 310,
+    letter_name: 310, bank_te_en: 330, bank_en_te: 330, listen_bank: 350, typein: 310, listen_type: 330, letter_build: 330 };
+  function liftStep() {
+    if (stage.hasAttribute('data-answered')) return;
+    const step = stage.querySelector(':scope > .ex'), first = step && step.firstElementChild;
+    if (!first) return;
+    first.style.marginTop = '';
+    const type = pos < queue.length ? stepNow().type : '', bar = step.querySelector(':scope > .ex-actions');
+    if (!LIFT[type] || !bar || (innerWidth >= 720 && innerWidth < 768) || step.querySelector('input, textarea')) return;
+    const foot = Math.max(...[...step.children].filter(c => c !== bar).map(c => c.getBoundingClientRect().bottom)) + scrollY;
+    const free = bar.getBoundingClientRect().top + scrollY - foot - 24;
+    // a board's tiles may go under the sheet, as they do now: what was built is the answer, and it stays above it
+    const built = step.querySelector('.answer-line'), keep = built ? built.getBoundingClientRect().bottom + scrollY + 24 : foot;
+    const up = Math.floor(Math.min(free / 2, innerHeight - LIFT[type] - keep));
+    if (up >= 8) first.style.marginTop = `${up}px`;
+  }
+
+  function fitChoices() {
     if (stage.hasAttribute('data-answered') || !stage.querySelector('.ex .choices')) { if (!stage.hasAttribute('data-answered')) delete stage.dataset.fit; return; }
     delete stage.dataset.fit;
     const over = () => document.scrollingElement.scrollHeight - window.innerHeight > 1;
@@ -1323,7 +1349,7 @@ export async function render(el, route) {
     if (w.rom && romMode(w, cx) === 'show') out.push(' ', h('span', { class: 'rom', text: `(${w.rom})` }));
     return out;
   }
-  const quote = s => `“${String(s).replace(/[.]$/, '')}”`;
+  const quote = s => `“${String(s).replace(/[.]$/, '').replace(/“/g, '‘').replace(/”/g, '’')}”`;   // a quotation inside it takes single marks
   // The course item that is exactly this Telugu. S41 M2: not one that only accepts it as another spelling: that is
   // another word with another romanization, and what it means need not be what this one means.
   const sameTe = (a, b) => { const t = grade.treatTelugu(String(a || '')); return !!t && t === grade.treatTelugu(String(b || '')); };
@@ -1417,7 +1443,12 @@ export async function render(el, route) {
       const english = t === 'bank_te_en';
       const b = grade.bankWhy(Array.isArray(answer) ? answer : [], exercise.accept || [], english);
       if (b.why === 'order') return p('The words are right, but the order is not.');
+      // S42 R3: what stands at the place where it goes wrong, not only that something is missing
+      const next = grade.nextWanted(Array.isArray(answer) ? answer : [], exercise.accept || [], { english, tiles: (exercise.bank || []).map(b => (b && b.te) || b) });
+      const said = nextSaid(next, w => (english ? [quote(w)] : teSay(pickedWord((exercise.bank || []).find(b => b && b.te === w) || { te: w }).word, cx)),
+        w => (english ? quote(w) : teNode(w, { class: 'te-sm' })));
       if (b.why === 'extra') {
+        const start = Array.isArray(answer) && answer.length === 1 && said ? [h('span', { class: 'why-next' }, ' ', ...said)] : [];
         const xs = b.extra.slice(0, 2);
         // S41 M2: a Telugu tile is named as it stands on the board, with its own romanization
         const mine = xs.map(x => (english ? null : pickedWord((exercise.bank || []).find(b => b && b.te === x) || { te: String(x) })));
@@ -1425,13 +1456,13 @@ export async function render(el, route) {
         // S40: what the word means says why it does not fit, as after a wrong choice
         const known = xs.length === 1 ? (english ? itemByEn(String(xs[0])) : mine[0].it) : null;
         if (known && known.en && known.te) {
-          return english ? p(word(xs[0]), h('span', { class: 'why-mean' }, ', ', ...teSay(known, cx), ','), ' is not in this sentence.')
-            : p(word(xs[0])[0], h('span', { class: 'why-mean' }, ...word(xs[0]).slice(1), `, ${quote(known.en)},`), ' is not in this sentence.');
+          return english ? p(word(xs[0]), h('span', { class: 'why-mean' }, ', ', ...teSay(known, cx), ','), ' is not in this sentence.', start)
+            : p(word(xs[0])[0], h('span', { class: 'why-mean' }, ...word(xs[0]).slice(1), `, ${quote(known.en)},`), ' is not in this sentence.', start);
         }
         const kids = xs.length === 1 ? [word(xs[0])] : [word(xs[0]), ' and ', word(xs[1], 1)];
-        return p(...kids.flat(), xs.length === 1 ? ' is not in this sentence.' : ' are not in this sentence.');
+        return p(...kids.flat(), xs.length === 1 ? ' is not in this sentence.' : ' are not in this sentence.', start);
       }
-      if (b.why === 'missing') return p('A word is missing.');
+      if (b.why === 'missing') return said ? p(said) : p('A word is missing.');
       return null;
     }
     if ((t === 'typein' || t === 'listen_type') && typed && exercise.mode !== 'tiles') {
@@ -1459,6 +1490,17 @@ export async function render(el, route) {
       return p('You built ', ...teSay(built, lcx), '. It should be ', ...teSay(want, lcx), '.');   // S41 M4
     }
     return null;
+  }
+
+  // S42 R3: grade.nextWanted as a sentence. It names two different words, and says "can" when another accepted answer
+  // goes on in another way. say(w): a word with its romanization; bare(w): the word alone.
+  function nextSaid(n, say, bare) {
+    if (!n) return null;
+    if (n.twice) return [...say(n.next), ' comes twice here.'];
+    if (!n.after) return [`It ${n.sure ? 'should' : 'can'} start with `, ...say(n.next), '.'];
+    if (!n.sure) return [...say(n.next), ' can come after ', bare(n.after), '.'];
+    const not = n.got !== null && grade.treatTelugu(n.got) !== grade.treatTelugu(n.after) ? [', not ', bare(n.got)] : [];
+    return ['After ', bare(n.after), ' comes ', ...say(n.next), ...not, '.'];
   }
 
   // A line of units; each marked unit is its own teNode (cut only at unit boundaries).
@@ -1506,17 +1548,23 @@ export async function render(el, route) {
     const off = diff.filter(d => d.status !== 'ok'), all = s => off.every(d => d.status === s);
     const got = diff.filter(d => d.got !== null), sorted = k => diff.map(d => d[k]).filter(Boolean).sort().join('|');
     const space = off.every(d => !String(d.exp || d.got).trim()), one = off.length === 1;
-    const text = all('missing') ? (space ? (one ? 'A space is missing.' : 'The spaces are missing.') : one ? 'One tile is missing.' : `${off.length} tiles are missing.`)
+    const tileOf = te => (exercise.tiles || []).find(t => String(t.te).normalize('NFC') === te);
+    const glyph = s => (String(s).trim() ? teNode(s, { class: 'te-sm' }) : 'a space');
+    // S42 R3: what stands at the place where it goes wrong; with more than one accepted spelling only what holds for each
+    const accept = (exercise.accept || []).map(a => split(String(a.te).normalize('NFC')).filter(u => !/^[.,?!]+$/.test(u)));
+    const shown = accept.findIndex(a => a.join('') === diff.map(d => d.exp || '').join(''));
+    const next = grade.nextWanted(got.map(d => d.got), shown > 0 ? [accept[shown], ...accept] : accept, { tiles: (exercise.tiles || []).map(t => t.te) });
+    const said = nextSaid(next, u => (String(u).trim() ? teSay(tileOf(u) || { te: u }, cx) : ['a space']), glyph);
+    const text = all('missing') ? (space ? (one ? 'A space is missing.' : 'The spaces are missing.') : said ? null : one ? 'One tile is missing.' : `${off.length} tiles are missing.`)
       : all('extra') ? (space ? 'There is a space too many.' : one ? null : `There are ${off.length} tiles too many.`)
       : sorted('exp') === sorted('got') ? 'The tiles are right, but the order is not.' : null;
     const at = got.findIndex(d => d.status !== 'ok');
     const nth = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][at] || 'next';
-    const glyph = s => (String(s).trim() ? teNode(s, { class: 'te-sm' }) : 'a space');
     const tile = () => [`The ${nth} tile, `, glyph(got[at].got), ', '];
-    const say = text !== null ? [text] : at < 0 ? ['Some tiles are missing.']
-      : all('extra') ? [...tile(), 'should not be there.']
-      : one ? [...tile(), 'should be ', glyph(got[at].exp), '.'] : [`It goes wrong at the ${nth} tile, `, glyph(got[at].got), '.'];
-    const known = got.map(d => (exercise.tiles || []).find(t => String(t.te).normalize('NFC') === d.got));
+    const fits = accept.every(a => a[at] !== got[at]?.got), sure = accept.every(a => a[at] === got[at]?.exp);
+    const say = text !== null ? [text] : at >= 0 && all('extra') && fits ? [...tile(), 'should not be there.']
+      : at >= 0 && one && sure && got.length > 1 && !all('extra') ? [...tile(), 'should be ', glyph(got[at].exp), '.'] : said || ['Look at the correct answer.'];
+    const known = got.map(d => tileOf(d.got));
     const word = { rom: known.every(Boolean) ? known.map(t => t.rom).join('') : '', needs: known.flatMap(t => (t && t.needs) || []) };
     return h('p', { class: 'fb-why fb-built', 'data-why': exercise.type }, 'You built ',
       markedLine(got.map(d => ({ te: d.got, mark: false })), 'wrong', 'sm'),
@@ -1769,7 +1817,7 @@ export async function render(el, route) {
     const today = session.localDate(session.practiceDay((run && run.started) || Date.now() - secs * 1000));
     // S26 follow-up 3: the daily goal (Home's goalToday) before and after this session is written
     const goalOf = () => goalToday(store.get('streak'), store.get('progress'), (store.get('settings') || {}).goal || 1, today);
-    const goalBefore = goalOf();
+    const goalBefore = goalOf(), daysBefore = structuredClone(store.get('streak') || {});
     const s = session.finish({ kind: review ? 'review' : isLetters ? 'letters' : 'lesson', lesson: review ? null : lesson, exercises, results, secs,
       nothingElse: !!review && !lessonOpen(), ids });
     // S37 ENG-04: nothing is praised that is not on the phone
@@ -1791,7 +1839,11 @@ export async function render(el, route) {
     // after a letters lesson the letter lessons
     const uid = String(lessonId).split('.')[0];
     const inUnit = review ? [] : isLetters ? letters.lessons.filter(l => String(l.id).split('.')[0] === uid) : unit.lessons || [];
-    const art = endArt({ done: inUnit.filter(l => (s.progress.lessons[l.id] || {}).done).length, total: inUnit.length, weak: !!s.weak, fresh: !s.replay });
+    // S42 R2: nothing missed: every graded step right the first time, none "Almost", none passed over (saying it aloud may be)
+    const clean = s.graded > 0 && s.right === s.graded && !results.some(r => r.state === 'wrong' || r.state === 'close'
+      || (r.state === 'skipped' && !SPEAKING.has((exercises[r.k] || {}).type)));
+    const art = s.graded ? endArt({ share: { right: s.right, of: s.graded, clean } })
+      : endArt({ done: inUnit.filter(l => (s.progress.lessons[l.id] || {}).done).length, total: inUnit.length, weak: !!s.weak, fresh: !s.replay });
     // S35 "Lesson end": at most three to try again, the missed ones before the near misses; one play button each
     const cx = makeCtx({ item: x => items.get(x) || null, settings });
     const revisit = missed.slice(0, TRY_AGAIN).map(id => {
@@ -1825,7 +1877,7 @@ export async function render(el, route) {
       const list = missed.slice(0, SESSION_MAX);
       again.addEventListener('click', () => (review && review.run ? review.run('again', list)
         : router.go(`#/review?again=${encodeURIComponent(list.join(','))}`)));
-      cont.className = 'btn btn-secondary sum-continue';
+      cont.className = 'btn btn-quiet sum-continue';
     }
     // S32 rule 28: what is still to review after a run, and the next 15
     let togo = null, moreBtn = null;
@@ -1834,18 +1886,18 @@ export async function render(el, route) {
       if (left) {
         togo = h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-togo' }, h('strong', { text: String(left) }), ' to go'),
           h('p', { class: 'sum-togo-sub', text: 'Still waiting to be reviewed. Now or later is fine.' }));
-        moreBtn = h('button', { type: 'button', class: `btn ${again ? 'btn-secondary' : 'btn-main'} sum-next`,
+        moreBtn = h('button', { type: 'button', class: `btn ${again ? 'btn-quiet' : 'btn-main'} sum-next`,
           text: `Do ${dueIds(s.cards, ids, new Date()).length} more` });
         moreBtn.addEventListener('click', () => review.run('due', dueIds(store.get('cards'), ids, new Date())));
-        cont.className = 'btn btn-secondary sum-continue';
+        cont.className = 'btn btn-quiet sum-continue';
       } else togo = h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-togo', text: 'All caught up' }));
     }
     // S40: the lesson that finishes its unit says so, with everything the unit was for
     const unitDone = !review && !s.replay && inUnit.length > 0 && inUnit.every(l => (s.progress.lessons[l.id] || {}).done);
     const unitNo = Number(uid.replace(/\D/g, '')) || '';
     const unitCard = unitDone ? unitEnd(inUnit, unitNo, cx) : null;
-    const title = s.weak ? 'Finished, worth another round' : review ? (togo && togo.querySelector('strong') ? 'This round is done' : 'Review complete')
-      : unitDone ? `Unit ${unitNo} ${isLetters ? 'letters ' : ''}complete` : s.replay ? 'Lesson practised' : 'Lesson complete';
+    const title = s.weak ? 'Finished, worth another round' : review && clean ? 'Nothing missed' : review ? (togo && togo.querySelector('strong') ? 'This round is done' : 'Review complete')
+      : unitDone ? `Unit ${unitNo} ${isLetters ? 'letters ' : ''}complete` : clean ? 'Nothing missed' : s.replay ? 'Lesson practised' : 'Lesson complete';
     // S32 rule 27, S35: what the lesson was for comes first, and the one thing to say tonight. A weak run leaves
     // the claim out: the phrase stays.
     const tonight = !review && !isLetters && lesson.tonight ? items.get(lesson.tonight) : null;
@@ -1861,37 +1913,43 @@ export async function render(el, route) {
         h('p', { class: 'caption', text: 'Say this to your partner tonight:' }),
         h('div', { class: 'stack-row' }, audioButtons(tonight, cx, { one: true, label: `Play ${tonight.en}` }),
           h('div', { class: 'stack' }, teWords(tonight, cx, 'lg'), h('p', { class: 'en', text: tonight.en })))) : null) : null;
+    const mark = endMark(daysBefore, store.get('streak') || {}, today);
     const days = streakText(currentRun(store.get('streak'), today), practised(store.get('streak'), today));
+    // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
+    const toReview = revisit.length && !again && s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'btn btn-quiet sum-review-link', href: '#/review?go=mistakes',
+      text: missed.length > TRY_AGAIN ? `Practise all ${missed.length} in Review` : 'Practise these in Review' }) : null;
+    const ways = h('div', { class: 'sum-ways' });
     const box = h('section', { class: 'lesson-summary', 'data-score': String(s.score), 'data-right': String(s.right),
       'data-graded': String(s.graded), 'data-pct': String(s.pct), 'data-weak': String(!!s.weak), 'data-xp': String(s.xp), 'data-secs': String(s.secs),
       'data-replay': String(s.replay), 'data-kind': s.kind, 'data-unit-done': String(unitDone) },
-    h('header', { class: 'sum-head' }, art, h('h1', { class: 'screen-title sum-title', text: title })),
+    h('header', { class: 'sum-head' }, h('h1', { class: 'screen-title sum-title', tabindex: '-1', text: title }), art),
+    mark ? h('p', { class: 'sum-mark' }, icon('tick', 'sum-goal-tick'), h('span', { text: mark })) : null,
+    // S42 R2: up to three plain facts with the day's goal and the long run; no seconds
+    endFacts([['sum-fraction', s.graded && (unitDone && clean ? 'Nothing missed' : `${s.right} of ${s.graded} right`)], ...(mark ? [] : [['sum-streak', days]]),
+      ['sum-said', s.said && `${s.said} said from memory`]].filter(f => f[1]).slice(0, 3 - [goalMet || goalLeft, mark].filter(Boolean).length)),
     togo, unitCard, hero,
-    // S35: the score is one small line, with no ring
-    h('p', { class: 'sum-line' },
-      s.graded ? h('span', { class: 'sum-fraction', text: `${s.right} of ${s.graded} right` }) : null,
-      s.said ? h('span', { class: 'sum-said', text: `${s.said} said from memory` }) : null,
-      h('span', { class: 'sum-time', text: fmtSecs(s.secs) }),
-      days ? h('span', { class: 'sum-streak', text: days }) : null),
     goalMet ? h('p', { class: 'sum-goal', 'data-met': 'true' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'Daily goal met' }))
       : goalLeft ? h('p', { class: 'sum-goal', 'data-met': 'false', text: goalLeft }) : null,
     revisit.length ? h('div', { class: 'sum-revisit' }, h('h2', { class: 'sum-h2',
       text: anyClose && !anyWrong ? 'Almost right: look at these again' : 'Try these again' }),
-      h('ul', { class: 'sum-words' }, revisit),
-      // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
-      !again && s.revisit.some(id => s.mistakes && s.mistakes[id]) ? h('a', { class: 'sum-review-link', href: '#/review?go=mistakes',
-        text: missed.length > TRY_AGAIN ? `Practise all ${missed.length} in Review` : 'Practise these in Review' }) : null) : null,
-    h('div', { class: 'sum-actions' }, again, moreBtn, cont));
-    // S20 lesson-to-writing bridge: a quiet card, above Continue since S38 (UX-16; the button stays at the bottom). Decided here from the
+      h('ul', { class: 'sum-words' }, revisit)) : null,
+    // S42 R2: one filled button and at most one text link; every other way on is a link under them
+    // (the way to the missed words stands right under the bar, not in it: a second row there covers the card on a small phone)
+    h('div', { class: 'sum-actions' }, again || moreBtn || cont, again || moreBtn ? cont : null),
+    ways);
+    if (again && moreBtn) ways.append(moreBtn);
+    if (toReview) ways.append(toReview);
+    // S20 lesson-to-writing bridge: a quiet card, with the other ways on under the buttons (S42 R2). Decided here from the
     // lesson, the writing record and the stroke data already loaded for the lesson: no writing module loads.
     const meet = isLetters && !review ? newToWriting(lesson, letters, strokes) : [];
-    if (meet.length) box.querySelector('.sum-actions').before(meetCard(meet, lesson, letters));
-    if (!review && !isLetters) { const talk = summaryTalkCard(unit, lessonId, store.get('progress')); if (talk) box.append(talk); }   // S23
+    if (meet.length) ways.append(meetCard(meet, lesson, letters));
+    if (!review && !isLetters) { const talk = summaryTalkCard(unit, lessonId, store.get('progress')); if (talk) ways.append(talk); }   // S23
     el.replaceChildren(box);
     window.scrollTo({ top: 0, behavior: 'instant' });   // S40: the page starts at its heading, wherever the last step stood
     if (!review) writeBlock(box);
     cleanups.push(endAtRest(box, box.querySelector('.sum-actions')));   // S39 L7
-    try { (again || moreBtn || cont).focus({ preventScroll: true }); } catch { /* ignore */ }
+    const first = again || moreBtn || cont;   // S42 R2: with large text it stands after the page: the title has the focus then
+    try { (first.getBoundingClientRect().bottom > innerHeight + 1 ? box.querySelector('.sum-title') : first).focus({ preventScroll: true }); } catch { /* ignore */ }
     // S18 "Writing in reviews" (default off): after a "Practise again" run, up to two letters from memory.
     // Not scored: the lesson result above is already saved and writing never changes it.
     if (!review && s.replay && (store.get('settings') || {}).writeInReviews) {
@@ -1905,7 +1963,7 @@ export async function render(el, route) {
   // S40: the end of a unit: what each of its lessons was for, with its phrase to hear (or all the letters it taught)
   function unitEnd(lessons, n, cx) {
     const rows = isLetters ? [] : lessons.filter(l => l.can).map(l => {
-      const say = items.get(l.tonight);
+      const say = items.get(l.show) || items.get(l.tonight);   // the phrase that shows the claim, as on Progress
       return h('li', { class: 'sum-unit-row' }, say && hasAudio(say) ? audioButtons(say, cx, { one: true, label: `Play ${say.en}` }) : null,
         h('div', { class: 'sum-unit-text' }, h('p', { class: 'sum-unit-can', text: String(l.can).replace(/[.]$/, '').replace(/^./, c => c.toUpperCase()) }),
           say ? teWords(say, cx, 'sm') : null));
@@ -1918,15 +1976,15 @@ export async function render(el, route) {
         : h('p', { class: 'sum-unit-letters' }, glyphs.flatMap((l, i) => [i ? ' ' : '', teNode(l.say || l.glyph, { class: 'te-md' })])));
   }
 
-  // S36 items 10 and 11: a known word to read after a letters lesson (above its buttons, S38), one word to write
-  // by hand after a word lesson (under them). Neither changes a score.
+  // S36 items 10 and 11: a known word to read after a letters lesson, one word to write by hand after a word lesson,
+  // both with the other ways on. Neither changes a score.
   function writeBlock(box) {
     // a word can only be written once its letters are, so without any writing nothing is loaded
     if (!isLetters && !Object.keys((store.get('writing') || {}).items || {}).length) return;
     const done = (store.get('progress') || {}).lessons || {};
     const met = isLetters ? (letters.lessons || []).filter(l => l.id === lessonId || (done[l.id] || {}).done).flatMap(l => l.letters || []) : [];
     import('./write.js').then(m => (isLetters ? !exercises.some(e => e.read) && m.readThisCard(met, { fresh: lesson.letters || [] }) : m.writeThisLink(lessonId)))
-      .then(n => { if (!n || !box.isConnected) return; if (isLetters) box.querySelector('.sum-actions').before(n); else box.append(n); }).catch(() => { /* the lesson is finished without it */ });
+      .then(n => { if (!n || !box.isConnected) return; box.querySelector('.sum-ways').append(n); }).catch(() => { /* the lesson is finished without it */ });
   }
 
   return cleanup;

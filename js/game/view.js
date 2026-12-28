@@ -600,7 +600,13 @@ class Run extends RunBase {
       teNode(e.te, { class: e.kind === 'letter' ? 'game-reveal-te is-letter' : 'game-reveal-te' })];
     if (e.rom) kids.push(h('span', { class: 'rom game-reveal-rom', text: e.rom }));
     if (e.en && e.kind !== 'letter') kids.push(h('span', { class: 'game-reveal-en', text: e.en }));
-    this.showOverlay('reveal', h('div', { class: 'game-card game-reveal', 'data-reveal': id, 'data-card': '' }, ...kids));
+    const card = h('div', { class: 'game-card game-reveal', 'data-reveal': id, 'data-card': '' }, ...kids);
+    this.showOverlay('reveal', card);
+    // S42 S3: smaller until each word is whole on its line and the card stays inside the sky, off the launchers
+    const room = this.field.clientHeight - 16;
+    const fit = () => { if (room > 0 && card.isConnected) stepDown(card, '--fs-r', [], () => card.offsetHeight <= room && kids.every(k => k.scrollWidth <= k.clientWidth)); };
+    fit();
+    document.fonts.ready.then(fit);
     this.speak(id);
     const said = e.kind === 'letter' ? `“${e.rom}”` : (e.rom ? `“${e.en}”, said ${e.rom}` : `“${e.en}”`);
     this.say(`A meteor hit a town. The answer was ${said}.`);
@@ -656,7 +662,8 @@ class Run extends RunBase {
       const jammed = jam > 0;
       b.classList.toggle('is-jammed', jammed);
       b.classList.toggle('is-wrong', jammed && this.wrongAt === i);
-      if (jammed || text == null) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+      const still = s.phase === 'freeze';   // S42 S3: while the answer is shown a tap does nothing, and it looks so
+      if (jammed || still || text == null) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       b.style.setProperty('--jam', String(jam / core.RULES.jam));
     });
     const changed = want.some((t, i) => this.labels[i] !== t) || this.labels.length !== want.length;

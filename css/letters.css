@@ -105,7 +105,7 @@
 .lg-card-wrap > .letter-card { padding-top: 56px; }
 .lg-card-wrap > .lg-locked-note { padding-right: 64px; }
 .lg-card-close { position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; z-index: 1; }
-.lg-card-close .icon { width: 24px; height: 24px; }
+.lg-card-close .icon { width: min(1.5rem, 32px); height: min(1.5rem, 32px); }
 .lg-card-close:hover { background: var(--surface-2); }
 .lg-card-close:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (min-width: 820px) {

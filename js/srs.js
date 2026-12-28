@@ -107,13 +107,23 @@ export function repairCard(card, id, now) {
  * Letter steps (`letter_*`) have no production step, so their cards are not capped. A call without a
  * type cannot tell a word from a letter and is not capped either.
  */
+// S42 T6: a letter card picked right at least twice (it is out of the learning steps) is asked from memory next, unless
+// that was its last step: so about every second time.
+export const recallReady = card => !!(card && card.fsrs && card.fsrs.state === State.Review && card.lt !== 'letter_type');
+const PICKED = new Set(['letter_sound', 'letter_name']);
+
 export function grade(card, rating, now, { type, produced = false, read = false } = {}) {
   const r = RATINGS[rating];
   if (r === undefined) throw new Error('srs: unknown grade ' + String(rating));
   const t = toDate(now);
   if (!complete(card)) card = repairCard(card, null, t);
   const graduated = card.fsrs.state === State.Review;
-  const next = scheduler.next(card.fsrs, t, r).card;
+  let next = scheduler.next(card.fsrs, t, r).card;
+  // S42 T6: a new letter picked right is not yet a letter remembered: its first interval is the shorter one
+  if (r === Rating.Good && PICKED.has(type) && !card.prod && card.fsrs.state === State.New) {
+    const { stability, difficulty } = scheduler.next(card.fsrs, t, Rating.Hard).card;
+    next = { ...next, stability, difficulty };
+  }
   const out = {
     fsrs: clean(plain(next)),
     lapses: (card.lapses || 0) + (r === Rating.Again && graduated ? 1 : 0),

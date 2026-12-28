@@ -27,7 +27,7 @@
 .game-modes .screen-title { margin: 8px 0 4px; }
 .game-intro { margin: 0 0 8px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
 .game-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--close-bg); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); }
-.game-note .icon { width: 20px; height: 20px; color: var(--close); }
+.game-note .icon { width: 1.25rem; height: 1.25rem; color: var(--close); }
 .game-group { margin: 12px 0 6px; font-size: var(--en-body); line-height: var(--en-body-lh); font-weight: 600; }
 .game-mode-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .game-mode {
@@ -46,7 +46,7 @@
 .game-mode[data-locked] .game-art-dots { fill: currentColor; }
 .game-mode[aria-current] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .game-mode-on { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin-inline-start: auto; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
-.game-mode-on .icon { width: 16px; height: 16px; color: inherit; }
+.game-mode-on .icon { width: 1rem; height: 1rem; color: inherit; }
 .game-mode-lock { flex: none; width: 20px; height: 20px; margin-inline-start: auto; color: var(--ink-2); }
 .game-mode-meta:empty { display: none; }
 .game-type-tick { display: none; width: 18px; height: 18px; margin-inline-end: 6px; vertical-align: -3px; color: inherit; }
@@ -149,10 +149,17 @@
 .game-card .btn { width: 100%; }
 .game-card-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
 .game-card-note, .game-card-kicker { margin: 0; color: var(--ink-2); font-size: var(--en-small); }
-.game-reveal-te { font-size: var(--te-xl); line-height: 1.5; font-weight: 600; }
-.game-reveal-te.is-letter { font-size: 3rem; }
-.game-reveal-rom { font-size: var(--rom-xl); }
-.game-reveal-en { font-size: var(--en-body); }
+/* --fs-r: view.js reveal(), the card's words together; a Telugu word is never cut in two */
+.game-reveal > * { max-width: 100%; }
+.game-reveal .game-card-kicker { font-size: min(var(--en-small), calc(1.5rem * var(--fs-r, 1))); }
+.game-reveal .te { overflow-wrap: normal; }
+.game-reveal .te wbr { display: none; }   /* te.js puts one between the syllables of a word that does not fit */
+.game-reveal-te { font-size: calc(var(--te-xl) * var(--fs-r, 1)); line-height: 1.5; font-weight: 600; }
+.game-reveal-te.is-letter { font-size: calc(3rem * var(--fs-r, 1)); }
+.game-reveal-rom { font-size: calc(var(--rom-xl) * var(--fs-r, 1)); line-height: 1.3; }
+.game-reveal-en { font-size: calc(var(--en-body) * var(--fs-r, 1)); line-height: 1.35; }
+.is-large .game-reveal { padding: 10px 12px; gap: 4px; min-width: 0; }
+.is-large .game-overlay[data-kind="reveal"] { padding: 8px; }
 .game-banner { display: grid; gap: 4px; padding: 12px 24px; border-radius: 16px; background: var(--surface); color: var(--ink); text-align: center; border: 2px solid var(--accent); }
 .game-banner-title { font-size: min(var(--en-h1), 8vw); font-weight: 600; }
 .game-banner-note { font-size: min(var(--en-small), 6vw); color: var(--ink-2); }
@@ -173,6 +180,7 @@
 }
 .game-launcher:hover { background: var(--primary-bg); }
 .game-launcher:active { transform: translateY(1px); }
+.game-launcher[aria-disabled="true"]:not(.is-jammed):not(.is-wrong) { border-color: var(--line); color: var(--ink-2); background: var(--surface); cursor: default; }   /* S42 S3: the answer is being shown */
 .game-launchers.is-wide .game-launcher { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 /* S41 N7: after a wrong launch all of them wait; only the one that was used is red */
 .game-launcher.is-jammed, .game-launchers.is-wide .game-launcher.is-jammed { border-color: var(--line); box-shadow: none; background: var(--surface-2); cursor: not-allowed; }
@@ -306,7 +314,7 @@
 .game-answer.is-wrong .game-mark { color: var(--wrong); }
 .game-answer.is-answer .game-mark { color: var(--right); }
 .game-reload-note { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); }
-.game-reload-note .icon { width: 18px; height: 18px; flex: none; }
+.game-reload-note .icon { width: 1.125rem; height: 1.125rem; flex: none; }
 .game-reload-note span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .game-reload-note[data-kind="right"] .icon { color: var(--right); }
 .game-reload-note[data-kind="wrong"] .icon { color: var(--wrong); }
@@ -332,9 +340,16 @@
 .is-large .game-mark .icon { width: 22px; height: 22px; }
 .is-large .game-mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .is-large .game-launchers { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+/* S42 S8: three answers are never two and one: words under each other on a phone, three equal places where there is
+   room and for the letters, which are short */
+.game-launchers:is(.is-words, .is-large *):has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 599.98px) and (min-height: 480.02px) {
+  .game-launchers.is-words:has(> :nth-child(3):last-child) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .game-launchers.is-words:has(> :nth-child(3):last-child) .game-launcher { min-height: 52px; }
+}
 .is-large .game-chip { max-width: 90%; }
-.is-large .game-overlay:is([data-kind="pause"], [data-kind="reveal"]) { position: fixed; overflow: auto; align-items: safe center; }
-.is-large .game-field:has(> .game-overlay:is([data-kind="pause"], [data-kind="reveal"])) { z-index: 2; }
+.is-large .game-overlay[data-kind="pause"] { position: fixed; overflow: auto; align-items: safe center; }
+.is-large .game-field:has(> .game-overlay[data-kind="pause"]) { z-index: 2; }
 
 @media (max-height: 820px) {
   .game-answer { min-height: 52px; }

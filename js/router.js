@@ -21,6 +21,7 @@ const ROUTES = [
   { re: /^\/stats$/, name: 'stats', keys: [] },                   // S11 F3
   { re: /^\/phrases$/, name: 'phrases', keys: [] },               // S24 phrasebook
   { re: /^\/practice$/, name: 'practice', keys: [] },             // S27 Practice tab
+  { re: /^\/two$/, name: 'two', keys: [] },                       // S42 T5 two letters that sound alike
 ];
 
 export const HOME = Object.freeze({ name: 'home', params: {}, path: '/' });
