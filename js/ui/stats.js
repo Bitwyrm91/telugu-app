@@ -9,11 +9,11 @@ import * as store from '../store.js';
 import * as content from '../content.js';
 import * as streak from '../streak.js';
 import { goalText, goalMore } from '../today.js';
-import { shortEn } from '../phrases.js';
 import { dueCount } from '../reviewpick.js';
 import { readableWords } from '../reading.js';
 import { lessonEarned } from '../earned.js';
 import { backLink } from './back.js';
+import { meaning } from './meaning.js';   // S44 D6: how a meaning looks in a list
 import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
 import { h, ensureStyles, icon, makeCtx, teWords, audioButtons } from '../ex/common.js';
@@ -98,7 +98,7 @@ function saySection(list, again) {
     h('div', { class: 'st-say-text' },
       h('p', { class: 'st-say-can', text: x.can }),
       x.item ? teWords(x.item, cx, 'sm') : null,
-      x.item ? h('p', { class: 'st-say-en', text: shortEn(x.item.en) }) : null),
+      x.item ? h('p', { class: 'st-say-en', text: meaning(x.item, x.item.en.replace(/\s*\([^)]*\)\s*$/, '')) }) : null),
     x.item ? audioButtons(x.item, cx, { one: true, label: `Play ${x.item.en}` }) : null);
   const ul = list.length ? h('ul', { class: 'st-say-list' }, list.map(row)) : null;
   // the way back is the first of them: another good run, or its words right in a review, and it is on the list

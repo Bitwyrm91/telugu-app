@@ -13,7 +13,7 @@ import './live.js'; // S37: Home, Practice and Progress are drawn again when ano
 import { retry as retryReports } from './report.js'; // E7: unsent reports are posted at every start (S3)
 import { get as getStored } from './store.js'; // E10: first-run check below
 import { register as registerOffline } from './pwa.js'; registerOffline(); // F7: the offline copy (S12)
-import { loadFailed } from './ui/load-failed.js';
+import { loadFailed, wayOut } from './ui/load-failed.js';
 import { emptyKolam } from './ui/kolam.js';
 
 // route name -> [module in js/ui/, screen title, layout]
@@ -197,6 +197,7 @@ async function show(route) {
         const box = failed(title);
         box.querySelector('button').addEventListener('click', () => location.reload());
         main.replaceChildren(box);
+        wayOut(route.name !== 'home').then(a => { if (a) box.append(a); });   // S44: a way on that works
       }
     }
   }

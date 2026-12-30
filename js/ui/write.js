@@ -3,13 +3,14 @@
 //   #/write           S36 item 2: one line, one Start, "I can write: N words", "Practise words", "My words", the
 //                     week's picture, then the letters and joined letters met (syllables folded)
 //   #/write/<id>      one item's ladder from its stored stage to the last one (W:<item id> for a word)
-//   #/write/practice  a practice run (the Home row opens it, straight to the pad); #/write/free the scratchpad
+//   #/write/practice  a practice run (the Home row opens it, straight to the pad; ?n=5: of 5, S44); #/write/free the scratchpad
 //   #/write/words     the words open for writing, written ones first; #/write/my the learner's own words
 //   #/write/week      the week's words as a picture to share
 //   #/write/meet      S20: the run from a lesson's "Write the letters you just met" card (ids in sessionStorage
 //                     'telugu.write-meet', at most 8); it ends with "Back to Home" ([data-session][data-meet])
 //   reviewTail(slot, {onDone})   S18 "Writing in reviews": up to 2 items from memory, not scored
-//   readThisCard(taught, {fresh}) / writeThisLink(lessonId)   S36 items 10 and 11: blocks for the end of a lesson
+//   readRun(el, items)   S44 B5: "Read your own words", drawn by ui/review.js; nothing is scored or stored
+//   readThisCard(taught, {fresh, read}) / writeThisLink(lessonId)   S36 items 10 and 11: blocks for the end of a lesson
 // Test hooks: [data-write-screen], [data-write-cell][data-item][data-stage][data-due], .ww-intro[data-write-*],
 // [data-session] (data-at, data-total), [data-summary] with [data-sum-item][data-stars][data-moved],
 // [data-free] (the scratchpad), [data-review-tail], [data-first-day], [data-flash], [data-can-write],
@@ -20,8 +21,10 @@ import { h, icon, ensureStyles } from '../ex/common.js';
 import { teNode } from './te.js';
 import { describe, mountLadder, STAGE_NAMES, firstStage, topStage, starsNode, soundOf, playItem, newSession } from '../write/ladder.js';
 import { rivalIds } from '../write/rivals.js';
-import { loadPool, writeItems as poolItems, writeCounts, pickRun, pickWords, runCounts, canWrite } from '../write/pool.js';
+import { SESSION, loadPool, writeItems as poolItems, writeCounts, pickRun, pickWords, runCounts, canWrite } from '../write/pool.js';
 import { readThis, wordToWrite, listJoin } from '../write/words.js';
+import { ownWords } from '../reading.js';   // S44 B5
+import { loadIndex, loadUnit } from '../content.js';
 import { addMyWord, removeMyWord, isMine, MY_MAX, LABEL_MAX } from '../write/mywords.js';
 import { weekWords, weekTitle, drawWeek, dropInk, FROM as WEEK_FROM } from '../write/week.js';
 import { backLink, kolamGround, notFound, tabShell } from './back.js';
@@ -148,7 +151,8 @@ export async function render(el, route) {
     if (id === 'my') { mine(); return stop; }
     if (id === 'week') { await week(); return stop; }
     S = await P.strokes();   // from here on something is drawn
-    if (id === 'practice') { session(pickRun(P), true); return stop; }
+    // S44 B2: the number Home said is the number that opens
+    if (id === 'practice') { const n = Number(route.query && route.query.n); session(n >= 1 && n <= SESSION ? pickRun(P, Math.floor(n)) : pickRun(P), true); return stop; }
     // S21: the stroke review for a native writer and the optional handwriting samples (own modules, local data)
     if (id === 'review-strokes') return (await import('./write-review.js')).mountReview(page, P);
     if (id === 'samples') return (await import('./write-samples.js')).mountSamples(page, P);
@@ -554,14 +558,30 @@ export async function render(el, route) {
 /**
  * S36 item 10: "Read this", for the end of a letter lesson: one known word made only of letters met. The sound and
  * the meaning stay hidden until tapped. Nothing is asked, scored or stored.
- *   readThisCard(taught, {fresh}) -> Promise<element | null>
+ *   readThisCard(taught, {fresh, read}) -> Promise<element | null>
  *     taught  letter ids met (array or Set); fresh  the ids of this lesson (words with one of them come first)
+ *     read    the lesson itself had words to read: only the way to the short run is given
+ * S44 B5: with two words or more to read, a link opens the short run "Read your own words" (#/review?read=1).
  */
-export async function readThisCard(taught, { fresh = [] } = {}) {
-  const [P] = await Promise.all([loadPool(), writeStyles()]);
+export async function readThisCard(taught, { fresh = [], read = false } = {}) {
+  const [P, units] = await Promise.all([loadPool(), courseUnits(), writeStyles()]);
   const w = P.L ? readThis(taught, P.words, fresh) : null;
-  if (!w) return null;
-  const it = describe(w.id, P.L, P.S, P.wordMap);
+  // counted as the run itself picks them: every word of the course, not only those of the writing list
+  const n = ownWords(units.flatMap(u => u.items || []), { cards: store.get('cards') || {}, letters: (store.get('progress') || {}).letters || {},
+    reads: !!(store.get('settings') || {}).reads }).length;
+  const link = n > 1 ? h('a', { class: 'btn btn-secondary ww-read-own', href: `#/review?read=1${fresh.length ? `&new=${fresh.join(',')}` : ''}` }, `Read ${n} of your own words`) : null;
+  if (read || !w) return link;
+  const card = readCard(w.id, P, { 'data-read-this': w.id, 'aria-label': 'Read this' }, h('h2', { class: 'ww-h2', text: 'Read this' }));
+  if (link) card.append(link);
+  return card;
+}
+
+/** The course's units; none when one of them does not load (a count would be too low). */
+const courseUnits = () => loadIndex().then(x => Promise.all(x.units.map(u => loadUnit(u.id)))).catch(() => []);
+
+/** One word in Telugu; Check shows the sound and the meaning. Nothing is asked, scored or stored. */
+function readCard(id, P, attrs, head, onShow = null, map = P.wordMap) {
+  const it = describe(id, P.L, P.S, map);
   const ans = h('p', { class: 'ww-read-ans', tabindex: '-1', hidden: true }, h('b', { text: it.rom || '' }), ` “${it.en}”`);
   const show = h('button', { type: 'button', class: 'btn btn-secondary', text: 'Check' });
   const play = soundOf(it, P.L.letters) ? h('button', { type: 'button', class: 'ww-play', 'aria-label': `Play ${it.rom || it.en}`, hidden: true }, icon('play')) : null;
@@ -569,9 +589,33 @@ export async function readThisCard(taught, { fresh = [] } = {}) {
   show.addEventListener('click', () => {
     ans.hidden = false; show.hidden = true;
     if (play) { play.hidden = false; play.focus(); playItem(it, P.L.letters); } else ans.focus();
+    if (onShow) onShow();
   });
-  return h('section', { class: 'ww-read', 'data-read-this': w.id, 'aria-label': 'Read this' },
-    h('h2', { class: 'ww-h2', text: 'Read this' }), teNode(it.display, { class: 'ww-read-te' }), h('div', { class: 'ww-read-row' }, play, ans, show));
+  return h('section', { class: 'ww-read', ...attrs }, head, teNode(it.display, { class: 'ww-read-te' }), h('div', { class: 'ww-read-row' }, play, ans, show));
+}
+
+/**
+ * S44 B5: "Read your own words": words the learner already says, in Telugu only, the sound and the meaning after.
+ *   readRun(el, items) -> Promise<boolean>   false: none of them can be shown. No score, no card, nothing is stored.
+ */
+export async function readRun(el, items) {
+  const [P] = await Promise.all([loadPool(), writeStyles()]);
+  const map = new Map((P.L ? items : []).map(item => ['W:' + item.id, { item }])), list = [...map.keys()];
+  if (!list.length) return false;
+  const slot = h('div', { class: 'ww-slot ww-session' }), title = h('h1', { class: 'screen-title', text: 'Read your own words' });
+  el.replaceChildren(h('section', { class: 'ww ww-own', 'data-own-words': String(list.length) }, title,
+    h('p', { class: 'ww-note', text: 'You say these already. Read each one, then check. Nothing is scored.' }), slot));
+  const show = at => {
+    const last = at + 1 >= list.length;
+    const head = h('h2', { class: 'ww-h2', tabindex: '-1', text: `${at + 1} of ${list.length}` });
+    const next = last ? h('a', { class: 'btn btn-main', href: '#/', text: 'Done' }) : h('button', { type: 'button', class: 'btn btn-main', text: 'Next' });
+    if (!last) next.addEventListener('click', () => show(at + 1));
+    const go = h('div', { class: 'ww-actions' });   // Next comes with the answer
+    slot.replaceChildren(readCard(list[at], P, { 'data-read-own': list[at], 'aria-label': `Word ${at + 1} of ${list.length}` }, head, () => { go.append(next); }, map), go);
+    if (at) head.focus();
+  };
+  show(0);
+  return true;
 }
 
 /**

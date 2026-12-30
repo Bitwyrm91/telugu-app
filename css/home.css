@@ -234,7 +234,7 @@ a.more-node { border: 2px solid var(--primary); }
 .today-te { color: var(--ink-2); font-size: var(--te-body, 1.25rem); line-height: 1.6; }
 .today-go { width: 100%; margin: 12px 0 8px; }
 .today-link { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-block: 8px; color: var(--ink); text-decoration: none; border-radius: 12px; }
-.today-link .home-chev { color: var(--ink-2); }
+.today-link .home-chev, .today-own .home-chev { color: var(--ink-2); }
 .today-link:hover .today-name { text-decoration: underline; text-underline-offset: 3px; }
 .today-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .today-row[data-main] ~ .today-row + .today-row .today-link { border-top: 1px solid var(--line); border-radius: 0; }
@@ -264,6 +264,12 @@ a.more-node { border: 2px solid var(--primary); }
 .home-goal-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--goal, 0) * 100%); background: var(--primary); border-radius: inherit; }
 .home-goal-more { flex: 1 0 100%; margin: 0 0 8px; color: var(--ink-2); }
 .home-rest { flex: 1 0 100%; margin: 0 0 8px; }
+
+/* S44 B5: one quiet way to the words the learner can read now; it lines up with the names of the rows */
+.today-own { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); }
+.today-own-name { flex: 1; min-width: 0; }
+.today-own:hover > .today-own-name { text-decoration: underline; text-underline-offset: 3px; }
+.today-own:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 12px; }
 
 /* one quiet row to the phrases for a visit */
 .home-house { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0 0 20px; padding: 0 16px; color: var(--ink); font-weight: 500; text-decoration: none; border-radius: 12px; }

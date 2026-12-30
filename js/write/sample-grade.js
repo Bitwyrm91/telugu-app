@@ -9,8 +9,8 @@
 // Reads content only; writes nothing.
 
 import { getTarget, frameRivals } from './glyph.js';
-import { gradeShape } from './shape.js';
-import { checkTargets } from './targets.js';
+import { gradeShape, strokesFit, SHAPE } from './shape.js';
+import { checkTargets, pairTargets, letterTargets, wholeLetters } from './targets.js';
 import { rivalIds, syllableRivals } from './rivals.js';
 import { describe } from './ladder.js';
 import { wordUnits, gradeWord } from './word.js';
@@ -72,6 +72,13 @@ export async function gradeSilently(it, strokes, layout, L) {
     }
     const t = await getTarget(it.text, { carrier: it.carrier });
     let rivals = [], parts = [], over = {};
+    if (it.kind === 'letter' && it.entry && !it.carrier && strokesFit(t, it.entry)) {   // S44 A1: as ladder.js gradeLetter
+      const list = rivalIds(it.id, letters).map(id => describe(id, L, null)).filter(d => d && !d.carrier);
+      const o = { entry: it.entry, parts, rivals: await pairTargets(t, list) };
+      let r = gradeShape(t, strokes, 'copy', o);
+      if (r.ok && r.cost > SHAPE.other.from) r = gradeShape(t, strokes, 'copy', { ...o, others: await letterTargets(wholeLetters(letters)) });
+      return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why), q: r.q, rival: r.rival || null };
+    }
     if (it.kind === 'letter') {
       for (const id of rivalIds(it.id, letters)) {
         const d = describe(id, L, null);

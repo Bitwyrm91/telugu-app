@@ -9,16 +9,19 @@
 // Which cards a run takes: reviewpick.js (pure).
 // S39: #/review?go=1 (Home's button) starts the run at once, #/review?go=mistakes the mistakes; the start screen is
 // for the menu, and is what is shown when there is nothing to start.
+// S44: &n=10 a review of at most 10; ?go=over the words known least; ?read=1 (&new=letter ids) "Read your own words".
 
 import * as store from '../store.js';
 import * as content from '../content.js';
 import * as session from '../session.js';
 import { dueText, localDate, addDays } from '../streak.js';
 import { SESSION_MAX, dueIds, dueCount, trickyIds, anywayIds, mistakeIds, nextDue, learntOn, anyCards as hasCards } from '../reviewpick.js';
-import { countWords } from '../today.js';
+import { countWords, dayNo } from '../today.js';
+import { ownWords } from '../reading.js';
 import { renderReview } from './lesson.js';
 import { loadFailed, partMissing, retryPart } from './load-failed.js';   // S37, S38 V3
 import { teNode } from './te.js';
+import { meaning } from './meaning.js';   // S44 D6: how a meaning looks in a list
 import { emptyKolam } from './kolam.js';
 import { backLink, kolamGround } from './back.js';
 import { h, ensureStyles, addStyles, makeCtx, audioButtons, teWords, icon } from '../ex/common.js';
@@ -90,6 +93,13 @@ export async function render(el, route) {
 
   const cards = store.get('cards');
   const now = new Date();
+
+  // S44 B5: words the learner says already and can read now; with none of them the screen is the usual one
+  if (route && route.query && route.query.read) {
+    const own = ownWords([...items.values()], { cards, letters: (store.get('progress') || {}).letters, reads: !!(store.get('settings') || {}).reads,
+      fresh: String(route.query.new || '').split(',').filter(Boolean), turn: dayNo(localDate(now)) });
+    if (own.length && await (await import('./write.js')).readRun(el, own)) return leave;
+  }
   const due = dueIds(cards, ids, now);
   const total = dueCount(cards, ids, now);
   const anyCards = hasCards(cards, ids);
@@ -98,8 +108,10 @@ export async function render(el, route) {
   const go = String((route && route.query && route.query.go) || '');
   if (go) history.replaceState(history.state, '', '#/review');   // a reload after the run lands on Review
   if (go && !missing) {
+    const most = Number(route.query.n);   // S44 B2: the number Home said is the number that opens
+    const now = most >= 1 ? dueIds(cards, ids, new Date(), Math.floor(most)) : due;
     const newest = go === 'mistakes' ? mistakeIds(store.get('mistakes') || {}, ids).slice(0, SESSION_MAX) : [];
-    const [kind, take] = newest.length ? ['mistakes', newest] : due.length ? ['due', due] : ['anyway', anywayIds(cards, ids)];
+    const [kind, take] = newest.length ? ['mistakes', newest] : now.length && go !== 'over' ? ['due', now] : ['anyway', anywayIds(cards, ids)];
     if (take.length) {
       await startRun(kind, take);
       return leave;
@@ -222,7 +234,7 @@ export async function render(el, route) {
     if (!it) return null;
     return h('li', { class: 'rv-item', 'data-card': '', 'data-id': id },
       h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
-        h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: it.en }))),
+        h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: meaning(it) }))),
       h('p', { class: 'rv-missed' }, icon('cross', 'rv-missed-icon'), h('span', { text: says })));
   }
 }

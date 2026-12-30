@@ -29,7 +29,8 @@ import { h } from '../ex/common.js';
 import { localDate, savedRuns, loadResume } from '../session.js';
 import * as streaks from '../streak.js';
 import * as pick from '../reviewpick.js';
-import { plan, learnFacts, daysAway, writeTurn, talkTurn, AWAY_DAYS, PILE } from '../today.js'; // S33 1-4
+import { plan, learnFacts, daysAway, writeTurn, talkTurn, dayOf, writeLeft, AWAY_DAYS, PILE } from '../today.js'; // S33 1-4
+import { nextGain, ownWords } from '../reading.js';   // S44 B4, B5
 import { isDone, lessonDone } from '../talk.js';
 import { WEAK_BELOW } from '../earned.js';
 import { partMissing, retryPart } from './load-failed.js'; // S37: "Unit 2 could not load."
@@ -343,6 +344,21 @@ function wroteDays(today) {
   return at.length ? daysAway(at, today) : null;
 }
 
+/** Letters and words written today, right or not: the number only grows, so a row that is ticked off stays so. */
+function writtenToday(today) {
+  const items = (store.get('writing') || {}).items || {};
+  return Object.values(items).filter(r => r && r.last && r.last.at && localDate(new Date(r.last.at)) === today).length;
+}
+
+/** The next gain and what it was counted from: the line stands for the day, until that changes. */
+const gainOf = (key, text) => (text ? { key, text } : null);
+
+/** S44 B4: "3 words more and you can write 10 from memory." */
+function writeGain(can, of) {
+  const next = Math.min(of, 5 * Math.floor(can / 5) + 5), more = next - can;
+  return gainOf(`w${can}`, more > 0 ? `${more} ${more === 1 ? 'word' : 'words'} more and you can write ${next} from memory.` : null);
+}
+
 const letterLessonList = letters => {
   const l = letters && letters.lessons;
   return Array.isArray(l) ? l : Object.entries(l || {}).map(([id, v]) => ({ id, ...v }));
@@ -361,7 +377,7 @@ const TALK_GAPS = [3, 7, 14, 30];
 export function talkPicks(index, progress, today = localDate(new Date())) {
   const all = ((index && index.units) || []).flatMap(u => u.dialogues || []);
   const rec = d => ((progress && progress.talk) || {})[d.id];
-  const row = d => d && { id: d.id, title: d.title, href: '#/talk/' + encodeURIComponent(d.id), best: (rec(d) || {}).best || 0, of: (rec(d) || {}).of || 0 };
+  const row = d => d && { id: d.id, title: d.title, href: '#/talk/' + encodeURIComponent(d.id), best: (rec(d) || {}).best || 0, of: (rec(d) || {}).of || 0, isNew: !isDone(progress, d.id) };
   const done = all.filter(d => isDone(progress, d.id));
   const at = d => String(rec(d).at || '');
   const share = d => (rec(d).of ? rec(d).best / rec(d).of : 0);
@@ -373,6 +389,7 @@ export function talkPicks(index, progress, today = localDate(new Date())) {
     last: row([...done].sort((a, b) => (at(a) < at(b) ? 1 : -1))[0]) || null,
     worst: row(done.filter(d => late(d) >= 1).sort((a, b) => late(b) - late(a) || share(a) - share(b))[0]) || null,
     known: row([...done].filter(d => away(d) > 0 && (!rec(d).of || share(d) >= WEAK_BELOW)).sort((a, b) => away(b) - away(a))[0]) || null,
+    list: all.filter(d => isDone(progress, d.id) || lessonDone(progress, d.after)).map(row),   // S44 B1: to find the one the day's plan names
     today: done.filter(d => away(d) === 0).map(d => ({ title: d.title })),
     since: done.length ? Math.min(...done.map(away)) : null,
   };
@@ -394,15 +411,23 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
   const before = (s.days || []).filter(d => d < today);
   const talk = talkPicks(index, progress, today);
   talk.turn = talkTurn({ since: talk.since, practised: before.length });
+  const cards = store.get('cards') || {}, anyway = pick.anywayIds(cards, ids).length;
+  // S44 B1: the day is decided once, at its first opening, and only ticked off until midnight
+  const stored = store.get('day'), day = dayOf(stored, today);
+  const items = units.flatMap(u => (u && u.items) || []);
+  const canRead = settings.reads || partial ? 0 : ownWords(items, { cards, letters: progress.letters }).length;   // S44 B5
   const facts = {
-    run,
-    due: { total: review.due, words: review.words, letters: review.letters, now: pick.dueIds(store.get('cards') || {}, ids).length },
-    piled: pick.pileDays(store.get('cards') || {}, ids, s.cards, new Date(), PILE),
+    run, today, day, anyway,
+    lessonWaits: !day && !!(stored && Array.isArray(stored.items) && stored.items.some(x => x && x.k === 'lesson')),
+    beside: nextWord ? nextWord.title : null,
+    gain: nextWord || partial ? null : gainOf(`l${model.letterLessons.filter(n => n.state === 'done').length}`, nextGain(items, { cards, letters: progress.letters, lessons: letterLessonList(letters), done: progress.lessons, reads: settings.reads })),
+    due: { total: review.due, words: review.words, letters: review.letters, now: pick.dueIds(cards, ids).length },
+    piled: pick.pileDays(cards, ids, s.cards, new Date(), PILE),
     anyCards: !!review.any,
     lesson: nextWord && { title: nextWord.title, href: nextWord.href, steps: w && w.steps, can: w && w.can },
     letters: nextLetters && { title: lettersName(nextLetters.num), href: nextLetters.href,
       te: glyphsOf(nextLetters, letters) || null, steps: stepsOf(nextLetters.id, letters, units) },
-    ...learnFacts(progress, order, today, iso => localDate(new Date(/T/.test(iso) ? iso : `${iso}T12:00`))),
+    ...learnFacts(progress, order, today, iso => localDate(new Date(/T/.test(iso) ? iso : `${iso}T12:00`)), s.days || []),
     reviewed: (s.cards && s.cards[today]) || 0,
     reads: !!settings.reads,
     allDone: !nextWord,
@@ -416,27 +441,46 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
     phrases: partial ? null : (st && st.phrases.learnt) || 0,
     partial,
   };
+  const passed = writtenToday(today), toWrite = writeLeft(day, passed);   // S44 B2: the number the day's plan still asks
+  facts.wrote = passed;
+  // S44 B4: no letters are left either: the next round number of words written from memory
+  if (facts.allDone && !partial && !facts.gain && (passed || wroteDays(today) !== null)) {
+    const { loadPool, canWrite } = await import('../write/pool.js');
+    facts.gain = await loadPool().then(P => writeGain(canWrite(P).filter(id => P.words.some(x => x.id === id)).length, P.words.length)).catch(() => null);
+  }
+  const decide = p => {
+    if (partial || p.day === day || !p.day.items.length) return p;   // half of the course did not load: nothing is decided on that
+    store.set('day', p.day);
+    // drawn from what is stored, as every later look is; another open page may have decided first: its plan holds
+    return plan({ ...facts, ...p.write, day: dayOf(store.get('day'), today) || p.day });
+  };
+  // S44 B5: offered after a letter lesson and when the day's plan is done, never with nothing to read
+  const keep = p => { const q = decide(p); return { ...q, own: canRead > 1 && (q.extra || facts.doneToday.some(d => d.key === 'letters')) ? canRead : 0 }; };
   const p = plan(facts);
   // Writing: on its turn (S38) or when there is room for it. Its modules load only then (w4: a learner who has
   // met no letter never downloads them).
   const wrote = wroteDays(today);
   const turn = left => writeTurn({ wrote, left, practised: before.length });   // plan() weighs it against a conversation (S39)
-  if (p.rows.length >= 3 && !turn(null)) return p;
+  if (day ? !toWrite && !(p.extra && toWrite === null) : p.rows.length >= 3 && !turn(null)) return keep(p);
   const wr = await writingState();
-  if (!writeReady(wr)) return p;
-  const n = wr.left === null ? wr.run : Math.min(wr.run, wr.left);
+  if (!writeReady(wr)) return keep(p);
+  const most = toWrite || (wr.left === null ? wr.run : Math.min(wr.run, wr.left));
   // S43 W5: the run Writing would make, so both say the same minutes
   const { loadPool, pickRun, runCounts } = await import('../write/pool.js');
-  const nWords = await loadPool().then(P => runCounts(pickRun(P, n)).words).catch(() => 0);
-  return plan({ ...facts, write: { run: n, words: nWords, letters: wr.allLetters && !wr.wordsReady, turn: turn(wr.left), late: wrote === 0 || wrote >= 3 } });
+  // S44 B2: the number is counted from the very run the link opens
+  const k = await loadPool().then(P => {
+    let list = pickRun(P, most);
+    for (let i = 0; i < 3 && list.length < most; i++) { const again = pickRun(P, list.length); if (again.length === list.length) break; list = again; }
+    return runCounts(list);
+  }).catch(() => null);
+  if (!k || !k.n) return keep(p);
+  const write = { run: k.n, words: k.words, letters: !k.words, passed, turn: turn(wr.left), late: wrote === 0 || wrote >= 3 };
+  return keep({ ...plan({ ...facts, write }), write: { write } });
 }
 
 // ---- the Today card (S35 Home) ------------------------------------------------------------------
 
 const ROW_ICON = { lesson: 'play', letters: 'letters', review: 'review', talk: 'talk', write: 'pen', game: 'shield' };
-
-// S39: from Home a review starts at once; its start screen is for the menu
-const hrefOf = r => (r.key === 'review' ? '#/review?go=1' : r.href);
 
 function rowText(r) {
   return h('span', { class: 'today-text' },
@@ -449,9 +493,9 @@ function todayRow(r, isMain) {
   const attrs = { class: 'today-row', 'data-row': r.key, 'data-done': r.done ? '' : null, 'data-main': isMain ? '' : null };
   const mark = h('span', { class: 'today-icon' }, icon(r.done ? 'tick' : ROW_ICON[r.key]));
   if (r.done) return h('li', attrs, mark, h('span', { class: 'visually-hidden', text: 'Done: ' }), rowText(r));
-  if (!isMain) return h('li', attrs, h('a', { class: 'today-link', href: hrefOf(r) }, mark, rowText(r), icon('chev', 'home-chev')));
+  if (!isMain) return h('li', attrs, h('a', { class: 'today-link', href: r.href }, mark, rowText(r), icon('chev', 'home-chev')));
   return h('li', attrs, h('div', { class: 'today-main' }, mark, rowText(r)),
-    h('a', { class: 'btn btn-main today-go', href: hrefOf(r), 'aria-label': `${r.go}: ${r.title}` }, r.go));
+    h('a', { class: 'btn btn-main today-go', href: r.href, 'aria-label': `${r.go}: ${r.title}` }, r.go));
 }
 
 // S42 S6: what waits for review is said once: a review row with "15 now, 31 more after" needs no sentence above it
@@ -471,9 +515,10 @@ function todayCard(plan) {
   return h('section', { class: 'today', 'aria-labelledby': 'today-h', 'data-today': '', 'data-comeback': p.comeback ? '' : null, 'data-all-done': p.allDone ? '' : null },
     h('div', { class: 'today-head' },
       h('h2', { class: 'today-title', id: 'today-h', text: p.title }), ' ',
-      p.allDone ? null : h('p', { class: 'today-mins', text: `about ${p.mins} min` })),
+      h('p', { class: 'today-mins', text: `about ${p.mins} min` })),
     p.lead ? h('p', { class: 'today-lead', text: p.lead }) : null,
     h('ol', { class: 'today-rows' }, ...p.rows.map((r, i) => todayRow(r, i === p.main))),
+    p.own ? h('a', { class: 'today-own', href: '#/review?read=1' }, h('span', { class: 'today-icon' }, icon('book')), h('span', { class: 'today-own-name', text: `Read ${p.own} of your own words` }), icon('chev', 'home-chev')) : null,
     // the streak links to Progress; without a run it is just the word, so a missed day is never held up
     h('div', { class: 'home-strip' },
       h('a', { class: 'home-stats-link', href: '#/stats', 'aria-label': p.streak.text ? `${progress}. See your progress` : null },

@@ -19,6 +19,7 @@ import * as session from '../session.js';
 import * as report from '../report.js';
 import { split } from '../aksharas.js';
 import { teNode } from './te.js';
+import { meaning } from './meaning.js';   // S44 D6: only how a meaning looks
 import { noteNode, buildWhy } from '../ex/letter.js';
 import { situationWhy } from '../ex/situation.js';
 import { pathModel, lessonHeading } from './home.js';   // lessonHeading: S26 follow-up 2 "Letters N" (in home.js since S28)
@@ -404,17 +405,20 @@ export async function render(el, route) {
   const line = top.querySelector('.lesson-progress');
   line.append(ack);
   // S32 rule 29 (LRN-20): the line says what really happens to the step (`text`; '' clears it)
+  const acked = new Set();   // S44 C6: the same words are said once in a run
   function setAck(text) {
-    ack.hidden = !text;
+    const say = text && !acked.has(text) ? text : '';
+    if (say) acked.add(say);
+    ack.hidden = !say;
     ack.classList.remove('is-past');
-    ack.textContent = text || '';
+    ack.textContent = say;
     if (ack.parentNode !== line) line.append(ack);
   }
-  // S41 M6: over the progress line when it fits in the bar. S43 U1: a longer one stands over the step's button, so the
-  // title of the step stays at its height
+  // S44 C6: under the progress line, which stays in sight. S43 U1: a text too long for the bar stands over the step's
+  // button, so the title of the step stays at its height
   function placeAck() {
     const bar = stage.querySelector(':scope > .ex > .ex-actions');
-    if (ack.hidden || !bar || ack.offsetHeight <= top.clientHeight) return;
+    if (ack.hidden || !bar || ack.getBoundingClientRect().bottom <= top.getBoundingClientRect().bottom + 1) return;
     const text = ack.textContent;
     ack.textContent = '';
     bar.prepend(ack);
@@ -766,8 +770,9 @@ export async function render(el, route) {
     const FRAMES = '.ex-prompt-listen, .speak-prompt, .intro-card, .letter-card, .lx-say';
     const frames = all.filter(b => b.matches(FRAMES));
     // S43 U3: a choice that was neither picked nor right is background now: it may run under the sheet like any page
+    // (S44 C1: so are the tiles left in a word bank)
     const spare = [...ex.querySelectorAll('[aria-checked="true"]')].some(b => b.matches('.choice'))
-      ? [...ex.querySelectorAll('.choice')].filter(c => !c.matches('[aria-checked="true"], .is-answer')) : [];
+      ? [...ex.querySelectorAll('.choice')].filter(c => !c.matches('[aria-checked="true"], .is-answer')) : [...ex.querySelectorAll('.bank .tile')];
     const inner = all.filter(b => !b.matches(FRAMES) && !spare.some(c => c.contains(b)));
     const atoms = inner.filter(b => !inner.some(o => o !== b && o.contains(b)));
     if (!atoms.length) { stage.style.paddingBottom = ''; return; }
@@ -789,39 +794,70 @@ export async function render(el, route) {
     const room = () => Math.min(sheet.getBoundingClientRect().top, window.innerHeight) - edge() - 8 - 24;
     const promptEl = ex.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say');
     const both = () => ansRect().bottom - (promptEl || answerEl).getBoundingClientRect().top;
+    let S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    // S44 C1: what is marked stands clear of the sheet already: nothing moves, shrinks or goes. No fade over it either.
+    // (a second look at a page this sheet has scrolled already: the title may not stand on half a line)
+    const sliced = () => shifted.has(ex) && atoms.some(l => { const b = l.getBoundingClientRect(); return b.top < edge() - 0.5 && b.bottom > edge() + 0.5; });
+    const calm = () => {
+      const r = ansRect();
+      if (r.top < edge() - 0.5 || r.bottom > S0 - 4) return false;
+      if (sliced()) return false;
+      const under = [...atoms, ...spare].some(l => { const b = l.getBoundingClientRect(); return b.top < S0 && b.bottom > S0 + 0.5; });
+      sheet.classList.toggle('fb-clear', !under || r.bottom > S0 - 23.5);
+      stage.style.paddingBottom = window.scrollY > baseMax ? `${Math.ceil(window.scrollY - baseMax)}px` : '';
+      return true;
+    };
+    if (calm()) return;
+    sheet.classList.add('fb-tight');   // a closer sheet, then a few px with the title, before anything else moves
+    S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    if (calm()) return;
+    { const need = Math.ceil(ansRect().bottom - S0 + 4), above = held ? held.getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
+      if (need > 0 && need <= Math.min(20, above - 2)) {
+        held.classList.remove('ex-held'); held.style.top = '';
+        window.scrollBy({ top: need, behavior: 'instant' });
+        if (calm()) return;
+        window.scrollTo({ top: y0, behavior: 'instant' });
+        held.style.top = `${held.getBoundingClientRect().top}px`; held.classList.add('ex-held');
+      } }
     // S39 L4: also when the sheet would stand on one of them: the page need not move then
-    const S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
     const tooTall = () => both() > room() || ansRect().bottom > S0 - 23.5;
-    // S43 U3: every choice keeps its place. Only when the sheet would cover a marked one do the others give way: first those
-    // between the marked one in sight and the covered one, from the last up (the one in sight stays where it is); the
-    // rest only when the question would go out of sight without it
-    if (isChoice && tooTall()) {   // a few pixels short: closer rows are enough, and nothing goes
+    // S43 U3, S44 C1: every choice keeps its place. Only on a phone, when the sheet would cover a marked one, do others give
+    // way: those between the marked one in sight (it stays where it is) and the covered one, from the last up
+    const covered = () => ansRect().bottom > S0 - 4;
+    if (isChoice && covered() && !wide()) {
+      const y = c => c.getBoundingClientRect().top, marked = [...pair].sort((a, b) => y(a) - y(b));
+      const last = marked[marked.length - 1], seen = marked.filter(c => c.getBoundingClientRect().bottom <= S0 - 4).pop();
+      for (const c of spare.filter(c => y(c) < y(last) && (!seen || y(c) > y(seen))).reverse()) {
+        if (!covered()) break;
+        c.classList.add('kiv-fold');
+      }
+      if (seen && !covered() && !sliced()) { sheet.classList.add('fb-clear'); stage.style.paddingBottom = ''; watchBack(); return; }
+    }
+    if (isChoice && tooTall()) {   // a few pixels short: closer rows are enough
       ex.classList.add('kiv-tight');
       if (tooTall()) ex.classList.remove('kiv-tight');
     }
-    if (isChoice && tooTall()) {
-      const y = c => c.getBoundingClientRect().top, marked = [...pair].sort((a, b) => y(a) - y(b));
-      const last = marked[marked.length - 1], seen = marked.filter(c => c.getBoundingClientRect().bottom <= S0 - 23.5).pop();
-      const over = spare.filter(c => y(c) < y(last)).reverse();
-      for (const c of [...over.filter(c => seen && y(c) > y(seen)), ...over.filter(c => !seen || y(c) < y(seen))]) {
-        if (!tooTall()) break;
-        c.classList.add('kiv-fold');
-      }
-    }
     // then the air under the question, as much of it as it takes
     if (airy && air && tooTall()) setAir(air - Math.max(both() - room(), ansRect().bottom - (S0 - 24)));
-    if (isForms && tooTall()) {
-      for (const c of ex.querySelectorAll('.lb-board .caption, .lb-prompt .listen-hint')) c.classList.add('kiv-fold');
-      if (tooTall()) ex.classList.add('kiv-small');   // smaller tiles before a row is given up
+    if (isForms && tooTall() && !wide()) {
+      ex.classList.add('kiv-small');   // S44 C1: smaller tiles before the row labels, and those before a row
+      if (tooTall()) for (const c of ex.querySelectorAll('.lb-prompt .listen-hint, .lb-board .caption')) c.classList.add('kiv-fold');
     }
     // S40: still too much for the gap: the question gets smaller before anything is taken out of sight
-    if ((isChoice || isForms) && both() > room()) ex.classList.add('kiv-tight');
-    if (letters && ansRect().height > room()) { letters.classList.add('kiv-fold'); pair = [forms]; }
+    if ((isChoice || isForms) && both() > room() && !(isForms && wide())) ex.classList.add('kiv-tight');
+    if (letters && ansRect().height > room()) { if (!wide()) letters.classList.add('kiv-fold'); pair = [forms]; }
     // S41 M4: no room for all of it: the tile the sheet talks about
     const bad = isForms || answerEl.matches('.answer-line') ? answerEl.querySelector('.is-wrong') : null;
     let gone = null;
     if (bad && !isForms && held && both() > room()) { gone = held; held.classList.remove('ex-held'); held.style.top = ''; held = null; }   // its title may go, not the question
     if (bad && ansRect().height > room()) pair = [bad];
+    // S44: no room for the picked and the right choice together: the picked one alone, if need be without the title over it
+    // (the sheet names both)
+    if (isChoice && ansRect().height > room()) {
+      const one = answerEl.getBoundingClientRect().height;
+      if (one > room() && held && one <= S0 - top.getBoundingClientRect().bottom - 32) { gone = held; held.classList.remove('ex-held'); held.style.top = ''; held = null; }
+      if (one <= room()) pair = [answerEl];
+    }
     // a gap too low for the pair (a phone on its side) keeps the question instead: the sheet names both answers
     const pairFirst = (isChoice || isForms || !!bad) && ansRect().height <= room();
     // S26 rule 10 (N13): the question (its prompt) is kept in sight above the sheet when it fits
@@ -911,6 +947,7 @@ export async function render(el, route) {
     if (px > 0 && below && px <= parseFloat(getComputedStyle(ex).rowGap) - 4 + air) { below.style.marginTop = `${air - px}px`; below.classList.add('kiv-up'); best = { ...best, y: y0 }; }
     stage.style.paddingBottom = best.y > baseMax ? `${Math.ceil(best.y - baseMax)}px` : '';
     window.scrollTo({ top: best.y, behavior: 'instant' });
+    if (best.y !== y0) shifted.add(ex);
     // whatever still straddles the header or the sheet (no position avoided it) is taken out of
     // sight whole rather than shown half cut; the answer itself never is
     const Hh = edge(), S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
@@ -943,32 +980,43 @@ export async function render(el, route) {
       const r = a.getBoundingClientRect(), v = Math.min(r.bottom, S) - Math.max(r.top, Hh);
       if (v > 0.5 && v < r.height - 0.5) a.classList.add('kiv-cut');
     }
+    // S44: large text can leave only a strip over the sheet: a tile or choice cut through its letters says nothing there
+    if (S - Hh < 140) for (const t of [...answerEl.querySelectorAll('.tile'), ...spare]) {
+      const r = t.getBoundingClientRect(), v = Math.min(r.bottom, S) - Math.max(r.top, Hh);
+      if (v > 0.5 && v < r.height * 0.85) t.classList.add('kiv-cut');
+    }
+    // S44: the mark of a tile behind the sheet does not look out over it
+    for (const m of ex.querySelectorAll('.tile-mark')) { const r = m.getBoundingClientRect(); if (r.height && r.top < S && r.bottom > S + 0.5) m.classList.add('kiv-cut'); }
     // S39: nothing runs under the sheet: no fade over the last line above it
     sheet.classList.toggle('fb-clear', ![...atoms, ...spare].some(l => { const r = l.getBoundingClientRect(); return !l.classList.contains('kiv-cut') && r.height > 0.5 && r.top < S && r.bottom > S + 0.5; }));
+    watchBack();
     // S38: what was put away comes back as soon as the learner scrolls: everything can be looked at again
-    const yKept = window.scrollY;
-    const back = () => {
-      if (keptScroll !== back) { window.removeEventListener('scroll', back); return; }
-      if (sheet.isConnected && Math.abs(window.scrollY - yKept) < 8) return;
-      window.removeEventListener('scroll', back);
-      if (!sheet.isConnected) return;
-      const t = answerEl.getBoundingClientRect().top;
-      for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame, .kiv-fold')) c.classList.remove('kiv-cut', 'kiv-frame', 'kiv-fold');
-      sheet.classList.remove('fb-clear');
-      const d = answerEl.getBoundingClientRect().top - t;
-      if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
-    };
-    keptScroll = back;
-    window.addEventListener('scroll', back, { passive: true });
+    function watchBack() {
+      const yKept = window.scrollY;
+      const back = () => {
+        if (keptScroll !== back) { window.removeEventListener('scroll', back); return; }
+        if (sheet.isConnected && Math.abs(window.scrollY - yKept) < 4) return;   // a page may have only a few pixels to go
+        window.removeEventListener('scroll', back);
+        if (!sheet.isConnected) return;
+        const t = answerEl.getBoundingClientRect().top;
+        for (const c of ex.querySelectorAll('.kiv-cut, .kiv-frame, .kiv-fold')) c.classList.remove('kiv-cut', 'kiv-frame', 'kiv-fold');
+        sheet.classList.remove('fb-clear');
+        const d = answerEl.getBoundingClientRect().top - t;
+        if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
+      };
+      keptScroll = back;
+      window.addEventListener('scroll', back, { passive: true });
+    }
   }
   let keptScroll = null;
+  const shifted = new WeakSet();   // the steps keepInView has scrolled
 
   // S38: with large text the sheet can leave no room for the question. Its words then stand on the sheet (S39 L6:
   // on a line of their own under the title; not after a right answer, and not for a match).
   function questionOnSheet(sheet) {
     if (sheet.dataset.state === 'right' || stage.querySelector('.match-done')) return;
     const q = stage.querySelector('.ex-prompt, .ex-prompt-listen, .speak-prompt, .lx-say'), title = stage.querySelector('.ex-title');
-    const words = q && !q.matches('.ex-prompt-listen, .lx-say') ? [...q.querySelectorAll('.te, .en')].filter(e => e.offsetParent && !e.closest('button') && !e.parentElement.closest('.te, .en')) : [];
+    const words = q && !q.matches('.ex-prompt-listen, .lx-say') ? [...q.querySelectorAll(q.matches('.pat-ask') ? '.pat-goal .en' : '.te, .en')].filter(e => e.offsetParent && !e.closest('button') && !e.parentElement.closest('.te, .en')) : [];
     const Hh = top.getBoundingClientRect().bottom, S = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
     const seen = e => { const r = e.getBoundingClientRect(); return !e.closest('.kiv-cut') && r.height > 0 && r.top >= Hh - 0.5 && r.bottom <= S + 0.5; };
     // S41: a question that slid under the title is not in sight either
@@ -976,6 +1024,10 @@ export async function render(el, route) {
     const clear = e => seen(e) && e.getBoundingClientRect().top >= held - 4;
     // a question that is only heard: its title, its play button or the word it now shows is enough
     if (words.length ? words.every(clear) : [title, ...(q ? q.querySelectorAll('button, .te') : [])].filter(Boolean).some(seen)) return;
+    // S44: the right answer on the sheet is that word already: only the title is said then
+    const bare = e => e.textContent.normalize('NFC').replace(/[\s.,?!“”]+/g, ''), there = [...sheet.querySelectorAll('.fb-answer .te, .fb-answer .en')].map(bare);
+    if (words.every(w => there.includes(bare(w)))) words.length = 0;
+    if (!words.length && title && seen(title)) return;
     const line = h('p', { class: 'fb-question' }, title ? h('span', { class: 'caption', text: title.textContent.trim() }) : null, ' ',
       words.length ? h('span', { class: 'fb-q-prompt' }, words.flatMap((w, i) => { const c = w.classList.contains('te') ? 'te' : 'en';
         return [i ? ' ' : null, h('span', { class: c, lang: c, text: w.textContent.trim() })]; })) : null);
@@ -985,6 +1037,13 @@ export async function render(el, route) {
     ([...body.querySelectorAll(':scope > .fb-own, :scope > .fb-answer')].pop() || body.querySelector(':scope > .fb-why, :scope > .fb-head')).after(line);
     fitSheet(sheet);
     keepInView(sheet, true);
+    // S44: the title still stands above: the sheet does not say it a second time
+    const t = title && title.getBoundingClientRect();
+    if (t && words.length && !title.matches('.kiv-cut') && t.top >= top.getBoundingClientRect().bottom - 1 && t.bottom <= sheet.getBoundingClientRect().top) {
+      line.querySelector('.caption').remove();
+      fitSheet(sheet);
+      keepInView(sheet, true);   // the sheet is a line lower now
+    }
   }
 
   // S43 U2: the learner's own answer stays in sight above the sheet; where there is no room for it, the sheet says it
@@ -1001,7 +1060,8 @@ export async function render(el, route) {
       : Array.isArray(answer) ? answer.join(' ') : String(answer);
     const bare = s => s.normalize('NFC').replace(/[\s.,?!“”]+/g, '');
     if (!bare(said) || [...sheet.querySelectorAll('.fb-body > .fb-why, .fb-body > .ex-info')].some(e => bare(e.textContent).includes(bare(said)))) return;
-    const line = noteNode('p', 'fb-own', `${mine.matches('.choice') ? 'You picked' : Array.isArray(answer) ? 'You built' : 'You wrote'}: ${said}`);
+    const typed = !mine.matches('.choice') && !Array.isArray(answer);
+    const line = noteNode('p', `fb-own${typed ? ' fb-typed' : ''}`, `${typed ? 'You typed' : mine.matches('.choice') ? 'You picked' : 'You built'}: ${said}`);
     const body = sheet.querySelector('.fb-body');
     (body.querySelector(':scope > .fb-answer') || body.querySelector(':scope > .fb-why, :scope > .fb-head')).after(line);
     fitSheet(sheet);
@@ -1011,8 +1071,9 @@ export async function render(el, route) {
   // S35 (UX-03): the answer is on the sheet without a scroll: first tighter, then a taller sheet
   function fitSheet(sheet) {
     const b = sheet.querySelector('.fb-body');
-    // S43 U2: then the question said again and the romanization fold (behind "More"), before the sheet takes the page
-    for (const cls of ['fb-tight', 'fb-tall', 'fb-noq', 'fb-norom', 'fb-max']) if (b.scrollHeight - b.clientHeight > 2) sheet.classList.add(cls);
+    // S43 U2: then the question said again and the romanization in the reason fold (behind "More"), before the sheet takes
+    // the page. S44 C3: that of the answer never does. Last, which word comes next: the answer under it shows that
+    for (const cls of ['fb-tight', 'fb-tall', 'fb-noq', 'fb-norom', 'fb-max', 'fb-nonext']) if (b.scrollHeight - b.clientHeight > 2) sheet.classList.add(cls);
   }
 
   // S39 L4: when the sheet opens the title stays on its line; what stands under it scrolls away beneath it
@@ -1022,13 +1083,55 @@ export async function render(el, route) {
     if (!t || stage.querySelector('.match-done')) return;   // S41 M1: a finished board is a list: its title scrolls away with it
     const y = t.getBoundingClientRect().top;
     if (y >= top.getBoundingClientRect().bottom - 0.5) { t.style.top = `${y}px`; t.classList.add('ex-held'); }
+    // S44: what scrolls away under the title does not show again between it and the bar
+    const ex = t.parentElement;
+    const over = () => {
+      if (!t.isConnected) { window.removeEventListener('scroll', over); return; }
+      const gap = t.getBoundingClientRect().top - Math.max(top.getBoundingClientRect().bottom, ex.getBoundingClientRect().top + 2);
+      t.style.setProperty('--over', `${Math.max(0, Math.floor(gap))}px`);
+    };
+    window.addEventListener('scroll', over, { passive: true });
   }
 
   // S39 L4: every choice stands above the bar when the step opens, where the window can hold them: closer lines
   // (data-fit 1), then low rows (2). A step that is too long either way keeps its normal spacing.
   function fitStep() {
     fitChoices();
+    fitLow();
     liftStep();
+  }
+
+  // S44 C1: how high the answer sheet will be, by kind of step (LIFT, at normal text); from 768 px it has two columns
+  const wide = () => window.innerWidth >= 768;
+  const rootFont = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const sheetHigh = type => {
+    const big = rootFont() / 16;
+    return wide() && big < 1.2 ? 216 : Math.min(LIFT[type] * big, innerHeight * .6);
+  };
+  // S44 C1: a step whose answers the sheet would cover opens a little closer, so that Check need not move or fold anything
+  function fitLow() {
+    if (stage.hasAttribute('data-answered')) return;
+    delete stage.dataset.low;
+    const step = stage.querySelector(':scope > .ex'), type = pos < queue.length ? stepNow().type : '';
+    if (!step || !LIFT[type]) return;
+    const build = type === 'letter_build', last = [...step.querySelectorAll('.choice, .lb-row')].pop();
+    if (!last) return;
+    // the row of forms comes when a letter is picked: as high as a row of letters, with its label
+    const rows = build && !step.querySelector('.lb-forms .lb-row') ? step.querySelector('.lb-row .tile').offsetHeight + 40 : 0;
+    const under = () => last.getBoundingClientRect().bottom + scrollY + rows > innerHeight - sheetHigh(type) - 8;
+    if (!under()) return;
+    stage.dataset.low = '1';
+    if (build) { if (under()) stage.dataset.low = '2'; return; }
+    if (type === 'letter_name') return;
+    const had = stage.dataset.fit, count = step.querySelectorAll('.choice').length;
+    if (had === '2') return;
+    stage.dataset.fit = '1';
+    if (!under()) return;
+    // then low rows, with a little air in them, more where there is room
+    stage.dataset.fit = '2';
+    stage.style.setProperty('--fit-pad', '1px');
+    const left = innerHeight - sheetHigh(type) - 8 - last.getBoundingClientRect().bottom - scrollY;
+    stage.style.setProperty('--fit-pad', `${1 + Math.max(0, Math.min(5, Math.floor(left / count / 2)))}px`);
   }
 
   // S43 U1: the title and the question stand at one height on every step. A short step has air under its question: half of
@@ -1052,7 +1155,7 @@ export async function render(el, route) {
     // a board's tiles may go under the sheet, as they do now: what was built is the answer, and it stays above it
     const built = step.querySelector('.answer-line'), keep = built ? built.getBoundingClientRect().bottom + scrollY + 24 : foot;
     const gap = below.getBoundingClientRect().top - asked.getBoundingClientRect().bottom;
-    const air = Math.floor(Math.min(free / 2, GAP_MAX - gap, innerHeight - LIFT[type] - keep));
+    const air = Math.floor(Math.min(free / 2, GAP_MAX - gap, innerHeight - sheetHigh(type) - keep));
     if (air < 8) return;
     below.classList.add('ex-air');
     below.dataset.air = String(air);
@@ -1072,6 +1175,24 @@ export async function render(el, route) {
     const left = bar.getBoundingClientRect().top - rows[rows.length - 1].getBoundingClientRect().bottom - 24;
     stage.style.setProperty('--fit-pad', `${Math.max(0, Math.min(6, Math.floor(left / rows.length / 2)))}px`);
   }
+
+  // S44 C2: the word with its romanization (where the setting shows it) and its meaning all stand in the step above: the
+  // sheet does not say them again. inSight: they are also clear of the sheet.
+  function standsAbove(it, sheet = null) {
+    const step = stage.querySelector('.ex');
+    if (!step || !it) return false;
+    // (the "(respectful)" of an English sentence to build is not on its tiles)
+    const en = stepNow() && stepNow().type === 'bank_te_en' ? String(it.en || '').replace(/ *\([^)]*\)/g, '') : it.en;
+    const bare = t => String(t || '').normalize('NFC').toLowerCase().replace(/[\s.,;:!?…“”‘’"'()-]+/g, '');
+    const S = sheet ? Math.min(sheet.getBoundingClientRect().top, innerHeight) : Infinity, Hh = top.getBoundingClientRect().bottom;
+    const boxes = [...step.querySelectorAll('.ex-prompt, .ex-prompt-listen, .sit-prompt, .answer-line, .choice[aria-checked="true"], .type-input')];
+    const seen = e => { const r = e.getBoundingClientRect(); return e.offsetParent && !e.closest('.kiv-cut, .kiv-fold') && (!sheet || r.top >= Hh - 1 && r.bottom <= S + 1); };
+    const say = sel => boxes.map(b => bare([...(b.matches(sel) ? [b] : []), ...b.querySelectorAll(sel)].filter(seen).map(e => ('value' in e && e.value) || e.textContent).join(''))).join('|');
+    const cx = makeCtx({ item: id => items.get(id) || null, settings });
+    return say('.te, .tile .te, .type-input').includes(bare(it.te)) && (romMode(it, cx) !== 'show' || !it.rom || say('.rom').includes(bare(it.rom)))
+      && (!en || say('.en, .sit-prompt, .answer-line').includes(bare(en)));
+  }
+  const noted = new Set();   // S44 C2: the first sentence of a word's note is said once in a run
 
   // ---- feedback sheet (S10, DESIGN 7) ----
   function feedback(exercise, answer, res) {
@@ -1110,12 +1231,13 @@ export async function render(el, route) {
       const ids = els.map(el => { if (!el.id) el.id = `fb-d${++describeSeq}`; return el.id; });
       state.setAttribute('aria-describedby', ids.join(' '));
     }
+    let teach = null;
     if (selfAgain) {
       if (it) {
         parts.push(h('div', { class: 'fb-answer fb-listen-again' },
           h('p', { class: 'caption', text: 'Listen once more' }),
           h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
-            h('div', { class: 'stack' }, teWords(it, cx, teSize(it.te), { tapReveal: true }), it.en ? h('p', { class: 'en', text: it.en }) : null))));
+            h('div', { class: 'stack' }, teWords(it, cx, teSize(it.te), { tapReveal: true }), it.en ? h('p', { class: 'en', text: meaning(it) }) : null))));
       }
     } else if ((st === 'wrong' || st === 'close') && teBank) {
       // S2/S3: a word bank shows the item's own sentence with its romanization, no syllable diff.
@@ -1144,21 +1266,14 @@ export async function render(el, route) {
         }
         if (tiles) diffWhy = youBuilt(exercise, res.diff, cx);
       }
-      if (latin) {
-        const typedLine = cls => h('p', { class: cls }, h('span', { class: 'caption', text: 'You typed: ' }), h('span', { class: 'typed', text: typed }));
-        diffWhy = diffWhy || typedLine('fb-why fb-typed');
-        rest.push(typedLine('fb-typed'));
-      }
     } else if (st === 'wrong' && exercise.type === 'match') {
       parts.push(missedPairs(exercise, res, answer));
-    } else if (st === 'right' && it && RIGHT_BLOCK.has(exercise.type)) {
-      // design 1 #4: after typing or building, the right sheet shows and plays the Telugu too
-      const rcx = makeCtx({ item: id => items.get(id) || null, settings });
-      // S35: at most 30 % of the screen; the English is in the question above
-      parts.push(h('div', { class: 'fb-answer', 'data-of': 'right' },
-        h('div', { class: 'stack-row' }, audioButtons(it, rcx, { one: true }),
-          h('div', { class: 'stack' }, teWords(it, rcx, 'md', { tapReveal: true }),
-            it.en && HEARD.has(exercise.type) ? h('p', { class: 'en', text: it.en }) : null))));   // S40: a sound is not matched without its meaning
+    } else if (st === 'right' && it && !NO_REPLAY.has(exercise.type)) {
+      // design 1 #4, S44 C2: a right answer shows and plays the word, its romanization and its meaning, small; where all of
+      // that stands above, what its note says first
+      // (at large text on a phone that would push the answer out of sight: there the note stays behind "More")
+      if (!standsAbove(it)) parts.push(rightBlock(it));
+      else if (wide() || rootFont() < 24) teach = firstNote(it);
     } else if (st === 'right' && exercise.type === 'letter_build' && exercise.syllable) {
       // design 4 #1: a listening step's sheet always shows and plays what was heard
       const syl = exercise.syllable;
@@ -1169,7 +1284,7 @@ export async function render(el, route) {
       if (l) parts.push(letterAnswer(l, (l.type === 'sign' || l.type === 'mark' || l.type === 'final') ? l.say : (l.glyph || l.say), l.rom, cx, true));
     }
     // S40: a right choice can be heard again too, without a row of its own
-    if (st === 'right' && it && hasAudio(it) && !RIGHT_BLOCK.has(exercise.type) && !NO_REPLAY.has(exercise.type)) {
+    if (st === 'right' && it && hasAudio(it) && !NO_REPLAY.has(exercise.type) && !parts.some(p => p.matches('.fb-answer'))) {
       const again = audioButtons(it, cx, { one: true });
       again.classList.add('fb-again');
       head.append(again);
@@ -1179,18 +1294,25 @@ export async function render(el, route) {
     if (res.message === 'strict') parts.splice(1, 0, infoRow(grade.nearMissText(expRom(exercise, res), typed, true)));
     // S26 rules 2, 3: one sentence that says what was wrong, above "Correct answer"
     const why = selfAgain || res.message === 'strict' ? null : whyLine(exercise, answer, res, cx, st, typed, latin) || diffWhy;
-    if (why && diffWhy && why.classList.contains('fb-typed')) for (const p of rest.filter(x => x.matches && x.matches('.fb-typed'))) rest.splice(rest.indexOf(p), 1);
     if (why) parts.splice(1, 0, why);
-    if (why && exercise.type === 'letter_build' && answer && answer.syllable) {   // S41 M4: which part of it, under "More"
-      const t = buildWhy(exercise.syllable.te, answer.syllable);
-      if (t) rest.unshift(h('p', { class: 'fb-build-part', text: t }));
+    // S44 C3: large text: which part of a built letter was off waits behind "More", or both tiles go out of sight
+    const off = why && exercise.type === 'letter_build' && rootFont() >= 24 ? why.lastChild : null;
+    if (off && off.data && off.data.startsWith('. ')) {
+      rest.unshift(h('p', { class: 'fb-why-more', text: off.data.slice(2) }));
+      off.data = '.';
     }
     if (res.message === 'respell') {
       const exp = res.expected || (exercise.accept || [])[0] || {};
       parts.push(infoRow(`Accepted. In this app’s spelling: ${exp.rom || ''}`));
     }
     if (it && exercise.type !== 'match') {
-      rest.push(...extras(it, cx));
+      const more = extras(it, cx), note = more.find(e => e.matches('.fb-note'));
+      if (teach) {   // the rest of the note stays behind "More"
+        parts.push(noteNode('p', 'fb-teach', teach));
+        const left = note.textContent.slice(teach.length).trim();
+        if (left) note.textContent = left; else more.splice(more.indexOf(note), 1);
+      }
+      rest.push(...more);
       // S35 (UX-15): the small mark, not after a speak step (design 3 #14: it read as a verdict on the voice)
       const mark = exercise.type === 'speak' ? null : confidenceMark(it.confidence, it.source);
       if (mark) head.append(mark);
@@ -1200,7 +1322,8 @@ export async function render(el, route) {
     rep.addEventListener('click', () => openReport());
     // S11 F4: on a wrong or close answer, the owning unit's notes (when it has one)
     const nl = st === 'wrong' || st === 'close' ? notesLink(exercise) : null;
-    rest.push(h('div', { class: 'fb-links' }, nl, rep));
+    const alone = !rest.length && !nl;   // S44 C2: no "More" for "Report" alone: it stands by itself
+    if (!alone) rest.push(h('div', { class: 'fb-links' }, nl, rep));
     if (reported.has(stepKey())) {
       rep.disabled = true;
       rep.setAttribute('data-sent', '');
@@ -1224,7 +1347,7 @@ export async function render(el, route) {
       b.scrollTop = open ? Math.max(0, extra.offsetTop - b.offsetTop - 24) : 0;
     });
     const sheet = h('section', { class: `fb fb-${look}${selfAgain ? ' fb-self-again' : ''}${slips ? ' fb-slips' : ''}`, 'data-state': st, 'data-card': '', 'aria-label': 'Feedback' },
-      h('div', { class: 'fb-body' }, parts, extra), h('div', { class: 'fb-actions' }, openBtn, cont));
+      h('div', { class: 'fb-body' }, parts, alone ? null : extra), h('div', { class: 'fb-actions' }, alone ? rep : openBtn, cont));
     sheetSlot.replaceChildren(sheet);
     describeState(row, sheet);
     try { row.focus({ preventScroll: true }); } catch { /* ignore */ }
@@ -1232,6 +1355,13 @@ export async function render(el, route) {
     keepInView(sheet);
     questionOnSheet(sheet);
     ownOnSheet(sheet, exercise, answer);
+    if (st === 'right' && it && !NO_REPLAY.has(exercise.type) && !sheet.querySelector('.fb-answer') && !standsAbove(it, sheet)) {   // large text: it went out of sight
+      for (const e of sheet.querySelectorAll('.fb-again')) e.remove();
+      sheet.querySelector('.fb-body > .fb-head').after(rightBlock(it));
+      describeState(row, sheet);
+      fitSheet(sheet);
+      keepInView(sheet);
+    }
     // S26 rule 4 (S5): after a wrong answer the correct answer plays once by itself (never with the
     // sound off; a speak step's own "Listen once more" and a match's slips do not)
     if (st === 'wrong' && !selfAgain && !slips && soundOn(cx)) {
@@ -1257,6 +1387,10 @@ export async function render(el, route) {
         const grown = sheet.offsetHeight > h0;
         h0 = sheet.offsetHeight;
         if (!grown) return;
+        // S44 C1: it grew by itself (a sound that did not play says so): not over what is marked
+        if (extra.hidden && [...stage.querySelectorAll('.ex :is(.is-right, .is-wrong, .is-answer)')].some(e => {
+          const q = e.getBoundingClientRect(), t = sheet.getBoundingClientRect().top; return q.top < t - 1 && q.bottom > t + 1;
+        })) keepInView(sheet);
         const r = sheet.getBoundingClientRect();
         if (r.bottom > window.innerHeight || cont.getBoundingClientRect().top < 0) {
           // the whole sheet (with its padding under Continue) when it fits, else Continue itself
@@ -1281,6 +1415,20 @@ export async function render(el, route) {
       keyOff = () => document.removeEventListener('keydown', onKey);
     }, 0);
     keyOff = () => clearTimeout(t);
+  }
+
+  // S44 C2: a right answer's word: sound, script, romanization, meaning
+  function rightBlock(it) {
+    const rcx = makeCtx({ item: id => items.get(id) || null, settings });
+    return h('div', { class: 'fb-answer', 'data-of': 'right' },
+      h('div', { class: 'stack-row' }, hasAudio(it) ? audioButtons(it, rcx, { one: true }) : null,
+        h('div', { class: 'stack' }, teWords(it, rcx, 'md', { tapReveal: true }), it.en ? h('p', { class: 'en', text: meaning(it) }) : null)));
+  }
+  function firstNote(it) {
+    const text = noteText(it.note), key = it.id || it.te;
+    if (!text || noted.has(key)) return null;
+    noted.add(key);
+    return text.split(/(?<=[.!?]) +(?=[A-Z“"\u0c00-\u0c7f])/)[0];
   }
 
   // S35: a long sentence takes the smaller Telugu size, so the sheet stays under half of a small phone
@@ -1359,7 +1507,7 @@ export async function render(el, route) {
     return h('div', { class: 'fb-answer', 'data-of': 'item' },
       h('p', { class: 'caption', text: 'Correct answer' }),
       h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true }),
-        h('div', { class: 'stack' }, teWords(it, rcx, teSize(it.te)), it.en && (HEARD.has(exercise.type) || !ASKED_EN.has(exercise.type)) ? h('p', { class: 'en', text: it.en }) : null)));
+        h('div', { class: 'stack' }, teWords(it, rcx, teSize(it.te)), it.en && (HEARD.has(exercise.type) || !ASKED_EN.has(exercise.type)) ? h('p', { class: 'en', text: meaning(it) }) : null)));
   }
 
   // S26 rule 5, S41 M1: how many pairs took more than one try. Which ones stands in the finished list itself.
@@ -1466,14 +1614,13 @@ export async function render(el, route) {
     }
     if (t === 'letter_sound' || t === 'letter_name') {
       const c = (exercise.choices || [])[answer];
-      const target = letterById.get(String((exercise.itemIds || [])[0] || '').slice(2));
       const all = [...letterById.values()];
       const picked = t === 'letter_sound'
         ? all.find(l => l.say === c) || all.find(l => l.glyph === c)
         : all.find(l => l.rom === c);
-      if (!picked || !target) return null;
+      if (!picked) return null;
       const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
-      return p('You picked ', ...teSay(letterSay(picked), lcx), '. This is ', ...teSay(letterSay(target), lcx), '.');
+      return p('You picked ', ...teSay(letterSay(picked), lcx), '.');   // S44: the right one stands under it
     }
     if (t === 'bank_te_en' || t === 'bank_en_te' || t === 'listen_bank') {
       const english = t === 'bank_te_en';
@@ -1523,7 +1670,8 @@ export async function render(el, route) {
       const form = Object.values(exercise.forms || {}).flat().find(f => f && nfc(f.te) === builtTe);
       const built = { te: builtTe, rom: (form && form.rom) || '' };
       const lcx = makeCtx({ item: () => null, settings: { ...settings, rom: settings.rom === 'off' ? 'off' : 'on' } });
-      return p('You built ', ...teSay(built, lcx), '. It should be ', ...teSay(want, lcx), '.');   // S41 M4
+      const part = buildWhy(want.te, answer.syllable);
+      return p('You built ', ...teSay(built, lcx), `.${part ? ` ${part}` : ''}`);   // S44: which part is off; the right one stands under it
     }
     return null;
   }
@@ -1892,7 +2040,7 @@ export async function render(el, route) {
       const it = items.get(id);
       return h('li', { class: 'sum-word', 'data-card': '', 'data-item': id },
         h('div', { class: 'stack-row' }, audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
-          h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: it.en }))));
+          h('div', { class: 'stack' }, teWords(it, cx, 'md'), h('p', { class: 'en', text: meaning(it) }))));
     });
 
     // Q3c minor 5: an Almost counts as right, so the summary does not claim "first try" then and
@@ -1940,7 +2088,7 @@ export async function render(el, route) {
     const tonight = !review && !isLetters && lesson.tonight ? items.get(lesson.tonight) : null;
     const can = !review && !isLetters && lesson.can && !s.weak && !unitCard ? String(lesson.can).replace(/[.]$/, '') : null;   // S40: the unit's list has it
     // S38 UX-16: a letters lesson too: what it was for, before the score
-    const learnt = isLetters && !review && !s.weak && !unitCard ? known(lesson.letters, s).map(id => letterById.get(id)).filter(Boolean) : [];
+    const learnt = isLetters && !review && !s.weak && !unitCard ? known(lesson.letters, s).filter(id => !missed.includes(`L:${id}`)).map(id => letterById.get(id)).filter(Boolean) : [];   // S44: not a letter that stands under "Try these again"
     const hero = learnt.length ? h('div', { class: 'sum-hero', 'data-card': '' }, h('p', { class: 'sum-can sum-read' },
       h('span', { class: 'sum-can-label', text: 'You can now read' }), ' ',
       h('span', { class: 'sum-can-what' }, learnt.flatMap((l, i) => [i ? '  ' : '', teNode(l.say || l.glyph, { class: 'te-lg' })]))))
@@ -1949,7 +2097,7 @@ export async function render(el, route) {
       tonight ? h('div', { class: 'sum-tonight', 'data-item': tonight.id },
         h('p', { class: 'caption', text: s.weak || s.grades[tonight.id] === 'again' ? 'Say this together with your partner tonight:' : 'Say this to your partner tonight:' }),
         h('div', { class: 'stack-row' }, audioButtons(tonight, cx, { one: true, label: `Play ${tonight.en}` }),
-          h('div', { class: 'stack' }, teWords(tonight, cx, 'lg'), h('p', { class: 'en', text: tonight.en })))) : null) : null;
+          h('div', { class: 'stack' }, teWords(tonight, cx, teSize(tonight.te)), h('p', { class: 'en', text: meaning(tonight) })))) : null) : null;
     const mark = endMark(daysBefore, store.get('streak') || {}, today);
     const days = streakText(currentRun(store.get('streak'), today), practised(store.get('streak'), today));
     // S26 follow-up 1: only when Review's mistakes list (store 'mistakes', words and letters alike) now holds one of them
@@ -1983,7 +2131,7 @@ export async function render(el, route) {
     if (!review && !isLetters) { const talk = summaryTalkCard(unit, lessonId, store.get('progress')); if (talk) ways.append(talk); }   // S23
     el.replaceChildren(box);
     window.scrollTo({ top: 0, behavior: 'instant' });   // S40: the page starts at its heading, wherever the last step stood
-    if (!review) writeBlock(box);
+    if (!review) writeBlock(box, s);
     cleanups.push(endAtRest(box, box.querySelector('.sum-actions')));   // S39 L7
     const first = again || moreBtn || cont;   // S42 R2: with large text it stands after the page: the title has the focus then
     try { (first.getBoundingClientRect().bottom > innerHeight + 1 ? box.querySelector('.sum-title') : first).focus({ preventScroll: true }); } catch { /* ignore */ }
@@ -2026,12 +2174,15 @@ export async function render(el, route) {
 
   // S36 items 10 and 11: a known word to read after a letters lesson, one word to write by hand after a word lesson,
   // both with the other ways on. Neither changes a score.
-  function writeBlock(box) {
+  function writeBlock(box, s) {
     // a word can only be written once its letters are, so without any writing nothing is loaded
     if (!isLetters && !Object.keys((store.get('writing') || {}).items || {}).length) return;
     const done = (store.get('progress') || {}).lessons || {};
     const met = isLetters ? (letters.lessons || []).filter(l => l.id === lessonId || (done[l.id] || {}).done).flatMap(l => l.letters || []) : [];
-    import('./write.js').then(m => (isLetters ? !exercises.some(e => e.read) && m.readThisCard(met, { fresh: lesson.letters || [] }) : m.writeThisLink(lessonId)))
+    // S44 C8: not a word made for letters that were just missed; after a run with nothing right, none
+    if (isLetters && s.graded && !s.right) return;
+    const fresh = (lesson.letters || []).filter(id => !s.revisit.includes(`L:${id}`));
+    import('./write.js').then(m => (isLetters ? m.readThisCard(met, { fresh, read: exercises.some(e => e.read) }) : m.writeThisLink(lessonId)))
       .then(n => { if (!n || !box.isConnected) return; box.querySelector('.sum-ways').append(n); }).catch(() => { /* the lesson is finished without it */ });
   }
 
@@ -2127,7 +2278,6 @@ function meetCard(meet, lesson, L) {
 const HEARD = new Set(['listen_choice', 'listen_bank', 'listen_type']);   // S40: only the sound was asked: the answer says what it means
 const ASKED_EN = new Set(['pattern_ask', 'choice_en_te', 'bank_en_te', 'typein', 'listen_bank', 'listen_type']);
 const NO_REPLAY = new Set(['speak', 'match', 'letter_build', 'letter_sound', 'letter_name']);   // S40: these have it already, or need none
-const RIGHT_BLOCK = new Set(['typein', 'listen_type', 'bank_en_te', 'listen_bank', 'listen_choice']);
 
 // The home screen's lock rule (home.pathModel); a lesson the path does not list is not locked.
 function lockedOnPath(index, letters, lessonId, isLetters, settings) {

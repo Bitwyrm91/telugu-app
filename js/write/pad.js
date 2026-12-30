@@ -302,6 +302,43 @@ export function mountPad(root, opts = {}) {
     }
   }
 
+  // S44 A3: marks.demo = {pts, n}: one stroke of the letter drawn on the pad after a wrong try, with its number, over the
+  // learner's ink; it stays until the marks go. Reduced motion: whole at once
+  function drawDemo(c) {
+    const d = marks && marks.demo;
+    if (!d) return false;
+    const m = d.at || (d.at = placeDemo(d.pts)), len = m.reduce((a, p, i) => a + (i ? dist(m[i - 1], p) : 0), 0);
+    if (d.t0 === undefined) d.t0 = reducedMotion() ? -Infinity : performance.now() + 250;
+    const upTo = (performance.now() - d.t0) * 0.6;
+    let acc = 0, n = 0;
+    while (n < m.length && (acc += n ? dist(m[n - 1], m[n]) : 0) <= upTo) n++;
+    c.save();
+    c.strokeStyle = C.closeBg; c.lineCap = c.lineJoin = 'round';
+    if (n) {
+      c.lineWidth = 34 * k; c.beginPath(); m.slice(0, n).forEach((p, i) => (i ? c.lineTo(p[0] * k, p[1] * k) : c.moveTo(p[0] * k, p[1] * k)));
+      if (n === 1) c.lineTo(m[0][0] * k + 0.1, m[0][1] * k);
+      c.stroke();
+      c.strokeStyle = C.primary; c.lineWidth = 22 * k; c.stroke();
+    }
+    // the number, just before the start, in the size of the text around the pad
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, r = Math.min(24, 0.75 * rem) * W / cssW;
+    const q = m[Math.min(m.length - 1, m.findIndex(p => dist(p, m[0]) > 24) + 1 || m.length - 1)], g = dist(q, m[0]) || 1;
+    const x = clamp(m[0][0] - (q[0] - m[0][0]) / g * (r + 14), r + 8, W - r - 8), y = clamp(m[0][1] - (q[1] - m[0][1]) / g * (r + 14), r + 8, H - r - 8);
+    c.beginPath(); c.arc(x * k, y * k, r * k, 0, Math.PI * 2); c.fillStyle = C.primary; c.fill();
+    c.lineWidth = 5 * k; c.strokeStyle = C.closeBg; c.stroke();
+    c.fillStyle = C.closeBg; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${1.25 * r * k}px "Noto Sans", sans-serif`;
+    c.fillText(String(d.n), x * k, (y + 0.45 * r) * k);
+    c.restore();
+    return n < m.length;
+  }
+  // it stands on the model as drawn, moved inside the pad when the ink lies at its edge
+  function placeDemo(pts) {
+    const m = pts.map(follow(pts)), xs = m.map(p => p[0]), ys = m.map(p => p[1]), E = 24;
+    const by = (lo, hi, max) => (hi - lo > max - 2 * E ? 0 : Math.max(0, E - lo) - Math.max(0, hi - max + E));
+    const dx = by(Math.min(...xs), Math.max(...xs), W), dy = by(Math.min(...ys), Math.max(...ys), H);
+    return m.map(p => [p[0] + dx, p[1] + dy]);
+  }
+
   // the move a model mark follows: the kept fit whose given box holds the run's centre (one fit: that one)
   function follow(run) {
     if (!fits || !run.length) return p => p;
@@ -343,6 +380,7 @@ export function mountPad(root, opts = {}) {
     }
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.drawImage(ink, 0, 0);
+    if (drawDemo(ctx)) schedule();
     if (live && live.owned && !cancelled && live.pts.length > 1) {
       // the last piece and the predicted tail: screen only
       const n = live.pts.length;
@@ -546,9 +584,10 @@ export function mountPad(root, opts = {}) {
     setModel(a, style = null) { const st = style || modelStyle; if (a !== modelAlpha || st !== modelStyle) { modelAlpha = a; modelStyle = st; el.dataset.model = a > 0 ? st : 'none'; redrawAll(); } },
     model: () => (modelAlpha > 0 ? modelStyle : null),
     setHint(p) { const same = JSON.stringify(p || null) === JSON.stringify(hint); if (!same) { hint = p || null; el.toggleAttribute('data-hint', !!hint); redrawAll(); } },
-    mark(res) { marks = { res }; redrawAll(); },
+    mark(res, demo = null) { marks = { res, demo }; redrawAll(); },
     unmark() { if (marks || fits) { marks = null; setFits(null); redrawAll(); } },
     marked: () => !!marks,
+    demo: () => (marks && marks.demo ? { n: marks.demo.n, pts: marks.demo.at || marks.demo.pts } : null),
     compare(f) { setFits(f); redrawAll(); },
     comparing: () => !!fits,
     replay,

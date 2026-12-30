@@ -392,15 +392,19 @@ const LONG_OF = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' };
 const SHORT_OF = { ā: 'a', ī: 'i', ū: 'u', ē: 'e', ō: 'o' };
 const RETRO = { ṭ: 't', ḍ: 'd', ṇ: 'n', ḷ: 'l' };
 const ASPIRABLE = new Set(['k', 'g', 'c', 'j', 'ṭ', 'ḍ', 't', 'd', 'p', 'b']);
+const VOWEL = /[aiueoāīūēōṛ]/;
 
 /**
  * The differences of a near miss, from the same reading and alignment the grader uses.
  * expRom: the expected romanization; text: what was typed (Latin letters).
- * -> [{kind: 'long'|'short'|'retroflex'|'sh'|'aspirate'|'noaspirate'|'visarga', exp, key}] (one per kind + letter)
+ * -> [{kind: 'long'|'short'|'retroflex'|'sh'|'aspirate'|'noaspirate'|'visarga'|'double'|'single', exp, key}] (one per kind + letter)
+ * S44: `exp` is always a letter of the expected word as it is written there (ṣ stays ṣ, although it is graded like ś).
  */
 export function nearMiss(expRom, text) {
   if (!expRom || !text || TELUGU.test(text)) return [];
+  const W = Array.from(nospace(clean(expRom)));              // the word's own letters, one for one with E
   const E = Array.from(nospace(canonical(clean(expRom))));
+  const held = (e, i) => !VOWEL.test(e) && e !== 'h' && W[i] === e && W[i - 1] === e;
   const words = clean(text).split(' ').filter(Boolean).map(w => ({ text: w, rom: false }));
   const G = Array.from(nospace(canonical(read(words, false))));
   const { ops } = align(E, G);
@@ -412,13 +416,16 @@ export function nearMiss(expRom, text) {
       if ((e === 'ī' && g === 'ē') || (e === 'ū' && g === 'ō')) add('habit', e, ASCII[e]);
       else if (SHORT_OF[e] && (g === SHORT_OF[e] || SHORT_OF[g])) add('long', e, ASCII[e]);
       else if (SHORT_OF[g] && LONG_OF[e] === g) add('short', e, e);
-      else if (RETRO[e] && g === RETRO[e]) add('retroflex', e, ASCII[e]);
-      else if (e === 'ś' && g === 's') add('sh', e, 'sh');
+      else if (RETRO[e] && g === RETRO[e] && W[o.i] === e) add('retroflex', e, ASCII[e]);
+      else if (e === 'ś' && g === 's') add('sh', W[o.i], typeKeys(W[o.i]));
     } else if (o.op === 'missing') {
       if (e === 'h' && ASPIRABLE.has(E[o.i - 1])) add('aspirate', E[o.i - 1] + 'h', typeKeys(E[o.i - 1] + 'h'));
       else if (e === 'ḥ') add('visarga', e, 'H');
+      else if (held(e, o.i)) add('double', e, typeKeys(e + e));
     } else if (o.op === 'extra') {
-      if (g === 'h' && ASPIRABLE.has(G[o.j - 1])) add('noaspirate', G[o.j - 1], typeKeys(G[o.j - 1]));
+      const b = W[o.i - 1];
+      if (g === 'h' && ASPIRABLE.has(b) && ASPIRABLE.has(G[o.j - 1])) add('noaspirate', b, typeKeys(b));
+      else if (g === G[o.j - 1] && g === b && !VOWEL.test(g) && g !== 'h' && W[o.i - 2] !== g) add('single', g, typeKeys(g));
     }
   }
   return out;
@@ -444,20 +451,24 @@ export function nearMissText(expRom, text, strict = false) {
       long: `The ${exps} ${many ? 'are' : 'is'} long: type ${keys}`,
       short: `The ${exps} ${many ? 'are' : 'is'} short: type ${keys}`,
       retroflex: `The ${exps} ${many ? 'are' : 'is'} said with the tongue curled back: type ${keys}`,
-      sh: `The ${exps} is sh, not s: type ${keys}`,
+      sh: `The ${exps} ${many ? 'are' : 'is'} said sh, not s: type ${keys}`,
       aspirate: `The ${exps} ${many ? 'have' : 'has'} a breath of h: type ${keys}`,
       noaspirate: `There is no h after ${exps}: type ${keys}`,
       visarga: `The ${exps} is a short breath: type ${keys}`,
+      double: `The ${exps} ${many ? 'are' : 'is'} held: type ${keys}`,
+      single: `The ${exps} ${many ? 'are' : 'is'} not held: type ${keys}`,
       habit: `The ${exps} ${many ? 'are' : 'is'} typed ${keys}, not ${list(ns.map(n => (n.exp === 'ī' ? 'ee' : 'oo')))}`,
     }[kind];
     const st = {
       long: `The long ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
       short: `The short ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
       retroflex: `The curled ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
-      sh: `The ${exps} is typed ${keys}`,
+      sh: `The ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
       aspirate: `The breathy ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
       noaspirate: `There is no h after ${exps}: it is typed ${keys}`,
       visarga: `The ${exps} is typed ${keys}`,
+      double: `The held ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
+      single: `The ${exps} ${many ? 'are' : 'is'} typed once: ${keys}`,
       habit: `The ${exps} ${many ? 'are' : 'is'} typed ${keys}`,
     }[kind];
     lines.push(strict ? st : plain);

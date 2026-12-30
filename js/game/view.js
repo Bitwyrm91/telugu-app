@@ -16,6 +16,7 @@ import { applyMistakes } from '../session.js';
 import * as srs from '../srs.js';
 import { backLink, kolamGround, tabShell } from '../ui/back.js';
 import { fold, sheetReady } from '../ui/one-play.js';
+import { meaning } from '../ui/meaning.js';
 import * as core from './core.js';
 import * as arcade from './arcade.js';
 import * as sfx from './sfx.js';
@@ -309,7 +310,7 @@ export async function render(el) {
         h('span', { class: 'game-missed-text', 'data-card': '' },
           teNode(e.te, { class: e.kind === 'letter' ? 'game-missed-te is-letter' : 'game-missed-te' }),
           e.rom ? h('span', { class: 'rom', text: e.rom }) : null,
-          e.en ? h('span', { class: 'game-missed-en', text: e.en }) : null,
+          e.en ? h('span', { class: 'game-missed-en', text: meaning(e) }) : null,
           conf),
         play));
     }
@@ -465,8 +466,13 @@ class Run extends RunBase {
     if (this.ended || this.paused) return;
     const btn = this.pad.children[i];
     const from = btn ? this.launcherPoint(btn) : { x: 0.5, y: 1 };
+    const right = core.rightLauncher(this.state), said = this.state.launchers.slice();
     const evs = core.tap(this.state, i);
-    if (evs.some(e => e.type === 'miss' || e.type === 'bossWrong')) this.wrongAt = i;   // S41 N7: only this one turns red
+    // S41 N7: only this one turns red. S44 D2: it says "Wrong", and the right one "Answer", as in Arcade
+    if (evs.some(e => e.type === 'miss' || e.type === 'bossWrong')) {
+      this.marks = { wrong: i, right, said };
+      if (said[right] != null) this.say(`Wrong. The answer is launcher ${right + 1}.`);
+    } else if (evs.length) this.marks = null;
     if (evs.length) sfx.play('launch');
     for (const e of evs) {
       if (e.type === 'hit' || e.type === 'crack') {
@@ -604,7 +610,7 @@ class Run extends RunBase {
     const kids = [h('span', { class: 'game-card-kicker', text: boss ? 'The sentence was' : 'The answer was' }),
       teNode(e.te, { class: e.kind === 'letter' ? 'game-reveal-te is-letter' : 'game-reveal-te' })];
     if (e.rom) kids.push(h('span', { class: 'rom game-reveal-rom', text: e.rom }));
-    if (e.en && e.kind !== 'letter') kids.push(h('span', { class: 'game-reveal-en', text: e.en }));
+    if (e.en && e.kind !== 'letter') kids.push(h('span', { class: 'game-reveal-en', text: meaning(e) }));
     const card = h('div', { class: 'game-card game-reveal', 'data-reveal': id, 'data-card': '' }, ...kids);
     this.showOverlay('reveal', card);
     // S42 S3: smaller until each word is whole on its line and the card stays inside the sky, off the launchers
@@ -639,6 +645,16 @@ class Run extends RunBase {
     return h('span', { class: kind === 'rom' ? 'game-lab-rom' : 'game-lab-en', text });
   }
 
+  // The marks stay until the next pick, as long as they are still true of what falls now.
+  markOf(i) {
+    const m = this.marks, s = this.state;
+    if (!m || (i !== m.wrong && i !== m.right)) return '';
+    const held = s.phase === 'freeze' || s.jam[m.wrong] > 0;
+    if (!held && core.rightLauncher(s) !== m.right) { this.marks = null; return ''; }
+    if (s.launchers[i] !== m.said[i]) return '';
+    return i === m.wrong ? 'wrong' : 'answer';
+  }
+
   syncLaunchers() {
     const s = this.state;
     const want = s.launchers;
@@ -650,6 +666,7 @@ class Run extends RunBase {
           h('span', { class: 'game-key', 'aria-hidden': 'true', text: String(i + 1) }),
           h('span', { class: 'visually-hidden', text: `Launcher ${i + 1}: ` }),
           h('span', { class: 'game-lab' }),
+          h('span', { class: 'game-mark' }),
           h('span', { class: 'game-jam', 'aria-hidden': 'true' }));
         b.addEventListener('click', () => this.press(i));
         this.pad.append(b);
@@ -666,7 +683,13 @@ class Run extends RunBase {
       const jam = s.jam[i] || 0;
       const jammed = jam > 0;
       b.classList.toggle('is-jammed', jammed);
-      b.classList.toggle('is-wrong', jammed && this.wrongAt === i);
+      const mark = this.markOf(i);
+      if ((b.dataset.mark || '') !== mark) {
+        b.dataset.mark = mark;
+        b.classList.toggle('is-wrong', mark === 'wrong');
+        b.classList.toggle('is-answer', mark === 'answer');
+        b.querySelector('.game-mark').replaceChildren(...(mark ? [icon(mark === 'wrong' ? 'cross' : 'tick'), h('span', { text: mark === 'wrong' ? 'Wrong' : 'Answer' })] : []));
+      }
       const still = s.phase === 'freeze';   // S42 S3: while the answer is shown a tap does nothing, and it looks so
       if (jammed || still || text == null) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
       b.style.setProperty('--jam', String(jam / core.RULES.jam));

@@ -43,12 +43,12 @@ import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
 import * as content from '../content.js';
-import { gradeShape, fitCosts, nameLookAlike, otherLetter, SHAPE as SHAPE_CFG } from './shape.js';
+import { gradeShape, fitCosts, nameLookAlike, otherLetter, strokesFit, SHAPE as SHAPE_CFG } from './shape.js';
 import { syllableRivals, rivalIds } from './rivals.js';
 import { isIrregular } from './signs.js';
 import { isMine } from './mywords.js';
 import { keepInk } from './week.js';
-import { checkTargets, clusterParts, cellTargets, nearTargets, letterTargets, CL } from './targets.js';
+import { checkTargets, clusterParts, cellTargets, nearTargets, letterTargets, pairTargets, wholeLetters, sureName, CL } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
 import { mountPad, roundRect } from './pad.js';
@@ -338,7 +338,8 @@ export function mountLadder(root, item, opts = {}) {
     stageNow.replaceChildren(...(stageI > to ? [] : [STAGE_NAMES[stageI], n > 1 ? h('span', { class: 'wl-stage-count', text: ` · step ${k} of ${n}` }) : ''].filter(Boolean)));
   }
   function setAttr() {
-    el.dataset.stage = stageI > to || stageI > top ? 'done' : KEYS[stageI];
+    const now = stageI > to || stageI > top ? 'done' : KEYS[stageI];
+    if (el.dataset.stage !== now) el.dataset.stage = now;   // set again, it reads as a new step: write.js would scroll the message away
     el.dataset.fails = String(fails);
   }
 
@@ -351,7 +352,7 @@ export function mountLadder(root, item, opts = {}) {
     diffOpen.hidden = true; say('');
     const pl = slot_.querySelector('.draw-line');
     if (pl) pl.remove();
-    el.removeAttribute('data-result'); el.removeAttribute('data-close'); el.removeAttribute('data-showing'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
+    el.removeAttribute('data-result'); el.removeAttribute('data-close'); el.removeAttribute('data-small'); el.removeAttribute('data-showing'); el.removeAttribute('data-stars'); el.removeAttribute('data-mode'); el.removeAttribute('data-unit');
     fails = 0; shownHelp = false; graded = null; tools = null; row = null;
     head.hidden = false;
   }
@@ -403,6 +404,20 @@ export function mountLadder(root, item, opts = {}) {
     target.replaceChildren(te, h('div', { class: 'wl-target-row' }, hear, words), soundFail);
     target.className = `wl-target${mem ? ' wl-recall' : ''}${listen ? ' wl-listen' : ''}`;
     if (word) fitWord(te);
+    later(headFit, 0);
+  }
+  // S44 A4: the romanization stands under the script. The speaker beside the script when both fit ("mid": the script in
+  // the middle; "side": the two together in the middle), else under it with the words, as before ("long")
+  function headFit() {
+    const te = target.querySelector('.wl-target-te'), hear = target.querySelector('.wl-hear');
+    if (!te || !hear || !target.clientWidth || target.classList.contains('wl-listen')) return;
+    target.removeAttribute('data-head');
+    const s = getComputedStyle(te), kids = [...te.children].map(c => c.getBoundingClientRect().width);
+    const w = kids.reduce((a, b) => a + b, 0) + (parseFloat(s.columnGap) || 0) * Math.max(0, kids.length - 1);
+    const room = target.clientWidth - w, b = hear.getBoundingClientRect().width + 12;
+    target.dataset.head = room >= 2 * b ? 'mid' : room >= b ? 'side' : 'long';
+    if (target.dataset.head === 'long' && item.word) fitWord(te);
+    sizePad();
   }
   function showMeaning() {
     const en = target.querySelector('.wl-en'), sm = target.querySelector('.wl-meaning');
@@ -924,7 +939,7 @@ export function mountLadder(root, item, opts = {}) {
 
   // S36 item 4: the tools row under the buttons: "I wrote it right" or "How they differ" after a failed drawing,
   // and "More", which holds the rest (Hints, Compare, Replay mine, Skip)
-  function unfail() { el.removeAttribute('data-result'); el.removeAttribute('data-close'); if (row) row(); }
+  function unfail() { el.removeAttribute('data-result'); el.removeAttribute('data-close'); el.removeAttribute('data-small'); if (row) row(); }
   function focusPad() { const cv = el.querySelector('[data-pad] canvas'); if (cv) focus(cv); }
   function toolsFor(key) {
     const recall = memoryStage(key);
@@ -972,7 +987,7 @@ export function mountLadder(root, item, opts = {}) {
       cmp.textContent = on ? 'Hide model' : 'Compare';
       rep.hidden = !has || (lesson && !failed);
       skip.hidden = passedNow || (lesson && !fails);   // a lesson step has its own "Can't draw now"
-      ok.hidden = !(recall && failed);
+      ok.hidden = !(recall && failed && !el.hasAttribute('data-small'));
       wrap.hidden = list.every(b => b.hidden);
     };
   }
@@ -1051,7 +1066,7 @@ export function mountLadder(root, item, opts = {}) {
       el.style.setProperty('--wl-strip-w', `${wp.stripW}px`);
     } else el.removeAttribute('data-strip');
   }
-  const onResize = () => { if (alive) later(sizePad, 0); };
+  const onResize = () => { if (alive) later(() => { headFit(); sizePad(); }, 0); };
   window.addEventListener('resize', onResize);
 
   // S25 B5: after a check the verdict is scrolled into view (zoomed phones; the sticky bar of a lesson).
@@ -1059,7 +1074,7 @@ export function mountLadder(root, item, opts = {}) {
   // pass whose Next is on screen does not move the page.
   function showVerdict(pass = false) {
     later(() => {
-      const vb = verdict.getBoundingClientRect(), ab = actions.getBoundingClientRect();
+      const vb = (sayEl.offsetHeight ? sayEl : verdict).getBoundingClientRect(), ab = actions.getBoundingClientRect();
       const vh = window.innerHeight - bottomBars();
       if (pass && ab.height && ab.top >= 0 && ab.bottom <= vh) return;
       const bottom = Math.max(vb.bottom, ab.bottom);
@@ -1098,6 +1113,8 @@ export function mountLadder(root, item, opts = {}) {
     const text = seq ? item.word.units[seq.j] : item.text;
     // S25 A6: a sign is graded as the whole syllable it makes (consonant and sign, both written)
     const t = await getTarget(text);
+    const alone = await letterOf(text);
+    if (alone) return withMarks(t, await gradeLetter(t, alone, gradeKey(key)), alone.rivals);
     const rivals = [];
     let parts = [];
     if (!seq) for (const r of itemRivals) { try { rivals.push(await getTarget(r.text, { carrier: item.sign ? null : r.carrier })); } catch { /* skip */ } }
@@ -1122,8 +1139,34 @@ export function mountLadder(root, item, opts = {}) {
     }
     await frameRivals(t, rivals);   // S20: look-alikes in the target's frame for the difference-region check
     const r = gradeShape(t, pad.strokes(), gradeKey(key), { ...kindOver, rivals, parts,
-      entry: !seq && !item.syllable && !item.cluster ? item.entry || null : null, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
+      entry: null, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
       ...(seq ? { subRivals, near: seqNear, nearK: CL.cellNearK, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
+    return withMarks(t, r, rivals);
+  }
+
+  // S44 A1: one letter with its stored strokes is checked the same way alone and as a syllable of a word
+  // -> {entry, rivals: [target]} | null (a syllable, a joined letter, a sign, a letter without strokes)
+  async function letterOf(text) {
+    if (item.syllable || item.cluster || item.sign) return null;
+    let entry = item.entry || null, list = itemRivals;
+    const L = item.letters || opts.letters || (item.word && item.word.letters) || [];
+    if (seq) {
+      const l = L.find(x => x && x.glyph === text && (x.type === 'vowel' || x.type === 'consonant'));
+      if (!l) return null;
+      const S = opts.strokes || await content.loadStrokes().catch(() => null), e = S && S.letters && S.letters[l.id];
+      entry = e && strokeEntryOk(e) ? e : null;
+      list = rivalIds(l.id, L).map(id => describe(id, { letters: L, carrier: 'న' }, null)).filter(Boolean);
+    }
+    const t = await getTarget(text);
+    return entry && strokesFit(t, entry) ? { entry, L, rivals: await pairTargets(t, list) } : null;
+  }
+  async function gradeLetter(t, a, k) {
+    const ink = pad.strokes(), o = { rivals: a.rivals, parts: [], entry: a.entry }, r = gradeShape(t, ink, k, o);
+    // it passes but fits badly: held against every letter of the course before it counts
+    return r.ok && r.cost > SHAPE_CFG.other.from ? gradeShape(t, ink, k, { ...o, others: await letterTargets(wholeLetters(a.L)) }) : r;
+  }
+  // the fail's marks in pad space, and what the message needs
+  function withMarks(t, r, rivals) {
     if (r.diff) r.diff.pl = t.pl;
     // marks on the pad: the missing runs undo the grader's normalise, so they sit on the aligned model
     const off = r.map([0, 0]), s = r.s || 1;
@@ -1135,6 +1178,7 @@ export function mountLadder(root, item, opts = {}) {
       const [a, b, c, d] = r.place.box, q = [[a, b], [c, b], [a, d], [c, d]].map(inv);
       r.padSpot = [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))];
     }
+    r.padOff = r.firstOff ? { n: r.firstOff.index + 1, of: r.firstOff.of, pts: r.firstOff.pts.map(inv) } : null;
     r.padFirst = r.first && r.first.at ? inv(r.first.at) : null;
     const f = fitFor(r, t.pl);
     r.fits = f ? [f] : [];
@@ -1179,8 +1223,18 @@ export function mountLadder(root, item, opts = {}) {
         cands = await nearTargets('syllable', text, L);
         if (!item.sign && cands.length) cands = [...cands, await getTarget(cps[0])];
       }
-      return otherLetter(t, cands, cell ? cell.ink : pad.strokes(), gradeKey(key), { entryOf, missingStroke: res.missingStroke });
+      const ink = cell ? cell.ink : pad.strokes(), o = otherLetter(t, cands, ink, gradeKey(key), { entryOf, missingStroke: res.missingStroke });
+      const name = o && entryOf ? await sureName(o.text, ink, gradeKey(key), { asked: text, letters: L, entryOf }) : o && o.text;
+      return name ? { ...o, text: name } : null;
     } catch { return null; }
+  }
+  async function standsAs(name, res, key, asked) {
+    if ([...name].length > 1 || [...asked].length > 1) return true;   // syllables: as before
+    try {
+      const L = item.letters || opts.letters || (item.word && item.word.letters) || [], S = opts.strokes || await content.loadStrokes();
+      const entryOf = x => { const l = L.find(y => y.glyph === x && (y.type === 'vowel' || y.type === 'consonant')), e = l && S.letters[l.id]; return e && strokeEntryOk(e) ? e : null; };
+      return await sureName(name, pad.strokes(), gradeKey(key), { asked, letters: L, entryOf }) === name;
+    } catch { return true; }
   }
   // the named look-alike's sound and romanization (a letter, or a syllable a lesson lists); null when unknown
   async function lookInfo(text) {
@@ -1204,8 +1258,8 @@ export function mountLadder(root, item, opts = {}) {
       play = h('button', { type: 'button', class: 'wl-look-play', 'aria-label': `Play ${info.rom}` }, icon('play'));
       play.addEventListener('click', () => { try { audio.play(info, soundSettings()); } catch { /* no sound */ } });
     }
-    return ['That looks like ', teNode(text, { class: 'wl-inline-te' }), ' ', h('span', { class: 'wl-look-rom', text: info.rom }), play,
-      '. Look at the model.'];
+    return ['That looks like ', teNode(text, { class: 'wl-inline-te' }), ' ', h('span', { class: 'wl-look-rom', text: info.rom }), '. ', play,
+      ' Look at the model.'];
   }
 
   function diagInk(res) {
@@ -1244,7 +1298,9 @@ export function mountLadder(root, item, opts = {}) {
     }
     if (auto) return;   // an automatic check only ever passes; a fail needs the learner's Check
     // a close call (one look-alike is the only doubt) is a question, not a failure: nothing is counted
-    const close = !!res.close;
+    const close = !!res.close, tiny = !layout && res.size < SHAPE_CFG.small;
+    el.toggleAttribute('data-small', tiny);
+    if (tiny) { tooSmall(res); return; }
     if (!close) { wsound.fail(); fails += 1; }
     setAttr();
     el.dataset.result = 'fail';
@@ -1280,6 +1336,9 @@ export function mountLadder(root, item, opts = {}) {
       const me = costs ? costs.list.find(x => x.text === rivalText) : null;
       const byCost = !!(me && me.cost < costs.own * SHAPE_CFG.rivalK - SHAPE_CFG.rivalD);
       if (nameLookAlike(costs, rivalText, !byCost)) named = rivalText;
+      // S44 A2: "That looks like X" is said only when the ink stands as X against X's own look-alikes
+      if (named && !close && !cell && !(await standsAs(named, res, key, cellText))) named = null;
+      if (!alive || !pad) return;
     }
     // the comparison only for the letter that was named, once the learner has met it
     const useDif = dif && dif.pl && named && (!other || (named === dif.rival && met(named))) && (other || !res.missingStroke) && !res.mirrored ? dif : null;
@@ -1288,17 +1347,22 @@ export function mountLadder(root, item, opts = {}) {
     const poorFit = !named && farOff;
     const marks = { ...(res.padMarks || res), spot: useDif ? spot : (!other && !cell && !res.missingStroke && res.padSpot) || null, spotTight: !!(useDif && spot && dif.tight) };
     // nothing like the letter: the outline alone, not a dozen marks
-    if (!farOff || (res.missingStroke && !other)) pad.mark(marks);
+    // S44 A3: from memory the first stroke that is missing or differs is drawn on the pad, with its number
+    const showOff = memoryStage(key) && res.padOff && !close ? res.padOff : null;
+    if (showOff && res.missingStroke) marks.missing = [];   // drawn whole instead of dashed
+    if (!farOff || (res.missingStroke && !other)) pad.mark(marks, showOff);
+    else if (showOff) pad.mark({}, showOff);
     pad.compare(res.fits);
     if (memoryStage(key) && fails === 1 && !close && record) prog.record(item.id, stageI, 'fail', { q: res.q, firstTry: true, top });
     let hint = named ? (cell ? cell.hint : res.hint) : (src.plainHint || res.hint);
     // on Check, in this order: a stroke left out, a mirrored letter, a close call, then the older rules
     // (S41 P6: another letter altogether comes before "a stroke is missing": otherLetter keeps the asked letter that is nearly there)
     if ((res.missingStroke && !other) || res.mirrored) hint = res.hint || hint;
-    else if (close && named && (!other || useDif)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), '? Look at the ring.'];
+    else if (close && named && (!other || useDif)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), marks.spot ? '? Look at the ring.' : '?'];
     else if (named) hint = lookLine(named, info);
     else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), item.sign && !seq ? ' yet. Write the whole syllable: the letter and its sign.' : ' yet.'];
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
+    if (showOff && !(close && named)) hint = withStroke(hint, showOff);
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
     showDiff(useDif);
     if (useDif) {
@@ -1315,6 +1379,26 @@ export function mountLadder(root, item, opts = {}) {
     revealAfterCheck();
     if (tools) tools();
     showVerdict();
+  }
+
+  // S44 A2: so small that its parts cannot be told apart: no failure, nothing is counted and the answer stays hidden
+  function tooSmall(res) {
+    el.dataset.result = 'fail';
+    el.setAttribute('data-close', '');   // the calm frame of a question
+    setAttr();
+    showDiff(null); pad.unmark();
+    const text = res.why.length === 1 && res.why[0] === 'small' ? 'Right shape. Write it bigger.' : 'Too small to check. Write it bigger.';
+    if (item.word) say([teNode(item.word.units[seq.j], { class: 'wl-inline-te' }), ': ', text], true); else say(text, true);
+    sayEl.dataset.look = 'small';
+    if (tools) tools();
+    showVerdict();
+  }
+  // "... Watch stroke 2." in the place of the advice that sends the learner to the model
+  function withStroke(hint, d) {
+    const add = d.of > 1 ? ` Watch stroke ${d.n}.` : ' Watch the stroke.';
+    const cut = s => s.replace(/ (Look at the model( again)?( and try again)?|The dashed line shows the (missing part|shape there))\.$/, '');
+    if (!Array.isArray(hint)) return cut(hint || 'Not quite.') + add;
+    return [...hint.slice(0, -1), cut(hint[hint.length - 1]) + add];
   }
 
   // met: taught by a finished letter lesson (the taught set), or the item now being practised. A syllable or

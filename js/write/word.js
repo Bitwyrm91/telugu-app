@@ -234,7 +234,7 @@ export async function gradeWord(L, strokes, stage = 'copy', opts = {}) {
     const ink = inkW.map(s => s.map(apply(m)));
     // look-alikes of this akshara (its first letter or a vowel sign swapped): the rival check of the letters
     const { rivals, parts, subRivals, near } = ink.length ? await rivalsOf(text, t) : { rivals: [], parts: [], subRivals: [], near: [] };
-    const r = ink.length ? gradeShape(t, ink, stage, { ...o, rivals, parts, subRivals, near, rivalQ: null })
+    const r = ink.length ? gradeShape(t, ink, stage, { stretch: null, ...o, rivals, parts, subRivals, near, rivalQ: null })
       : { ok: false, q: 0, stars: 0, R: 0, P: 0, L: 0, C: 0, s: 1, why: ['empty'], hint: 'Its box is empty: write it in the shaded box.', missing: [], extra: [], map: p => p };
     return { r, t, pl, m, ink };
   };

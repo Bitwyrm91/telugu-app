@@ -5,8 +5,11 @@
 //     main    index in `rows` of the one main button (the first unfinished row); there is always one
 //     mins    minutes for everything unfinished, whole, at least 1 (the screen says "about")
 //     title   the card's heading; lead = one line under it, or null
+//     day     S44 B1: the plan of the day, to be stored once and given back as facts.day until midnight. The rows and
+//             the lines are then drawn from it and only ticked off; `extra` = all of it is done, the row is one more
 //     goal    {done, goal, met, text}; streak = {text, rest}, text null when there is no run (no reproach)
-//   learnFacts(progress, order, today) -> {since, wordToday, lately, doneToday}
+//   dayOf(day, today) -> the stored plan when it is today's, else null;  writeLeft(day, passed) -> items left to write
+//   learnFacts(progress, order, today, dayOf, days) -> {since, wordToday, lately, doneToday, lettersEver, lettersLast, wordRecent}
 //   daysAway(days, today) -> whole days since the last practised day (0 = today, or never practised)
 //   writeTurn(facts) -> true on a day when writing keeps a row (S38: at least every third day)
 //   talkTurn(facts) -> true on a day when a conversation is the main step (S39: every second or third day)
@@ -25,8 +28,8 @@
 //   lately   bool                       a lesson was finished today or yesterday (S40)
 //   talk     {fresh, last, worst, turn, today}   the first three {title, href, best, of} | null (worst: the one to do
 //                                       again now); turn = talkTurn(); today = [{title}] finished today
-//   write    {run, words, letters, turn} | null   writing that is ready: run = how many, words = how many of them are
-//                                       words; turn = writeTurn()
+//   write    {run, words, letters, turn, passed} | null   writing that is ready: run = how many, words = how many of them are
+//                                       words; turn = writeTurn(); passed = passed today
 //   piled    days in a row, with today, that the pile stood above PILE when the day began (reviewpick.pileDays)
 //            talk.known = a conversation that went well before, for a catch-up day
 //   firstDayBack bool                   this day ends a break: no writing row on it
@@ -36,6 +39,10 @@
 //   reviewed cards reviewed today
 //   goal     {done, goal};  run days: days, rest (bool);  practised = all days ever practised
 //   phrases  how many words and phrases the learner has met; null when not every unit loaded
+//   day      the stored plan of today (dayOf), or null;  today = its date
+//   lettersEver, lettersLast (a letter lesson on the last practised day), wordRecent (a word lesson in the last 3 days)
+//   lessonWaits  bool: the last plan offered a word lesson that was not done
+//   beside   title of the open word lesson on the path;  gain = B4's line {text, key};  anyway = cards in "Go over your words"
 //   partial  bool: a unit did not load, so `due` is too low: its total is not said
 
 import { CARDS_PER_GOAL, CLEAR_CARDS } from './streak.js';
@@ -54,6 +61,8 @@ export const LETTERS_WAIT = 15;    // S38: with more letters than this to review
 export const PILE = 30;            // more cards than this are a pile: a second review, no lesson every day (S39, S40)
 export const LETTERS_LEFT = 10;    // S43 W3: with no word lesson left, new letters come when no more than this is left to review
 export const CATCH_UP_DAYS = 3;    // S43 W3: a pile for so many days gives a day with nothing new
+export const LETTERS_DUE = 10;    // S44 B3: with fewer letters than this to review, new ones come, whatever number of words waits
+const OVER = 10;                  // cards in "Go over your words" (reviewpick.ANYWAY_MAX)
 const MAX_ROWS = 3;
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
@@ -112,7 +121,7 @@ export function goalText({ done = 0, goal = 1 } = {}) {
   return done >= goal ? 'Goal met' : `Goal: ${done} of ${goal}`;
 }
 
-const dayNo = d => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(String(d)); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 86400000 : NaN; };
+export const dayNo = d => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(String(d)); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 86400000 : NaN; };
 
 export function daysAway(days, today) {
   const t = dayNo(today);
@@ -122,7 +131,7 @@ export function daysAway(days, today) {
 
 /** What the finish dates say. order = [{id, key, title}], every word and letter lesson in course order;
  *  dayOf(iso) -> the learner's own date. A plain old-style date ('2026-11-12') works too. */
-export function learnFacts(progress, order, today, dayOf = s => String(s).slice(0, 10)) {
+export function learnFacts(progress, order, today, dayOf = s => String(s).slice(0, 10), days = null) {
   const les = (progress && progress.lessons) || {};
   const done = (order || []).map((o, i) => ({ ...o, i, at: les[o.id] && les[o.id].done }))
     .filter(o => o.at).sort((a, b) => (String(a.at) < String(b.at) ? -1 : String(a.at) > String(b.at) ? 1 : a.i - b.i));
@@ -134,6 +143,17 @@ export function learnFacts(progress, order, today, dayOf = s => String(s).slice(
     wordToday: doneToday.some(o => o.key === 'lesson'),
     lately: last <= 1,
     doneToday,
+    ...(Array.isArray(days) ? recent(done, today, dayOf, days) : {}),
+  };
+}
+
+// S44 B3: what the last practised day before today brought
+function recent(done, today, dayOf, days) {
+  const last = days.filter(d => d < today).sort().pop() || null;
+  return {
+    lettersEver: done.some(o => o.key === 'letters'),
+    lettersLast: !!last && done.some(o => o.key === 'letters' && dayOf(o.at) === last),
+    wordRecent: done.some(o => o.key === 'lesson' && dayNo(today) - dayNo(dayOf(o.at)) <= 3),
   };
 }
 
@@ -155,73 +175,102 @@ function runRow(run) {
   };
 }
 
-export function plan(facts = {}) {
-  const f = { due: {}, talk: {}, doneToday: [], goal: {}, ...facts };
-  const due = { total: num(f.due.total), words: num(f.due.words), letters: num(f.due.letters) };
-  const goal = { done: num(f.goal.done), goal: num(f.goal.goal) || 1 };
-  goal.met = goal.done >= goal.goal;
-  goal.text = goalText(goal);
-  goal.more = goalMore(goal, num(f.reviewed), f.partial ? Infinity : due.total);
-  const comeback = num(f.away) >= AWAY_DAYS;
-  const inReview = Math.min(num(f.due.now) || REVIEW_RUN, due.total);   // cards in the next review
+// ---- the day, decided once (S44 B1) ----
+
+export const DAY_V = 1;
+const KINDS = ['review', 'over', 'lesson', 'letters', 'talk', 'write', 'game'];
+/** The stored decision, when it is one of this date that can be read; else null (Home decides then). */
+export function dayOf(day, today) {
+  return day && typeof day === 'object' && day.v === DAY_V && day.date === today && Array.isArray(day.items) && day.items.length
+    && day.items.every(x => x && KINDS.includes(x.k) && (x.n === undefined || num(x.n) > 0)) ? day : null;
+}
+
+const chatOf = (f, id) => (f.talk.list || []).concat(f.talk.fresh || [], f.talk.worst || [], f.talk.last || [], f.talk.known || [])
+  .find(d => d && (d.id === id || d.href === id)) || null;
+const knows = d => !num(d.of) || d.best / d.of >= WEAK_BELOW;   // S43 W2: one that went badly is not said to be known
+
+function chatRow(f, d) {
+  return talkRow(d, d.isNew || (f.talk.fresh && d.href === f.talk.fresh.href) ? 'New conversation'
+    : num(d.of) && d.best < d.of ? `Conversation, best ${d.best} of ${d.of}` : 'Conversation');
+}
+
+function writeRow(w, n) {
+  const words = Math.min(n, num(w.words));
+  const kind = words === n ? 'word' : words || w.letters === false ? null : 'letter';   // null: some of both
+  return { key: 'write', title: `Write ${n} ${kind ? kind + (n === 1 ? '' : 's') : n === 1 ? 'word' : 'words and letters'}`,
+    note: null, href: `#/write/practice?n=${n}`, go: 'Start', secs: writeSecs(n - words, words) };
+}
+
+/**
+ * What the facts ask for now, most useful first: at the first opening of the day this is the day's plan; later it only
+ * says what can follow when the plan is done. `day` = the plan already decided: what it settled is not asked again.
+ */
+function wish(f, due, reviewed, day) {
+  const comeback = day ? !!day.comeback : num(f.away) >= AWAY_DAYS;
+  const now = f.due.now === undefined ? REVIEW_RUN : num(f.due.now);
+  const inReview = Math.min(now, due.total);   // cards in the next review
   const w = f.write && num(f.write.run) && !comeback && !f.firstDayBack ? f.write : null;
-  const writing = w && { key: 'write', title: `Write ${w.run} ${w.letters === false ? (w.run === 1 ? 'word' : 'words and letters') : w.run === 1 ? 'letter' : 'letters'}`,
-    note: null, href: '#/write/practice', go: 'Start', secs: writeSecs(Math.max(0, w.run - num(w.words)), Math.min(w.run, num(w.words))) };
+  const writing = w && { ...writeRow(w, w.run), n: w.run };
   const talked = (f.talk.today || []).length > 0 || !!(comeback && f.talk.last);   // S39: one conversation a day is enough
+  const inLesson = !!(f.run && f.run.key !== 'review'), inRun = !!(f.run && f.run.key === 'review');
+  const back = comeback || !!f.firstDayBack;
+  const pile = due.total + reviewed > PILE;   // as it was when the day began
+  // S44 B3: the two piles are counted apart. With few letters due, new ones come at least every second practised day,
+  // however many words wait. They take the place of that day's second word review, so the day stays as long as it was.
+  // Not on the day after a longer break: that one goes over what was there
+  const few10 = due.letters < LETTERS_DUE;
+  const letterDay = !!(f.letters && !comeback && !f.reads && !f.partial && few10 && f.lettersLast === false && !(day && day.held)
+    && !(f.doneToday || []).some(d => d.key === 'letters') && (!f.lesson || num(f.since) >= 1 || (f.lettersEver && !f.lessonWaits)));
+  // new words come every other day over PILE; a letter lesson yesterday is not what they wait for
+  const busy = f.lettersLast && f.wordRecent !== undefined ? !!f.wordRecent : !!f.lately;
   // S43 W3: a pile for three days, and something new only just learnt: this day brings nothing new. Never two in a row
-  const catchUp = num(f.piled) >= CATCH_UP_DAYS && !!f.lately && !(f.doneToday || []).length && !!(f.lesson || (f.letters && !f.reads))
-    && !f.partial && !comeback && !f.firstDayBack && !(f.run && f.run.key !== 'review');
+  const catchUp = day ? !!day.catchUp : num(f.piled) >= CATCH_UP_DAYS && busy && !letterDay && !(f.doneToday || []).length
+    && !!(f.lesson || (f.letters && !f.reads)) && !f.partial && !back && !inLesson;
   const known = catchUp ? f.talk.known || null : null;
   const chat = talked || catchUp ? null : f.talk.fresh || f.talk.worst || null;
-  const chatRow = d => talkRow(d, d === f.talk.fresh ? 'New conversation'
-    : num(d.of) && d.best < d.of ? `Conversation, best ${d.best} of ${d.of}` : 'Conversation');
   const talkFirst = !!(f.talk.turn && chat && !comeback);
   // the day has room for one of the two: writing waits a day, but not when it has waited longer
   const turn = !!(writing && !catchUp && w.turn && !(talkFirst && !w.late));
-  // S39, S43 W3: no new letters while more than a few cards are left. With word lessons left the rule below does it
-  const held = !!(f.letters && !f.lesson && !f.reads && due.total > LETTERS_LEFT);
-  // S40: the pile steers the day. Over PILE cards a new lesson comes every other day; the day between, and the day
-  // after a break, has a second short review in its place (the pile as it was when the day began). With both reviews done the lesson is offered again.
-  const reviewed = num(f.reviewed);
-  const waits = catchUp ? due.total > 0 && reviewed < 2 * REVIEW_RUN : !!(f.lesson && !f.reads && !f.partial && due.total && due.total + reviewed > PILE && reviewed < 2 * REVIEW_RUN
-    && !(f.run && f.run.key !== 'review') && (comeback || f.firstDayBack || f.lately));
-
+  // S39, S43 W3: with no word lesson left, new letters wait for a smaller pile on the days between
+  const held = !!(f.letters && !f.lesson && !f.reads && ((day && day.held) || (!letterDay && due.total > LETTERS_LEFT)));
+  // S40: over PILE cards a new lesson comes every other day; the day between, and the day after a break, has a second
+  // short review in its place. With both reviews done the lesson is offered again.
+  const waits = catchUp ? due.total > 0 && reviewed < 2 * REVIEW_RUN : !!(f.lesson && !f.reads && !f.partial && due.total && pile && reviewed < 2 * REVIEW_RUN
+    && !letterDay && !inLesson && (back || busy));
   // S42 T1: no word lesson is left and a pile still waits after the day's first review: the second one comes next.
   // S43 W3: also when it brings the new letters. Never a third by itself.
-  const second = !catchUp && !f.lesson && !f.partial && reviewed >= REVIEW_RUN && reviewed < 2 * REVIEW_RUN && (due.total > PILE || held)
-    && !(f.run && f.run.key === 'review');
+  const second = !catchUp && !f.lesson && !f.partial && reviewed >= REVIEW_RUN && reviewed < 2 * REVIEW_RUN && (due.total > PILE || held) && !inRun;
 
-  // ---- what is left, most useful first ----
+  const review = (title, n, note) => ({ key: 'review', title, href: `#/review?go=1&n=${n}`, go: 'Start', secs: n * CARD_SECS, n, note });
+  const more = () => review('One more review', inReview, pileNote(due, inReview, f.partial));
   const todo = [];
-  const knows = d => !num(d.of) || d.best / d.of >= WEAK_BELOW;   // S43 W2: one that went badly is not said to be known
-  if (comeback && f.talk.last) todo.push(knows(f.talk.last) ? talkRow(f.talk.last, 'A conversation you know') : chatRow(f.talk.last));
+  if (comeback && f.talk.last && !(f.talk.today || []).length) todo.push(knows(f.talk.last) ? talkRow(f.talk.last, 'A conversation you know') : chatRow(f, f.talk.last));
   if (f.run && f.run.href) todo.push(runRow(f.run));
-  if (talkFirst) todo.push(chatRow(chat));
+  if (talkFirst) todo.push(chatRow(f, chat));
   // one full review a day is enough: the rest waits for tomorrow, so the lesson comes next
-  const few = !due.total || (goal.met && due.total < CLEAR_CARDS);   // S39: a few missed words can wait for tomorrow
+  const few = !due.total || (f.goal.met && due.total < CLEAR_CARDS);   // S39: a few missed words can wait for tomorrow
   const reviewedToday = reviewed >= REVIEW_RUN || (reviewed > 0 && few);
-  if (due.total && !reviewedToday && !(f.run && f.run.key === 'review')) {
-    const n = inReview;
-    todo.push({
-      key: 'review', title: 'Review', href: '#/review', go: 'Start', secs: n * CARD_SECS,
-      note: pileNote(due, n, f.partial),
-    });
-  }
-  if (waits && !(f.run && f.run.key === 'review')) {
-    todo.push({ key: 'review', title: 'One more review', href: '#/review', go: 'Start', secs: REVIEW_RUN * CARD_SECS,
-      note: reviewedToday ? pileNote(due, inReview, f.partial) : `${Math.min(REVIEW_RUN, due.total - inReview)} more` });
-  } else if (!waits && !catchUp && !(f.run && f.run.key !== 'review')) {
+  if (inReview && !reviewedToday && !inRun) todo.push(review(day && reviewed ? 'One more review' : 'Review', inReview, pileNote(due, inReview, f.partial)));
+  if (waits && !inRun) {
+    if (reviewedToday) { if (inReview) todo.push(more()); }
+    else {
+      const n = Math.min(REVIEW_RUN, due.total - inReview);
+      if (n > 0) todo.push(review('One more review', n, `${n} more`));
+    }
+  } else if (!waits && !catchUp && !inLesson) {
     const since = num(f.since);
     // a pile of letters to review holds new ones back, as long as there is a word lesson instead (S38)
-    const next = due.letters <= LETTERS_WAIT && (since >= 2 || (since >= 1 && f.wordToday));
+    const next = letterDay || (due.letters <= LETTERS_WAIT && (since >= 2 || (since >= 1 && f.wordToday)));
     if (f.letters && (next || !f.lesson) && !f.reads) { if (!held) todo.push(lessonRow('letters', f.letters)); }
     else if (f.lesson) todo.push(lessonRow('lesson', f.lesson));
   }
   // before writing and conversation; only a half-done lesson goes first
-  if (second) {
-    todo.splice(todo[0] && todo[0].go === 'Continue' ? 1 : 0, 0, { key: 'review', title: 'One more review', href: '#/review', go: 'Start',
-      secs: inReview * CARD_SECS, note: pileNote(due, inReview, f.partial) });
-  }
+  // S44 B1: the day says so at once: the second review stands under the first when it brings the letters, else last
+  const both = !catchUp && !f.lesson && !f.partial && !day && !inRun && !back && !reviewedToday && !letterDay && inReview === REVIEW_RUN
+    && (held ? due.total - inReview > LETTERS_LEFT : due.total - inReview > PILE);
+  const next2 = Math.min(REVIEW_RUN, due.total - inReview), brings = both && held && due.total - 2 * REVIEW_RUN <= LETTERS_LEFT;
+  if (brings) todo.splice(todo.findIndex(r => r.key === 'review') + 1, 0, review('One more review', next2, `${next2} more`));
+  if (second && inReview) todo.splice(todo[0] && todo[0].go === 'Continue' ? 1 : 0, 0, more());
   // on its day writing comes before a new conversation, and before a second lesson
   if (turn) {
     const last = todo[todo.length - 1];
@@ -229,55 +278,169 @@ export function plan(facts = {}) {
     todo.splice(extra ? todo.length - 1 : todo.length, 0, writing);
   }
   if (known && !talked) todo.push(talkRow(known, 'A conversation you know'));
-  if (chat && !talkFirst && (chat === f.talk.fresh || f.allDone)) todo.push(chatRow(chat));
+  if (chat && !talkFirst && (chat === f.talk.fresh || f.allDone)) todo.push(chatRow(f, chat));
   if (writing && !turn && !catchUp) todo.push(writing);
-  if (f.allDone || !todo.length) todo.push({ key: 'game', title: 'Sky Shield', note: 'A quick game', href: '#/game', go: 'Play', secs: GAME_SECS });
+  if (both && !brings) todo.push(review('One more review', next2, `${next2} more`));
+  if (f.allDone || !todo.length) todo.push(gameRow());
   // the review is done, a pile is left and only a game would follow: a second review helps more
-  if (todo[0].key === 'game' && !few && reviewed < 2 * REVIEW_RUN) {
-    todo.unshift({ key: 'review', title: 'One more review', href: '#/review', go: 'Start', secs: inReview * CARD_SECS, note: pileNote(due, inReview, f.partial) });
-  }
+  if (todo[0].key === 'game' && !few && inReview && reviewed < 2 * REVIEW_RUN) todo.unshift(more());
   // nothing waits, but there are words: going over them beats a game as the only thing on offer
   // S39: once is enough, a day that is done does not ask again and again
-  if (todo[0].key === 'game' && f.anyCards && !(reviewed && goal.met)) {
-    todo.unshift({ key: 'review', title: 'Go over your words', note: null, href: '#/review', go: 'Start', secs: 10 * CARD_SECS });
-  }
+  if (todo[0].key === 'game' && f.anyCards && !(reviewed && f.goal.met)) todo.unshift(overRow(f));
+  const short = pile && due.total > PILE && !comeback && !turn && !talkFirst && !catchUp;   // a big pile keeps the day short
+  return { todo, comeback, catchUp, held, waits, turn, letterDay, reviewedToday, inReview, room: short ? 2 : MAX_ROWS };
+}
 
-  // ---- at most three rows, always one unfinished; a big pile keeps the day short ----
-  const did = [...(reviewedToday ? [{ key: 'review', title: 'Review',
+const gameRow = () => ({ key: 'game', title: 'Sky Shield', note: 'A quick game', href: '#/game', go: 'Play', secs: GAME_SECS });
+const overRow = f => {
+  const n = num(f.anyway) || OVER;
+  return { key: 'review', over: true, title: 'Go over your words', note: null, href: '#/review?go=over', go: 'Start', secs: n * CARD_SECS, n };
+};
+
+/**
+ * The reviews of the plan that are left: Map(index in day.items -> cards). They are ticked off by the cards answered
+ * today, wherever that was; each says what it really opens, never more than was planned.
+ */
+function reviewsLeft(f, due, reviewed, day) {
+  const out = new Map(), got = Math.max(0, reviewed - num(day.had));
+  let upTo = 0, waiting = due.total, first = true;
+  if (f.run && f.run.key === 'review') { waiting -= num(f.run.total); }
+  day.items.forEach((x, i) => {
+    if (x.k !== 'review') return;
+    const before = upTo;
+    upTo += num(x.n);
+    const need = upTo - Math.max(got, before);
+    if (need <= 0 || (got > 0 && need < CLEAR_CARDS)) return;   // a few missed words can wait for tomorrow
+    if (first && f.run && f.run.key === 'review') { first = false; return; }   // its half-done run stands in the first row
+    const n = Math.min(need, first ? due.now : waiting);
+    first = false;
+    if (n <= 0 || (got > 0 && n < CLEAR_CARDS)) return;
+    waiting -= n;
+    out.set(i, n);
+  });
+  return out;
+}
+
+/** One row of the stored plan as it stands now, or null when it is done (or can no longer be offered). */
+function rowOf(x, i, f, due, reviewed, day, cards) {
+  if (x.k === 'review') {
+    const n = cards.get(i);
+    if (!n) return null;
+    const one = i === day.items.findIndex(y => y.k === 'review') && num(day.had) < REVIEW_RUN, next = i === [...cards.keys()][0] && !(f.run && f.run.key === 'review');
+    return { key: 'review', title: one ? 'Review' : 'One more review', href: `#/review?go=1&n=${n}`, go: 'Start',
+      secs: n * CARD_SECS, n, note: next ? pileNote(due, n, f.partial) : `${n} more` };
+  }
+  if (x.k === 'over') return reviewed > num(day.had) || !f.anyCards ? null : overRow(f);
+  if (x.k === 'lesson' || x.k === 'letters') {
+    if ((f.doneToday || []).filter(d => d.key === x.k).length > num(x.had) || !f[x.k] || (f.run && f.run.key === x.k)) return null;
+    return lessonRow(x.k, f[x.k]);
+  }
+  if (x.k === 'talk') {
+    const d = (f.talk.today || []).length ? null : chatOf(f, x.id);
+    return d && (x.known ? talkRow(d, 'A conversation you know') : chatRow(f, d));
+  }
+  if (x.k === 'write') {
+    const n = f.write ? Math.min(num(x.n) - (num(f.write.passed) - num(x.had)), num(f.write.run)) : 0;
+    return n > 0 ? writeRow(f.write, n) : null;
+  }
+  return gameRow();
+}
+
+/** How many Home writes today at most: what is left of the plan's number, or null when the plan has no writing. */
+export function writeLeft(day, passed = 0) {
+  const x = day && day.items.find(y => y.k === 'write');
+  return x ? Math.max(0, num(x.n) - (num(passed) - num(x.had))) : null;
+}
+
+export function plan(facts = {}) {
+  const f = { talk: {}, doneToday: [], ...facts, due: { ...facts.due }, goal: { done: num((facts.goal || {}).done), goal: num((facts.goal || {}).goal) || 1 } };
+  const due = { total: num(f.due.total), words: num(f.due.words), letters: num(f.due.letters) };
+  const goal = f.goal;
+  goal.met = goal.done >= goal.goal;
+  goal.text = goalText(goal);
+  goal.more = goalMore(goal, num(f.reviewed), f.partial ? Infinity : due.total);
+  const reviewed = num(f.reviewed), old = f.day || null;
+  const w = wish(f, due, reviewed, old);
+  due.now = w.inReview;
+  const { comeback, catchUp, held } = w;
+
+  // ---- what is left of the day ----
+  let left, extra = false, after = null, ticked = w.reviewedToday;
+  if (old) {
+    const cards = reviewsLeft(f, due, reviewed, old);
+    left = old.items.map((x, i) => rowOf(x, i, f, due, reviewed, old, cards)).filter(Boolean);
+    ticked = old.items.some((x, i) => x.k === 'review' && !cards.has(i)) && reviewed > num(old.had) && !(f.run && f.run.key === 'review' && !w.reviewedToday);
+    // a half-done run goes first, except before the conversation that opens a comeback
+    if (f.run && f.run.href) left.splice(comeback && left[0] && left[0].key === 'talk' ? 1 : 0, 0, runRow(f.run));
+    after = old.after && !(f.doneToday || []).some(d => d.key === old.after) && f[old.after] && !left.some(r => r.key === old.after) ? old.after : null;
+    // what was promised for after the reviews stands there when they are done
+    if (after && !left.some(r => r.key === 'review')) left.splice(left[0] && left[0].go === 'Continue' ? 1 : 0, 0, lessonRow(after, f[after]));
+    // all of it is done: one thing more, for who wants it
+    if (!left.some(r => r.key !== 'game')) {
+      const next = w.todo.find(r => !(r.key === 'write' && old.items.some(x => x.k === 'write')) && !(r.key === 'letters' && old.held) && !(r.key === 'review' && (!r.n || (r.over && old.items.some(x => x.k === 'over')))));
+      extra = old.items.some(x => x.k !== 'game');
+      left = [next || gameRow()];
+    }
+    left = left.slice(0, MAX_ROWS);
+  }
+  const wrote = old && num((f.write || {}).passed || f.wrote) && old.items.some(x => x.k === 'write') && !left.some(r => r.key === 'write');
+  const did = [...(ticked || (old && w.reviewedToday) ? [{ key: 'review', title: 'Review',
     // what is left of the pile is said here too, unless a row below says it
-    note: due.total && !f.partial && !todo.some(r => r.key === 'review') ? `${due.total} more waiting` : null }] : []),
-    ...(f.talk.today || []).map(d => ({ key: 'talk', title: d.title })), ...f.doneToday];
-  const finished = did.slice(-(turn && f.run ? 1 : MAX_ROWS - 1))   // a half-done lesson and writing both keep a row
+    note: due.total && !f.partial && !(left || w.todo).some(r => r.key === 'review') ? `${due.total} more waiting` : null }] : []),
+    ...(f.talk.today || []).map(d => ({ key: 'talk', title: d.title })), ...(wrote ? [{ key: 'write', title: 'Writing' }] : []), ...f.doneToday];
+  const space = old ? MAX_ROWS - left.length : w.turn && f.run ? 1 : MAX_ROWS - 1;   // a half-done lesson and writing both keep a row
+  const finished = did.slice(Math.max(0, did.length - space))
     .map(d => ({ key: d.key, title: d.title, note: d.note || null, te: null, href: null, go: null, mins: 0, done: true }));
-  const room = Math.min(MAX_ROWS - finished.length, due.total > PILE && !comeback && !turn && !talkFirst && !catchUp ? 2 : MAX_ROWS);
-  const left = todo.slice(0, room);
+  if (!old) left = w.todo.slice(0, Math.min(MAX_ROWS - finished.length, w.room));
   // what a lesson teaches is said on the main row only: the other rows stay one short line
   for (const r of left.slice(1)) if (r.key === 'lesson') r.note = 'New lesson';
   const mins = minutes(left.reduce((n, r) => n + r.secs, 0));
-  const rows = [...finished, ...left.map(({ secs, ...r }) => ({ te: null, ...r, mins: minutes(secs), done: false }))];
+  const rows = [...finished, ...left.map(({ secs, n, over, ...r }) => ({ te: null, ...r, mins: minutes(secs), done: false }))];
+  const toReview = left.filter(r => r.key === 'review' && !r.over).length;
 
-  let title = 'Today', lead = null;
+  // ---- the lines ----
+  // S42 T1: the letters come today when the reviews that are left bring the pile down enough
+  const runs = held && !old ? Math.max(0, 2 - Math.floor(reviewed / REVIEW_RUN)) : 0;
+  const lettersAfter = runs && due.total - w.inReview <= LETTERS_LEFT ? 1 : runs > 1 && due.total - 2 * REVIEW_RUN <= LETTERS_LEFT ? 2 : 0;
+  if (!old) after = w.waits && !catchUp && !(f.doneToday || []).length ? 'lesson' : lettersAfter ? 'letters' : null;
+  const none = old ? old.held || null : held && !lettersAfter ? (due.letters >= LETTERS_DUE ? 'letters' : 'pile') : null;
+
+  let title = comeback ? 'Welcome back' : 'Today', lead = null;
   // the true number and where to start; no forecast: reviewed cards come back (S38)
-  const pile = f.partial ? null : left.some(r => r.key === 'review' && r.go === 'Start')
-    ? `${due.total} to review. Start with ${inReview}.` : `${due.total} to review.`;
+  const first = left.find(r => r.key === 'review' && r.go === 'Start' && !r.over);
+  const pile = f.partial ? null : first ? `${due.total} to review. Start with ${first.n}.` : `${due.total} to review.`;
   if (comeback) {
-    title = 'Welcome back';
-    if (due.total > inReview) lead = pile;
-    else if (f.talk.last) lead = knows(f.talk.last) ? 'Start with something you know.' : 'Start with a short conversation.';
-  } else if (f.allDone && num(f.phrases)) {
-    // S39: "every lesson" only when no letter lesson is left either
-    title = `You have met ${f.phrases} ${f.phrases === 1 ? 'word' : 'words and phrases'}`;
-    lead = f.letters ? 'You have done every word lesson.' : 'You have done every lesson.';
-  } else if (due.total > PILE && !reviewedToday && !left.some(r => r.key === 'review')) lead = pile;   // else its row says it
-  if (waits && !catchUp && !(f.doneToday || []).length) lead = [lead, 'A new lesson comes after the reviews.'].filter(Boolean).join(' ');
-  // S42 T1: what really happens: the letters come today when the reviews that are left bring the pile down enough
-  const runs = held ? Math.max(0, 2 - Math.floor(reviewed / REVIEW_RUN)) : 0;
-  const after = runs && due.total - inReview <= LETTERS_LEFT ? 'New letters come after the review.'
-    : runs > 1 && due.total - 2 * REVIEW_RUN <= LETTERS_LEFT ? 'New letters come after the reviews.' : 'New letters wait until you have less to review.';
-  if (catchUp) lead = known ? 'Nothing new today: two short reviews and a conversation you know.' : 'Nothing new today: two short reviews.';
-  else if (held && !comeback) lead = [lead, after].filter(Boolean).join(' ');
+    if (first && due.total > first.n) lead = pile;
+    else if (f.talk.last && left[0].key === 'talk') lead = knows(f.talk.last) ? 'Start with something you know.' : 'Start with a short conversation.';
+  } else if (!old && due.total > PILE && !w.reviewedToday && !left.some(r => r.key === 'review')) lead = pile;   // else its row says it
+  // S44 B6: the path beside it has the lesson open already, so the line says that too
+  if (after === 'lesson' && toReview) lead = [lead, f.beside ? `${f.beside} comes after the reviews. You can also start it now.` : 'A new lesson comes after the reviews.'].filter(Boolean).join(' ');
+  if (catchUp) lead = (f.doneToday || []).length ? null : withTalk(old, f) ? 'Nothing new today: two short reviews and a conversation you know.' : 'Nothing new today: two short reviews.';
+  else if (after === 'letters' && !comeback && toReview) lead = [lead, (old ? toReview : lettersAfter) > 1 ? 'New letters come after the reviews.' : 'New letters come after the review.'].filter(Boolean).join(' ');
+  else if (none === 'letters' && !comeback) lead = [lead, 'No new letters today: first review the ones you have met.'].filter(Boolean).join(' ');
+  const gain = old ? (old.gain && f.gain && old.gain.key === f.gain.key ? old.gain : null) : f.allDone && f.gain ? f.gain : null;
+  if (extra) lead = 'Today’s plan is done. This is extra.';
+  // S44 B4: with no word lesson left the day names the next gain, worked out from the learner's own words
+  // It stays as the morning said it (a missed letter would move the count) and goes when a step towards it is done
+  else if (gain && !comeback) lead = [lead, gain.text].filter(Boolean).join(' ');
+
+  const day = old || { v: DAY_V, date: f.today || null, comeback, catchUp, held: none, after, had: reviewed, ...(gain ? { gain } : {}),
+    items: left.map(r => itemOf(r, f)) };
   return {
-    rows, main: finished.length, mins, title, lead, comeback, allDone: !!f.allDone, goal,
+    rows, main: finished.length, mins, title, lead, comeback, allDone: !!f.allDone, goal, day, extra,
     streak: { text: streakText(f.days, f.practised), rest: !!(f.rest && num(f.days) >= 2) },
   };
+}
+
+const withTalk = (old, f) => (old ? old.items.some(x => x.k === 'talk' && x.known) : !!f.talk.known && !(f.talk.today || []).length);
+
+function itemOf(r, f) {
+  if (r.key === 'review') return r.over ? { k: 'over', n: r.n } : { k: 'review', n: r.go === 'Continue' ? Math.max(1, num(f.run.total)) : r.n };
+  if (r.key === 'talk') {
+    const d = chatOf(f, r.id || r.href);
+    return { k: 'talk', id: (d && d.id) || r.href, ...(r.note === 'A conversation you know' ? { known: true } : {}) };
+  }
+  if (r.key === 'write') return { k: 'write', n: r.n, had: num(f.write.passed) };
+  if (r.key === 'lesson' || r.key === 'letters') return { k: r.key, had: (f.doneToday || []).filter(d => d.key === r.key).length };
+  return { k: r.key };
 }

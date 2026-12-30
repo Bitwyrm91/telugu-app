@@ -252,7 +252,7 @@ let uid = 0;
 export function lines(n, part = false) {
   const strokesWord = `${n} stroke${n === 1 ? '' : 's'}`;
   return {
-    watch: part ? `Watch the new part: ${strokesWord}. The grey part is already there.` : `Watch: ${strokesWord}, in this order.`,
+    watch: part ? `Watch the new part: ${strokesWord}. The grey part is already there.` : `Watch: ${strokesWord}${n === 1 ? '' : ', in this order'}.`,
     trace: i => `Trace stroke ${i + 1} of ${n}. Start at the dot.`,
     free: i => `Now without the guide: stroke ${i + 1} of ${n}.`,
     traced: "That’s it.",

@@ -53,6 +53,7 @@ const DEFAULTS = {
   game: { best: {}, runs: {}, mute: false }, // game (GAME-PLAN.md): best score and runs per mode
   writing: { items: {} },   // S17 writing trainer: stage and writing SRS per letter / syllable
   mistakes: {},             // S11 F2: {cardId: {at, n}}
+  day: null,                // S44 B1: Home's plan of today (today.js); never exported, a new date replaces it
 };
 
 const seen = new Map();    // key -> the text this page last read or wrote

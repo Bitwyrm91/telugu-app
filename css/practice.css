@@ -42,10 +42,16 @@
   }
 }
 
-/* S41 N4: two groups side by side on a wide window, the third across both */
-@media (min-width: 1024px) and (min-width: 64em) {
-  .pr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
-  .pr-group:nth-child(3), .pr-group:only-child { grid-column: 1 / -1; }
+/* S44 D1: a wide window: Today and Fun on the left, Talk on the right, as cards that share the height of the window */
+@media (min-width: 768px) and (min-width: 48em) and (max-width: 1099.98px), (min-width: 1024px) and (min-width: 64em) {
+  .pr-list:not(:has(> .pr-group:only-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+  .pr-group { align-content: start; }
+  .pr-group[data-group="talk"]:not(:only-child) { grid-column: 2; grid-row: 1 / span 2; }
+  .pr-list:has(> [data-group="today"] > .pr-row + .pr-row):has(> [data-group="fun"]) > [data-group="talk"]:has(> .pr-row + .pr-row + .pr-row) { align-self: stretch; align-content: stretch; grid-template-rows: auto; grid-auto-rows: 1fr; }   /* three cards on each side: both end on one line */
+  .pr-group:not([data-group="talk"]):not(:only-child) { grid-column: 1; }
+  .pr-row { position: relative; flex-flow: column nowrap; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: clamp(136px, 17vh, 176px); padding: 16px; }
+  .pr-text { flex: 0 0 auto; width: 100%; }
+  .pr-chev { position: absolute; inset-block-start: 29px; inset-inline-end: 16px; }
 }
 
 /* 200 % zoom on a phone: icon off, the text gets the width */

@@ -24,6 +24,7 @@ import { wholeCx, fold, sheetReady } from './one-play.js';
 import { backLink, notFound } from './back.js';
 import { noteWords } from './note-words.js';
 import { savedRuns } from '../session.js';
+import { meaning } from './meaning.js';
 
 function toLearn() {
   const a = backLink('#/', 'Learn');
@@ -100,6 +101,39 @@ export function noteParts(blocks) {
   return out;
 }
 
+const WALL = 320;   // characters: Unit 1 opens with more than 700, Unit 2 with some 240
+const spanText = list => (list || []).map(x => String((x && (x.s ?? x.b ?? x.i)) || '')).join('');
+
+/** Pure: a paragraph's spans cut after its first n sentences: [first, rest]; rest is empty when it has no more. */
+export function sentences(spans, n) {
+  const first = [], rest = [];
+  let left = n;
+  for (const sp of spans || []) {
+    if (!left) { rest.push(sp); continue; }
+    const s = sp && typeof sp === 'object' && typeof sp.s === 'string' ? sp.s : null;
+    let cut = -1;
+    if (s) for (const m of s.matchAll(/[.!?][”’)]*(?=\s|$)/g)) if (!--left) { cut = m.index + m[0].length; break; }
+    if (cut < 0) { first.push(sp); continue; }
+    first.push({ ...sp, s: s.slice(0, cut) });
+    if (s.slice(cut).trim()) rest.push({ ...sp, s: s.slice(cut).trimStart() });
+  }
+  return [first, rest];
+}
+
+/**
+ * Pure, S44 D5: a part that opens with a wall of text opens with an example instead: {card, first, more}, or null.
+ * The example is the last of the cards right after the paragraph, so its words about "the first word below" stay true.
+ */
+export function opening(blocks) {
+  const [p, ...after] = blocks;
+  if (!p || p.t !== 'p' || spanText(p.spans).length <= WALL) return null;
+  const n = after.findIndex(b => b.t !== 'item'), cards = n < 0 ? after.length : n;
+  if (!cards) return null;
+  const [first, rest] = sentences(p.spans, 2);
+  if (!rest.length) return null;
+  return { card: after[cards - 1], first: { ...p, spans: first }, more: [{ ...p, spans: rest }, ...after.filter((b, i) => i !== cards - 1)] };
+}
+
 export async function render(el, route) {
   await noteStyles();
   const unitId = route.params.unitId;
@@ -151,7 +185,7 @@ export async function render(el, route) {
       audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
       h('div', { class: 'stack notes-stack' },
         teWords(it, cx, 'lg'),
-        h('p', { class: 'en', text: it.en }),
+        h('p', { class: 'en', text: meaning(it) }),
         ownBadge(it))));
 
   const missing = () => h('span', { class: 'notes-missing', text: '(a word not in the app yet)' });
@@ -258,10 +292,19 @@ export async function render(el, route) {
   const at = partAt(parts, route.query && route.query.at);
   const openAt = at >= 0 ? at : parts.findIndex(p => p.spans);
   let target = null;
+  const asked = plain(route.query && route.query.at);
+  // the example, two sentences, and the rest under "More"; it is open when the link names something inside it
+  const openPart = (o, title, isAsked) => {
+    const card = drawBlock(o.card), first = drawBlock(o.first);
+    const inside = isAsked && !plain(title).startsWith(asked) && partAt([{ title: '', blocks: o.more }], route.query.at) === 0;
+    const more = fold({ title: 'More', level: 'h3', cls: 'notes-more', open: inside }, h('div', { class: 'notes-in' }, o.more.map(drawBlock).filter(Boolean)));
+    return [h('div', { class: 'notes-open' }, card, first), more];
+  };
   parts.forEach((p, i) => {
     shown = new Set(p.blocks.flatMap(b => (b.t === 'item' ? [b.id] : [...(b.spans || []), ...(b.items || []).flat()].map(sp => sp && sp.ref)))
       .map(id => byId.get(id)).filter(Boolean).map(it => it.te.replace('?', '')));
-    const nodes = p.blocks.map(drawBlock).filter(Boolean);
+    const o = i === 0 ? opening(p.blocks) : null;
+    const nodes = o ? openPart(o, p.title, i === at) : p.blocks.map(drawBlock).filter(Boolean);
     if (!p.spans) { body.append(h('div', { class: 'notes-part' }, nodes)); return; }
     const f = fold({ title: headNodes(p.spans), cls: 'notes-part', open: i === openAt }, h('div', { class: 'notes-in' }, nodes));
     f.querySelector('.fold-h').dataset.block = 'h';

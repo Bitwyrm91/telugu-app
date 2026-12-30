@@ -175,21 +175,27 @@
 .game-launcher {
   position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  min-height: 60px; min-width: 0; padding: 4px 8px 4px 22px;
+  min-height: 60px; min-width: 0; padding: 20px 8px 6px;   /* S44 D2: the strip above the words holds the number, or "Wrong" / "Answer" */
   font: inherit; color: var(--ink); background: var(--surface);
   border: 2px solid var(--primary); border-radius: 14px; cursor: pointer;
   touch-action: manipulation;
 }
 .game-launcher:hover { background: var(--primary-bg); }
 .game-launcher:active { transform: translateY(1px); }
-.game-launcher[aria-disabled="true"]:not(.is-jammed):not(.is-wrong) { border-color: var(--line); color: var(--ink-2); background: var(--surface); cursor: default; }   /* S42 S3: the answer is being shown */
+.game-launcher[aria-disabled="true"]:not(.is-jammed):not(.is-wrong):not(.is-answer) { border-color: var(--line); color: var(--ink-2); background: var(--surface); cursor: default; }   /* S42 S3: the answer is being shown */
 .game-launchers.is-wide .game-launcher { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 /* S41 N7: after a wrong launch all of them wait; only the one that was used is red */
 .game-launcher.is-jammed, .game-launchers.is-wide .game-launcher.is-jammed { border-color: var(--line); box-shadow: none; background: var(--surface-2); cursor: not-allowed; }
 .game-launcher.is-jammed .game-lab, .game-launcher.is-jammed .te { color: var(--ink-2); }
 .game-launcher.is-jammed .game-jam { background: var(--ink-2); }
 .game-launchers .game-launcher.is-wrong, .game-launchers.is-wide .game-launcher.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
-.game-launcher.is-wrong .game-lab, .game-launcher.is-wrong .te { color: var(--ink); }
+.game-launchers .game-launcher.is-answer, .game-launchers.is-wide .game-launcher.is-answer { border: 2px dashed var(--right); background: var(--right-bg); }
+.game-launcher:is(.is-wrong, .is-answer) .game-lab, .game-launcher:is(.is-wrong, .is-answer) .te { color: var(--ink); }
+.game-launcher:is(.is-wrong, .is-answer) .game-key { visibility: hidden; }
+.game-launcher .game-mark { position: absolute; left: 6px; top: 2px; gap: 3px; font-size: min(0.75rem, 17px); line-height: 18px; }
+.game-launcher .game-mark .icon { width: 16px; height: 16px; }
+.game-launcher.is-wrong .game-mark { color: var(--wrong); }
+.game-launcher.is-answer .game-mark { color: var(--right); }
 .game-launcher.is-wrong .game-jam { background: var(--wrong); }
 .game-key { position: absolute; left: 6px; top: 4px; font-size: min(0.75rem, 17px); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .game-lab { min-width: 0; text-align: center; }
@@ -212,7 +218,7 @@
 .game-end-best { margin: 8px 0 0; font-size: var(--en-small); color: var(--ink-2); }
 .game-missed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .game-missed-row { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.game-missed-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; flex: 1 1 auto; min-width: 0; }
+.game-missed-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0; flex: 1 1 auto; min-width: 0; }   /* S44 D2: script, romanization, meaning, under each other (DESIGN 1.2) */
 .game-missed-te { font-size: var(--te-md); }
 .game-missed-te.is-letter { font-size: var(--te-lg); }
 .game-missed-en { color: var(--ink-2); }
@@ -342,6 +348,17 @@
 .is-large .game-mark .icon { width: 22px; height: 22px; }
 .is-large .game-mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .is-large .game-launchers { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+/* S44 D2: a launcher has its own strip above the words, so its mark keeps the word there */
+.is-large .game-launcher .game-mark { top: 2px; transform: none; }
+.is-large .game-launcher .game-mark .icon { width: 16px; height: 16px; }
+.is-large .game-launcher .game-mark span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+/* a low window with large text has no room for the strip: the sign alone takes the number's place, as in Arcade */
+@media (max-height: 719.98px) {
+  .is-large .is-words .game-launcher { padding: 4px 8px 4px 30px; }
+  .is-large .is-words .game-launcher .game-mark { top: 50%; transform: translateY(-50%); }
+  .is-large .is-words .game-launcher .game-mark .icon { width: 20px; height: 20px; }
+  .is-large .is-words .game-launcher .game-mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 /* S42 S8: three answers are never two and one: words under each other on a phone, three equal places where there is
    room and for the letters, which are short */
 .game-launchers:is(.is-words, .is-large *):has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

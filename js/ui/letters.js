@@ -303,8 +303,11 @@ export async function render(el, route) {
     onOpen: body => fillMarks(body, makeCtx({}), meanings(units)) });
   const met = gridBox.childElementCount
     ? h('section', { class: 'lt-met' }, h('h2', { class: 'lt-h', text: settings.reads ? 'All letters' : 'Letters you have met' }), gridBox) : null;
+  const later = laterCount ? fold({ title: 'Letters to come', note: String(laterCount), cls: 'lg-later' }, laterBox) : null;
+  // S44 D1: a wide window has the room, so the letters to come are open there from the start
+  if (later && typeof matchMedia === 'function' && matchMedia('(min-width: 768px) and (min-width: 48em) and (min-height: 600px)').matches) later.setOpen(true);
   page.append(...[nextCard, met, h('div', { class: 'lt-folds' },
-    laterCount ? fold({ title: 'Letters to come', note: String(laterCount), cls: 'lg-later' }, laterBox) : null,
+    later,
     rows.length ? fold({ title: 'All letter lessons', note: String(rows.length), cls: 'll' }, h('ul', { class: 'll-list' }, rows)) : null,
     marks)].filter(Boolean));
   el.replaceChildren(page);

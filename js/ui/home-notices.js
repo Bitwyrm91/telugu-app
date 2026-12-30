@@ -47,7 +47,7 @@ export function bigYesterday(units, now = Date.now()) {
   return practised(streak, last) > practised(streak, addDays(last, -1)) && (LONG_RUN.includes(run) || (run > 100 && run % 100 === 0));
 }
 
-/** Two days in any seven at most, unless yesterday was big; a day it stood on Home, it stays there all day. */
+/** One day in any seven at most (S44 B6); a day it stood on Home, it stays there all day. */
 export function showReminder(units, now = Date.now()) {
   const meta = store.get('meta') || {}, today = localDate(new Date(now));
   const copied = Math.max(0, ...[meta.exported, meta.downloaded].map(x => Date.parse(x) || 0));
@@ -56,7 +56,7 @@ export function showReminder(units, now = Date.now()) {
   let days = [];
   try { days = JSON.parse(localStorage.getItem(SHOWN) || '[]').filter(d => d > addDays(today, -7) && d <= today); } catch { /* storage blocked, or not ours */ }
   if (days.includes(today)) return true;
-  if (!big && days.length >= 2) return false;
+  if (days.length) return false;
   try { localStorage.setItem(SHOWN, JSON.stringify([...days, today])); } catch { /* storage blocked */ }
   return true;
 }

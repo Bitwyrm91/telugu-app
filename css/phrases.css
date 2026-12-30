@@ -33,7 +33,7 @@
 .pb-search { position: relative; display: flex; align-items: center; }
 .pb-search-icon { position: absolute; left: 14px; color: var(--ink-2); pointer-events: none; }
 .pb-input {
-  width: 100%; min-width: 0; min-height: 52px; padding: 0 12px 0 46px;
+  width: 100%; min-width: 0; min-height: 52px; padding: 0 12px 0 calc(22px + min(1.5rem, 36px));   /* S44: the magnifier grows with the text */
   border: 2px solid var(--border); border-radius: 12px;
   background: var(--surface); color: var(--ink);
   font-family: var(--font-ui), var(--font-te), sans-serif; font-size: 1.125rem; line-height: 1.5;
@@ -201,9 +201,9 @@
   :root:not([data-theme="light"]) .pb-rows, :root:not([data-theme="light"]) .pb-house-card { box-shadow: none; }
 }
 :root[data-theme="dark"] .pb-rows, :root[data-theme="dark"] .pb-house-card { box-shadow: none; }
-/* S40 #12: two columns in the wide shell (S42 S2: from 1024 px, as on the other screens). A grid and not CSS columns, so
+/* S40 #12: two columns in the wide shell (S44 D1: from 768 px, as on the other screens). A grid and not CSS columns, so
    that opening a row never moves another one to the other side. In em too: at 200 % text one column stays. */
-@media (min-width: 1024px) and (min-width: 64em) {
+@media (min-width: 768px) and (min-width: 48em) and (max-width: 1099.98px), (min-width: 1024px) and (min-width: 64em) {
   .shell[data-route="phrases"] .pb { max-width: none; }
   .shell[data-route="phrases"] .pb-house { max-width: 720px; margin-inline: 0; }
   .pb-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(var(--pb-half, 1), auto); grid-auto-flow: column; }

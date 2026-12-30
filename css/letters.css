@@ -89,7 +89,6 @@
 .lg-grid { --lg-min: calc(1.74 * var(--te-xl) + 12px); display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(max(var(--lg-min), (100% - 25px) / 4), 1fr)); }
 /* design 4 #2: from tablet up the cells fill the column */
 @media (min-width: 820px) { .lg-grid { grid-template-columns: repeat(auto-fill, minmax(max(var(--lg-min), 92px), 1fr)); } }
-@media (min-width: 820px) and (max-width: 1099.98px) { .letters { width: 100%; max-width: 40rem; margin-inline: auto; } }
 .lg-cell {
   min-height: 84px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 4px 0; border: 2px solid var(--border); border-bottom: 3px solid var(--primary); border-radius: 12px;
@@ -123,15 +122,15 @@
 .lt-next-letters { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--ink-2); }
 .lt-next-letters .te.te-lg { line-height: 1.45; padding-block: 0; }
 .letters > .screen-title { margin-bottom: 0; }
-/* S41 N4: on a wide window the folds stand beside the letters met, not under them */
-@media (min-width: 1024px) and (min-width: 64em) {
-  .letters:has(> .lt-folds) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); grid-template-rows: auto auto 1fr; column-gap: 40px; align-items: start; }
-  .letters > .screen-title { grid-column: 1 / -1; }
-  .letters > .lt-next { grid-column: 1; grid-row: 2; }
-  .letters > .lt-met { grid-column: 1; grid-row: 3; }
-  .letters:not(:has(> .lt-next)) > .lt-met { grid-row: 2 / span 2; }
-  .letters > .lt-folds { grid-column: 2; grid-row: 2 / span 2; }
+/* S44 D1: on a wide window the letters of two lessons stand side by side, four to a row, so the whole width is used
+   whether 7 letters are met or 90 (S41 N4 had the folds beside them, and one side was always empty) */
+@media (min-width: 768px) and (min-width: 48em) and (max-width: 1099.98px), (min-width: 1024px) and (min-width: 64em) {
+  .letters .lg-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; align-items: start; }
+  .letters .lg-group + .lg-group { margin-top: 0; }
+  .letters .lg-group:only-child { grid-column: 1 / -1; }
+  .letters .lg-group:not(:only-child) > .lg-grid { grid-template-columns: repeat(4, minmax(var(--lg-min), 1fr)); }
 }
+@media (min-width: 768px) and (min-width: 48em) and (max-width: 1023.98px) { .letters .lg-grid { --te-xl: 2.25rem; } }   /* four fit in half of 720 px */
 .lt-start { flex: 0 1 auto; min-width: 112px; }
 .lt-met { display: flex; flex-direction: column; gap: 12px; }
 .lt-h { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }

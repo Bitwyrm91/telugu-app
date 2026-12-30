@@ -209,7 +209,12 @@ function days3(b, m, d) {
 
 const byId = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filter((r) => isObj(r) && r.id != null).map((r) => [r.id, r]));
 
+// S44 B1: the plan of the day is never mixed: of one date the one decided first stays, else the newer date.
+// Nothing changed on the disk since it was read (a clock that was put back, for one): then mine is the first.
+const day3 = (b, m, d) => (JSON.stringify(b) !== JSON.stringify(d) && isObj(d) && typeof d.date === 'string' && (!isObj(m) || !(m.date > d.date)) ? d : m);
+
 const RULES = {
+  day: day3,
   progress: table({
     lessons: (b, m, d) => map3(b, m, d, lesson3),
     letters: (b, m, d) => map3(b, m, d, (x, y, z) => mergeLetter(y, z)),

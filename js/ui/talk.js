@@ -22,6 +22,7 @@ import { applyMistakes } from '../session.js';
 import * as streaks from '../streak.js';
 import { endArt, endFacts, endMark } from './end-art.js';
 import { emptyKolam } from './kolam.js';
+import { meaning as written } from './meaning.js';
 
 const CSS = ['../../css/lesson.css', '../../css/talk.css'];
 function styles() {
@@ -208,7 +209,7 @@ async function runScreen(el, id) {
     const side = line.who === 'a' ? 'left' : 'right';
     const msg = audioMsg();
     const replay = h('button', { type: 'button', class: 'audio-btn talk-replay', 'aria-label': `Play again: ${label(line.who)}` }, icon('play'));
-    const en = h('p', { class: 'en talk-en', text: it.en });
+    const en = h('p', { class: 'en talk-en', text: written(it) });
     let meaning = null;
     if (opts.en === 'hide') {
       en.hidden = true;
@@ -460,7 +461,7 @@ async function runScreen(el, id) {
     again.addEventListener('click', () => { li.play(); });
     const box = h('div', { class: 'talk-ask-box talk-mean-box', 'data-line': String(i) }, cue, again,
       h('div', { class: 'choices talk-choices', role: 'group', 'aria-labelledby': `talk-mean-${i}` }, list.map(c => {
-        const b = h('button', { type: 'button', class: 'choice talk-mean', 'data-mean': c.id }, h('span', { class: 'choice-body' }, h('span', { class: 'en', text: c.text })));
+        const b = h('button', { type: 'button', class: 'choice talk-mean', 'data-mean': c.id }, h('span', { class: 'choice-body' }, h('span', { class: 'en', text: written(item(c.id) || {}, c.text) })));
         b.addEventListener('click', () => answered(c));
         return b;
       })));
@@ -540,19 +541,20 @@ async function runScreen(el, id) {
       const open = () => { own.remove(); ask.hidden = false; };
       ask.hidden = true;
       ask.before(own);
-      help.addEventListener('click', () => { open(); openStep(card, answer, bar().top - 20); en.focus({ preventScroll: true }); });
+      help.addEventListener('click', () => { open(); openStep(card, answer, floor() - 20); en.focus({ preventScroll: true }); });
       show.addEventListener('click', open);   // to compare with
     }
     const step = live;
-    const bar = () => host.querySelector('.say-actions').getBoundingClientRect();
+    // S44 D4: where the buttons stand once the step is on the screen; a step still below it has them lower down
+    const floor = () => { const r = host.querySelector('.say-actions').getBoundingClientRect(); return Math.min(r.top, window.innerHeight - r.height); };
     // S43 V6: the question first; with it as much of the step as there is room for above the buttons
     const mic = host.querySelector('.speak-panel');
-    const settle = () => { if (live === step && step.root.dataset.part === 'ask') openStep(card, mic && mic.offsetHeight ? mic : card, bar().top - 20); };
+    const settle = () => { if (live === step && step.root.dataset.part === 'ask') openStep(card, mic && mic.offsetHeight ? mic : card, floor() - 20); };
     requestAnimationFrame(settle);
     // "no microphone" comes a moment later and has another height
     const seen = new MutationObserver(() => { seen.disconnect(); if (step.root.dataset.mic === 'none') settle(); });
     seen.observe(step.root, { attributes: true, attributeFilter: ['data-mic'] });
-    show.addEventListener('click', () => openStep(answer.getBoundingClientRect().bottom - card.getBoundingClientRect().top > bar().top - 28 - top.getBoundingClientRect().bottom ? answer : card, answer, bar().top - 20));
+    show.addEventListener('click', () => openStep(answer.getBoundingClientRect().bottom - card.getBoundingClientRect().top > floor() - 28 - top.getBoundingClientRect().bottom ? answer : card, answer, floor() - 20));
     focusSoon(cue);
   }
 
@@ -708,7 +710,7 @@ async function runScreen(el, id) {
     const play = h('button', { type: 'button', class: 'audio-btn talk-replay', 'aria-label': `Play: ${it.en}` }, icon('play'));
     const li = h('li', { class: 'talk-retry-row', 'data-item': line.item },
       play,   // S39 S8: on the left, as in the notes, the Phrasebook and the answer sheet
-      h('div', { class: 'talk-retry-text' }, h('div', { class: 'talk-te' }, teWords(it, cx, 'md')), h('p', { class: 'en talk-en', text: it.en }), msg));
+      h('div', { class: 'talk-retry-text' }, h('div', { class: 'talk-te' }, teWords(it, cx, 'md')), h('p', { class: 'en talk-en', text: written(it) }), msg));
     play.addEventListener('click', () => { playLine(line, li, msg); });
     return li;
   }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-duhAuwLFb+tN3yk85oDa2sM2Z2IUPL2QZhVzs+yGP9c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H2bFyYcs4DvSD3h9pwszGM4qEnjEa/aYixRIyIVxlr8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script>
@@ -37,6 +37,11 @@
       game: 'Sky Shield', letters: at[1] ? 'Letter lesson' : 'Letters', lesson: 'Lesson', notes: 'Unit notes', settings: 'Settings',
       stats: 'Progress', onboard: 'Welcome' }[at[0]] || 'Learn';
     if (boot) boot.parentNode.removeChild(boot);
+    // S44 D3: the page's own tab is marked, and since no app is running a tab loads the page it names
+    var tab = { '': 'home', lesson: 'home', notes: 'home', stats: 'home', onboard: 'home', letters: 'letters', settings: 'settings' }[at[0]] || 'practice';
+    var a = document.querySelector('[data-nav="' + tab + '"]');
+    if (a) a.setAttribute('aria-current', 'page');
+    window.addEventListener('hashchange', function () { location.reload(); });
     var p = document.createElement('p');
     p.textContent = 'Could not load this. Check your connection.';
     var b = document.createElement('button');

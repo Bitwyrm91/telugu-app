@@ -321,6 +321,7 @@ export class RunBase {
   }
 
   setPaused(on) {
+    const touch = () => { try { return matchMedia('(pointer: coarse)').matches; } catch { return false; } };   // S44 D2: no keys there
     if (this.ended || this.state.phase === 'end') return;
     if (on === this.paused) return;
     this.paused = on;
@@ -328,13 +329,13 @@ export class RunBase {
     if (on) music.pause(); else music.resume();
     if (on) {
       audio.stop();
-      const resume = h('button', { type: 'button', class: 'btn btn-main', 'data-resume': '' }, 'Resume');
+      const resume = h('button', { type: 'button', class: 'btn btn-main', 'data-resume': '' }, 'Go on');
       const quit = h('button', { type: 'button', class: 'btn btn-secondary', 'data-quit': '' }, 'Quit run');
       resume.addEventListener('click', () => this.setPaused(false));
       quit.addEventListener('click', () => this.hooks.onQuit());
       this.showOverlay('pause', h('div', { class: 'game-card', role: 'dialog', 'aria-label': 'Paused' },
         h('h2', { class: 'game-card-title', text: 'Paused' }),
-        h('p', { class: 'game-card-note', text: 'Press P or Escape to go on.' }), resume, quit));
+        h('p', { class: 'game-card-note', text: touch() ? 'Tap Go on.' : 'Press P or Escape to go on.' }), resume, quit));
       try { resume.focus({ preventScroll: true }); } catch { /* ignore */ }
     } else {
       this.last = 0;

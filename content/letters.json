@@ -6286,125 +6286,6 @@
    "secs": 256
   },
   {
-   "id": "u03.a2",
-   "unit": "u03",
-   "letters": [
-    "pa",
-    "sign-uu",
-    "uu",
-    "cl-mma"
-   ],
-   "syllables": [
-    {
-     "te": "పా",
-     "rom": "pā",
-     "parts": {
-      "c": "ప",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/4da8b0d9efc55bfe.f.mp3?v=ff8ea86e",
-      "m": "../audio/letters/c6f09bdf0866ac8e.m.mp3?v=466a8918"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "పు",
-     "rom": "pu",
-     "parts": {
-      "c": "ప",
-      "s": "ు"
-     },
-     "audio": {
-      "f": "../audio/letters/461c5b33fda0546a.f.mp3?v=39a8a6b5",
-      "m": "../audio/letters/ac574b36d42780fd.m.mp3?v=06edb7e6"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "పూ",
-     "rom": "pū",
-     "parts": {
-      "c": "ప",
-      "s": "ూ"
-     },
-     "audio": {
-      "f": "../audio/letters/4883794976243d89.f.mp3?v=05f25ef2",
-      "m": "../audio/letters/86cc5847af59fe66.m.mp3?v=5f725ad4"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "మూ",
-     "rom": "mū",
-     "parts": {
-      "c": "మ",
-      "s": "ూ"
-     },
-     "audio": {
-      "f": "../audio/letters/699f5e9a7cac91a4.f.mp3?v=38502b7a",
-      "m": "../audio/letters/ad1693986ff7e7f0.m.mp3?v=7d218d10"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 26,
-   "secs": 280
-  },
-  {
-   "id": "u03.a3",
-   "unit": "u03",
-   "letters": [
-    "cl-nna",
-    "cl-kka",
-    "cl-lla",
-    "cl-vva"
-   ],
-   "syllables": [
-    {
-     "te": "తీ",
-     "rom": "tī",
-     "parts": {
-      "c": "త",
-      "s": "ీ"
-     },
-     "audio": {
-      "f": "../audio/letters/1740ba95187c6f70.f.mp3?v=a95a1762",
-      "m": "../audio/letters/5f99e4aa353e2552.m.mp3?v=8a869be1"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "దీ",
-     "rom": "dī",
-     "parts": {
-      "c": "ద",
-      "s": "ీ"
-     },
-     "audio": {
-      "f": "../audio/letters/f2f3680fe15d66b0.f.mp3?v=5175645c",
-      "m": "../audio/letters/c27db0af7d950187.m.mp3?v=4a679b94"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "పి",
-     "rom": "pi",
-     "parts": {
-      "c": "ప",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/92b7e55997d46b30.f.mp3?v=a041516b",
-      "m": "../audio/letters/0079d1df5516257d.m.mp3?v=51a9c951"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 23,
-   "secs": 256
-  },
-  {
    "id": "u04.a1",
    "unit": "u04",
    "letters": [
@@ -6536,59 +6417,6 @@
    "secs": 234
   },
   {
-   "id": "u04.a3",
-   "unit": "u04",
-   "letters": [
-    "cl-tta",
-    "cl-ppa",
-    "cl-dda",
-    "cl-chcha"
-   ],
-   "syllables": [
-    {
-     "te": "గి",
-     "rom": "gi",
-     "parts": {
-      "c": "గ",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/d3670fa39d385ba2.f.mp3?v=e9548798",
-      "m": "../audio/letters/34b06be03608f64b.m.mp3?v=1dc2536f"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "చా",
-     "rom": "chā",
-     "parts": {
-      "c": "చ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/363b8abdf3965bba.f.mp3?v=f8c6a553",
-      "m": "../audio/letters/858933688784b45e.m.mp3?v=a1135c37"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "డా",
-     "rom": "ḍā",
-     "parts": {
-      "c": "డ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/e29935bf65577489.f.mp3?v=c326444d",
-      "m": "../audio/letters/dc95a1b974e0b8e9.m.mp3?v=140b3890"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 23,
-   "secs": 256
-  },
-  {
    "id": "u05.a1",
    "unit": "u05",
    "letters": [
@@ -6653,6 +6481,125 @@
    ],
    "steps": 25,
    "secs": 272
+  },
+  {
+   "id": "u03.a2",
+   "unit": "u03",
+   "letters": [
+    "pa",
+    "sign-uu",
+    "uu",
+    "cl-mma"
+   ],
+   "syllables": [
+    {
+     "te": "పా",
+     "rom": "pā",
+     "parts": {
+      "c": "ప",
+      "s": "ా"
+     },
+     "audio": {
+      "f": "../audio/letters/4da8b0d9efc55bfe.f.mp3?v=ff8ea86e",
+      "m": "../audio/letters/c6f09bdf0866ac8e.m.mp3?v=466a8918"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "పు",
+     "rom": "pu",
+     "parts": {
+      "c": "ప",
+      "s": "ు"
+     },
+     "audio": {
+      "f": "../audio/letters/461c5b33fda0546a.f.mp3?v=39a8a6b5",
+      "m": "../audio/letters/ac574b36d42780fd.m.mp3?v=06edb7e6"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "పూ",
+     "rom": "pū",
+     "parts": {
+      "c": "ప",
+      "s": "ూ"
+     },
+     "audio": {
+      "f": "../audio/letters/4883794976243d89.f.mp3?v=05f25ef2",
+      "m": "../audio/letters/86cc5847af59fe66.m.mp3?v=5f725ad4"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "మూ",
+     "rom": "mū",
+     "parts": {
+      "c": "మ",
+      "s": "ూ"
+     },
+     "audio": {
+      "f": "../audio/letters/699f5e9a7cac91a4.f.mp3?v=38502b7a",
+      "m": "../audio/letters/ad1693986ff7e7f0.m.mp3?v=7d218d10"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 26,
+   "secs": 280
+  },
+  {
+   "id": "u04.a3",
+   "unit": "u04",
+   "letters": [
+    "cl-tta",
+    "cl-ppa",
+    "cl-dda",
+    "cl-chcha"
+   ],
+   "syllables": [
+    {
+     "te": "గి",
+     "rom": "gi",
+     "parts": {
+      "c": "గ",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/d3670fa39d385ba2.f.mp3?v=e9548798",
+      "m": "../audio/letters/34b06be03608f64b.m.mp3?v=1dc2536f"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "చా",
+     "rom": "chā",
+     "parts": {
+      "c": "చ",
+      "s": "ా"
+     },
+     "audio": {
+      "f": "../audio/letters/363b8abdf3965bba.f.mp3?v=f8c6a553",
+      "m": "../audio/letters/858933688784b45e.m.mp3?v=a1135c37"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "డా",
+     "rom": "ḍā",
+     "parts": {
+      "c": "డ",
+      "s": "ా"
+     },
+     "audio": {
+      "f": "../audio/letters/e29935bf65577489.f.mp3?v=c326444d",
+      "m": "../audio/letters/dc95a1b974e0b8e9.m.mp3?v=140b3890"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 23,
+   "secs": 256
   },
   {
    "id": "u05.a2",
@@ -6721,6 +6668,59 @@
    "secs": 272
   },
   {
+   "id": "u03.a3",
+   "unit": "u03",
+   "letters": [
+    "cl-nna",
+    "cl-kka",
+    "cl-lla",
+    "cl-vva"
+   ],
+   "syllables": [
+    {
+     "te": "తీ",
+     "rom": "tī",
+     "parts": {
+      "c": "త",
+      "s": "ీ"
+     },
+     "audio": {
+      "f": "../audio/letters/1740ba95187c6f70.f.mp3?v=a95a1762",
+      "m": "../audio/letters/5f99e4aa353e2552.m.mp3?v=8a869be1"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "దీ",
+     "rom": "dī",
+     "parts": {
+      "c": "ద",
+      "s": "ీ"
+     },
+     "audio": {
+      "f": "../audio/letters/f2f3680fe15d66b0.f.mp3?v=5175645c",
+      "m": "../audio/letters/c27db0af7d950187.m.mp3?v=4a679b94"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "పి",
+     "rom": "pi",
+     "parts": {
+      "c": "ప",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/92b7e55997d46b30.f.mp3?v=a041516b",
+      "m": "../audio/letters/0079d1df5516257d.m.mp3?v=51a9c951"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 23,
+   "secs": 256
+  },
+  {
    "id": "u06.a1",
    "unit": "u06",
    "letters": [
@@ -6785,72 +6785,6 @@
    ],
    "steps": 25,
    "secs": 272
-  },
-  {
-   "id": "u06.a2",
-   "unit": "u06",
-   "letters": [
-    "lla",
-    "nna",
-    "sign-au",
-    "au"
-   ],
-   "syllables": [
-    {
-     "te": "ళి",
-     "rom": "ḷi",
-     "parts": {
-      "c": "ళ",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/25e01bb9b0f703ca.f.mp3?v=b0df7a90",
-      "m": "../audio/letters/77d01df877d01bf1.m.mp3?v=d2f95d19"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "ణా",
-     "rom": "ṇā",
-     "parts": {
-      "c": "ణ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/d1d1c7fd7f636382.f.mp3?v=ac9fc248",
-      "m": "../audio/letters/a1c1d51f38254281.m.mp3?v=dbeb42a9"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "కౌ",
-     "rom": "kau",
-     "parts": {
-      "c": "క",
-      "s": "ౌ"
-     },
-     "audio": {
-      "f": "../audio/letters/a0083f8f4cb71667.f.mp3?v=ef677918",
-      "m": "../audio/letters/d15336e8874c8281.m.mp3?v=087e69e4"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "జు",
-     "rom": "ju",
-     "parts": {
-      "c": "జ",
-      "s": "ు"
-     },
-     "audio": {
-      "f": "../audio/letters/eff0b50b131a099f.f.mp3?v=1573e12c",
-      "m": "../audio/letters/4a6f642faa95739a.m.mp3?v=a030f9eb"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 23,
-   "secs": 256
   },
   {
    "id": "u07.a1",
@@ -6972,55 +6906,70 @@
    "secs": 256
   },
   {
-   "id": "u07.a3",
-   "unit": "u07",
+   "id": "u09.a1",
+   "unit": "u09",
    "letters": [
-    "cl-ssa",
-    "cl-shta"
+    "pha",
+    "bha",
+    "ttha",
+    "ddha"
    ],
    "syllables": [
     {
-     "te": "శు",
-     "rom": "śu",
+     "te": "ఫా",
+     "rom": "phā",
      "parts": {
-      "c": "శ",
-      "s": "ు"
+      "c": "ఫ",
+      "s": "ా"
      },
      "audio": {
-      "f": "../audio/letters/4d0a7e25f4bfd299.f.mp3?v=77dae3e3",
-      "m": "../audio/letters/663db1163dfec461.m.mp3?v=234e1e16"
+      "f": "../audio/letters/80676439e00254fd.f.mp3?v=5a022b55",
+      "m": "../audio/letters/85b3bc0b6b40d230.m.mp3?v=d512bfe7"
      },
      "confidence": "low"
     },
     {
-     "te": "షు",
-     "rom": "ṣu",
+     "te": "భా",
+     "rom": "bhā",
      "parts": {
-      "c": "ష",
-      "s": "ు"
+      "c": "భ",
+      "s": "ా"
      },
      "audio": {
-      "f": "../audio/letters/ef19ce8da67a30e9.f.mp3?v=460ef1e1",
-      "m": "../audio/letters/640e1475b09db966.m.mp3?v=cb7fde7f"
+      "f": "../audio/letters/7f4b3dec3fb1507f.f.mp3?v=faf1d99e",
+      "m": "../audio/letters/489ec933fd353606.m.mp3?v=5ac577d9"
      },
      "confidence": "low"
     },
     {
-     "te": "హో",
-     "rom": "hō",
+     "te": "ఠా",
+     "rom": "ṭhā",
      "parts": {
-      "c": "హ",
-      "s": "ో"
+      "c": "ఠ",
+      "s": "ా"
      },
      "audio": {
-      "f": "../audio/letters/ea05bda02e84652a.f.mp3?v=616017c6",
-      "m": "../audio/letters/a1d605009b08c591.m.mp3?v=510a1289"
+      "f": "../audio/letters/2d975475a6bf1a6d.f.mp3?v=347f6800",
+      "m": "../audio/letters/d668cc01d545f888.m.mp3?v=5b1491df"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "ఢి",
+     "rom": "ḍhi",
+     "parts": {
+      "c": "ఢ",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/a529ef98ee96ac71.f.mp3?v=3014022b",
+      "m": "../audio/letters/a8986e7ecb44c2b2.m.mp3?v=0a0b13c2"
      },
      "confidence": "low"
     }
    ],
-   "steps": 14,
-   "secs": 156
+   "steps": 27,
+   "secs": 288
   },
   {
    "id": "u08.a1",
@@ -7155,6 +7104,72 @@
    "secs": 264
   },
   {
+   "id": "u06.a2",
+   "unit": "u06",
+   "letters": [
+    "lla",
+    "nna",
+    "sign-au",
+    "au"
+   ],
+   "syllables": [
+    {
+     "te": "ళి",
+     "rom": "ḷi",
+     "parts": {
+      "c": "ళ",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/25e01bb9b0f703ca.f.mp3?v=b0df7a90",
+      "m": "../audio/letters/77d01df877d01bf1.m.mp3?v=d2f95d19"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "ణా",
+     "rom": "ṇā",
+     "parts": {
+      "c": "ణ",
+      "s": "ా"
+     },
+     "audio": {
+      "f": "../audio/letters/d1d1c7fd7f636382.f.mp3?v=ac9fc248",
+      "m": "../audio/letters/a1c1d51f38254281.m.mp3?v=dbeb42a9"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "కౌ",
+     "rom": "kau",
+     "parts": {
+      "c": "క",
+      "s": "ౌ"
+     },
+     "audio": {
+      "f": "../audio/letters/a0083f8f4cb71667.f.mp3?v=ef677918",
+      "m": "../audio/letters/d15336e8874c8281.m.mp3?v=087e69e4"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "జు",
+     "rom": "ju",
+     "parts": {
+      "c": "జ",
+      "s": "ు"
+     },
+     "audio": {
+      "f": "../audio/letters/eff0b50b131a099f.f.mp3?v=1573e12c",
+      "m": "../audio/letters/4a6f642faa95739a.m.mp3?v=a030f9eb"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 23,
+   "secs": 256
+  },
+  {
    "id": "u08.a3",
    "unit": "u08",
    "letters": [
@@ -7206,124 +7221,6 @@
    ],
    "steps": 23,
    "secs": 256
-  },
-  {
-   "id": "u09.a1",
-   "unit": "u09",
-   "letters": [
-    "pha",
-    "bha",
-    "ttha",
-    "ddha"
-   ],
-   "syllables": [
-    {
-     "te": "ఫా",
-     "rom": "phā",
-     "parts": {
-      "c": "ఫ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/80676439e00254fd.f.mp3?v=5a022b55",
-      "m": "../audio/letters/85b3bc0b6b40d230.m.mp3?v=d512bfe7"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "భా",
-     "rom": "bhā",
-     "parts": {
-      "c": "భ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/7f4b3dec3fb1507f.f.mp3?v=faf1d99e",
-      "m": "../audio/letters/489ec933fd353606.m.mp3?v=5ac577d9"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "ఠా",
-     "rom": "ṭhā",
-     "parts": {
-      "c": "ఠ",
-      "s": "ా"
-     },
-     "audio": {
-      "f": "../audio/letters/2d975475a6bf1a6d.f.mp3?v=347f6800",
-      "m": "../audio/letters/d668cc01d545f888.m.mp3?v=5b1491df"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "ఢి",
-     "rom": "ḍhi",
-     "parts": {
-      "c": "ఢ",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/a529ef98ee96ac71.f.mp3?v=3014022b",
-      "m": "../audio/letters/a8986e7ecb44c2b2.m.mp3?v=0a0b13c2"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 27,
-   "secs": 288
-  },
-  {
-   "id": "u09.a2",
-   "unit": "u09",
-   "letters": [
-    "rra",
-    "cl-jja",
-    "cl-rtha"
-   ],
-   "syllables": [
-    {
-     "te": "ఫి",
-     "rom": "phi",
-     "parts": {
-      "c": "ఫ",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/1e5206c01fce8ae9.f.mp3?v=72150baa",
-      "m": "../audio/letters/48887373b3fcd3fe.m.mp3?v=10c16af0"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "భూ",
-     "rom": "bhū",
-     "parts": {
-      "c": "భ",
-      "s": "ూ"
-     },
-     "audio": {
-      "f": "../audio/letters/2e4cb5e73a08f925.f.mp3?v=3ece0a62",
-      "m": "../audio/letters/9c5d1615bc824284.m.mp3?v=154dbd00"
-     },
-     "confidence": "low"
-    },
-    {
-     "te": "ఠి",
-     "rom": "ṭhi",
-     "parts": {
-      "c": "ఠ",
-      "s": "ి"
-     },
-     "audio": {
-      "f": "../audio/letters/eff8bb0bee3d27b4.f.mp3?v=517d5693",
-      "m": "../audio/letters/9eb022f9275a228e.m.mp3?v=634f9bd4"
-     },
-     "confidence": "low"
-    }
-   ],
-   "steps": 19,
-   "secs": 210
   },
   {
    "id": "u10.a1",
@@ -7417,6 +7314,109 @@
    ],
    "steps": 24,
    "secs": 264
+  },
+  {
+   "id": "u07.a3",
+   "unit": "u07",
+   "letters": [
+    "cl-ssa",
+    "cl-shta"
+   ],
+   "syllables": [
+    {
+     "te": "శు",
+     "rom": "śu",
+     "parts": {
+      "c": "శ",
+      "s": "ు"
+     },
+     "audio": {
+      "f": "../audio/letters/4d0a7e25f4bfd299.f.mp3?v=77dae3e3",
+      "m": "../audio/letters/663db1163dfec461.m.mp3?v=234e1e16"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "షు",
+     "rom": "ṣu",
+     "parts": {
+      "c": "ష",
+      "s": "ు"
+     },
+     "audio": {
+      "f": "../audio/letters/ef19ce8da67a30e9.f.mp3?v=460ef1e1",
+      "m": "../audio/letters/640e1475b09db966.m.mp3?v=cb7fde7f"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "హో",
+     "rom": "hō",
+     "parts": {
+      "c": "హ",
+      "s": "ో"
+     },
+     "audio": {
+      "f": "../audio/letters/ea05bda02e84652a.f.mp3?v=616017c6",
+      "m": "../audio/letters/a1d605009b08c591.m.mp3?v=510a1289"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 14,
+   "secs": 156
+  },
+  {
+   "id": "u09.a2",
+   "unit": "u09",
+   "letters": [
+    "rra",
+    "cl-jja",
+    "cl-rtha"
+   ],
+   "syllables": [
+    {
+     "te": "ఫి",
+     "rom": "phi",
+     "parts": {
+      "c": "ఫ",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/1e5206c01fce8ae9.f.mp3?v=72150baa",
+      "m": "../audio/letters/48887373b3fcd3fe.m.mp3?v=10c16af0"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "భూ",
+     "rom": "bhū",
+     "parts": {
+      "c": "భ",
+      "s": "ూ"
+     },
+     "audio": {
+      "f": "../audio/letters/2e4cb5e73a08f925.f.mp3?v=3ece0a62",
+      "m": "../audio/letters/9c5d1615bc824284.m.mp3?v=154dbd00"
+     },
+     "confidence": "low"
+    },
+    {
+     "te": "ఠి",
+     "rom": "ṭhi",
+     "parts": {
+      "c": "ఠ",
+      "s": "ి"
+     },
+     "audio": {
+      "f": "../audio/letters/eff8bb0bee3d27b4.f.mp3?v=517d5693",
+      "m": "../audio/letters/9eb022f9275a228e.m.mp3?v=634f9bd4"
+     },
+     "confidence": "low"
+    }
+   ],
+   "steps": 19,
+   "secs": 210
   }
  ],
  "audio_bytes": 3602472

@@ -23,6 +23,14 @@ export const SHAPE = {
   missMax: 80, extraMax: 110,
   carrierPad: 40,
   minInk: 30,
+  // S44 A1: before anything is judged the ink is sized to the model's box, width and height apart. stretch: how far the
+  // width may move against the height (made for drawings 0.65 to 1.4 x the model's proportions; null: not sized at all);
+  // sizeMin: the smallest ink that is still sized up; small: under this share of the model's size a right shape is
+  // "Write it bigger"; alike: a written stroke this near to a stored one in shape is that stroke, wherever it sits;
+  // again: the second look (gradeShape). odd: how far the ink's proportions may be from the model's, as a logarithm;
+  // tie: a look-alike ahead by more than this ends it; strokesOff: a stored stroke farther than this from the printed
+  // letter (its mean distance) belongs to another drawing
+  stretch: [0.52, 1.8], sizeMin: 0.12, small: 0.4, alike: 0.12, strokesOff: 48, again: { odd: 0.15, tie: -0.42, margin: { at: 0.2, one: true }, why: ['rival', 'missing', 'extra', 'stroke', 'recall', 'precision'] },
   slants: [0, -6, 6, -12, 12], slantBias: 2, coarse: 4,   // S36: slants tried (degrees), what a slant must gain, points skipped in the first pass
   rivalK: 0.85, rivalD: 2,   // a look-alike wins when its fit cost < own cost x 0.85 - 2
   // look-alike difference regions (diffRegions): a part only the target has must be written (own share
@@ -49,10 +57,11 @@ export const SHAPE = {
   // S36 look-alikes of a letter with stored strokes: one score, below 0 = the ink reads as the look-alike:
   // 2 ln(whole-fit cost ratio) + ln(cost ratio where the two differ) + own part written - its part written - at.
   // A look-alike whose whole fit is over `far` x the target's is out; a refusal above -close is a close call
-  margin: { at: 0.2, far: 1.35, close: 0.6 },
+  margin: { at: 0.05, far: 1.35, close: 0.6, whole: 0.65 },
   // S38, over.near (targets.js nearTexts: joined letters, syllables): how many are judged, points skipped in the quick look that
   // picks them, and the verdict: one wins when its fit cost < own cost x nearK. The right letter in a careful or a
   // phone-sized hand never got a ratio under 1.1 for a joined letter, so this can be stricter than rivalK
+  other: { from: 28, near: 4, k: 0.6 },
   nearMax: 5, nearBy: 4, nearK: 0.97,
   weights: [0.35, 0.35, 0.3],
   stars: [85, 70],
@@ -341,6 +350,45 @@ export function align(t, pts, dtI, norm, S = SHAPE, stop = Infinity) {
     }
   }
   return { c: bc, cost: bcost };
+}
+
+// ---- S44 A1: the ink at the model's size ---------------------------------------------------------------
+// frame: a linear map of the raw ink (a slant taken out, then width and height each to the model's), centred on the
+// model's box: {A(p), back(p), runs, pts, len, dtI, size}. Every letter the ink is held against gets its own frame, so
+// a small or narrow drawing is judged as the same letter written large.
+function inkFrame(t, strokes, S, { k = 0, free = true } = {}) {
+  const raw = strokes.flat(), b = bboxOf(raw), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+  let x0 = Infinity, x1 = -Infinity;
+  for (const p of raw) { const x = p[0] + k * (p[1] - cy); if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  const [gx0, gy0, gx1, gy1] = t.bbox, gw = Math.max(40, gx1 - gx0), gh = Math.max(40, gy1 - gy0);
+  const w = Math.max(1, x1 - x0), hh = Math.max(1, b[3] - b[1]), size = (w + hh) / (gw + gh);
+  const s = Math.min(1 / S.sizeMin, 1 / size), q = free ? Math.max(S.stretch[0], Math.min(S.stretch[1], (gw / gh) / (w / hh))) : 1;
+  // q: how much wider against its height the ink becomes; the size (width + height) stays the model's
+  let ay = s * (w + hh) / (w * q + hh), ax = ay * q;
+  const over = Math.max(ax * w, ay * hh) / 980;   // a long line stays on the grid
+  if (over > 1) { ax /= over; ay /= over; }
+  const ox = (gx0 + gx1) / 2, oy = (gy0 + gy1) / 2, mx = (x0 + x1) / 2;
+  const A = p => [ox + ax * (p[0] + k * (p[1] - cy) - mx), oy + ay * (p[1] - cy)];
+  const back = z => { const y = (z[1] - oy) / ay; return [mx + (z[0] - ox) / ax - k * y, cy + y]; };
+  const { runs, len } = sampleStrokes(strokes.map(s1 => (s1 || []).map(A)), S.sample);
+  return { A, back, ax, ay, k, q, size, odd: Math.abs(Math.log((gw / gh) / (w / hh))), runs, len, pts: runs.flat(), dtI: inkField(runs, t.w, t.h, t.cell) };
+}
+/** The best fit of the raw ink on a target: sized to its box, with the slant found taken out and the box measured again,
+ *  or only sized (one scale). -> {f: frame, c, cost, rough?} */
+export function fitInk(t, strokes, S = SHAPE, stop = Infinity) {
+  const up = { ...S, slants: [0] }, fit = (f, o = up) => ({ f, ...align(t, f.pts, f.dtI, true, o, stop) });
+  if (S.quick) return fit(inkFrame(t, strokes, S), S);
+  // each slant with its own box (a slanted letter's box is wider than the letter): a quick look picks two
+  const look1 = { ...up, sSteps: [1], quick: S.coarse };
+  const few = (S.slants && S.slants.length ? S.slants : [0]).map(a => { const f = inkFrame(t, strokes, S, { k: Math.tan(a * Math.PI / 180) }); return [f, fit(f, look1).cost + (a ? S.slantBias : 0)]; })
+    .sort((a, b) => a[1] - b[1]).slice(0, 2);
+  if (few[0][1] > stop) return { f: few[0][0], c: { s: 1, ci: [0, 0], cg: [0, 0], d: [0, 0] }, cost: few[0][1], rough: true };
+  let best = null;
+  const keep = b => { if (!best || (best.rough && !b.rough) || (!b.rough && b.cost < best.cost)) best = b; };
+  for (const [f] of few) keep(fit(f));
+  const one = inkFrame(t, strokes, S, { k: best.f.k, free: false });   // one scale only: a stray stroke can make the box a wrong guide
+  if (Math.abs(Math.log(best.f.q)) > 0.03) keep(fit(one));
+  return best;
 }
 
 // ---- look-alike difference regions ------------------------------------------------------------------
@@ -655,26 +703,27 @@ export function diffSentence(a, b, has, where, small) {
 }
 
 // ---- S41 P6: which other letter did they write? (read only: never used to pass or fail) --------------------
-export const OTHER = { near: 6, abs: 32, margin: 0.85, keep: 28 };
+export const OTHER = { near: 6, abs: 32, margin: 0.85, keep: 28, left: 0.5, like: 1.8 };
 /** The letter of `cands` that a refused ink really is: of the few nearest in a quick look, the best fit that is good
  *  (cost at most `abs`), clearly better than the asked one's (`margin`) and, for a letter with stored strokes
  *  (entryOf), one the grade itself would accept. -> { text, cost, own } | null
  *  `keep`: a letter with a stroke left out that already fits this well is told about the stroke, not renamed. */
 export function otherLetter(t, cands, strokes, stage = 'copy', { entryOf = null, missingStroke = null, O = OTHER } = {}) {
   const S = SHAPE, st = S.stages[stage];
-  const { runs, len } = sampleStrokes(strokes, S.sample);
-  const pts = runs.flat();
-  if (!t || !t.skel.length || !pts.length || (len < S.minInk && pts.length < 2)) return null;
-  const dtI = inkField(runs, t.w, t.h, t.cell), quick = { ...S, slants: [0], sSteps: [1], quick: S.nearBy };
+  const raw = strokes.filter(s => s && s.length);
+  if (!t || !t.skel.length || !raw.length || !st.norm) return null;
+  const quick = { ...S, slants: [0], sSteps: [1], quick: S.nearBy };
   const seen = new Set([t.text]);
   const few = (cands || []).filter(r => r && r.skel && r.skel.length && !seen.has(r.text) && seen.add(r.text))
-    .map(r => [r, align(r, pts, dtI, st.norm, quick).cost]).sort((a, b) => a[1] - b[1]).slice(0, O.near).map(x => x[0]);
+    .map(r => [r, fitInk(r, raw, quick).cost]).sort((a, b) => a[1] - b[1]).slice(0, O.near).map(x => x[0]);
   const { own, list } = fitCosts(t, few, strokes, stage) || { own: 0, list: [] };
   if (missingStroke && own <= O.keep) return null;
-  const good = list.filter(x => x.cost <= O.abs && x.cost < own * O.margin);
+  // S44 A2: with a stroke left out only a letter that is far nearer; and never one of two look-alikes the ink cannot tell apart
+  const good = list.filter(x => x.cost <= O.abs && x.cost < own * (missingStroke ? O.left : O.margin));
   for (const x of good) {
     const r = few.find(y => y.text === x.text), entry = entryOf ? entryOf(x.text) : null;
-    if (!entryOf || gradeShape(r, strokes, stage, { entry, rivals: [], parts: [], rivalQ: null }).ok) return { text: x.text, cost: x.cost, own };
+    const near = entry ? good.filter(y => y !== x && y.cost < x.cost * O.like).map(y => few.find(z => z.text === y.text)) : [];
+    if (!entryOf || gradeShape(r, strokes, stage, { entry, rivals: near, parts: [], rivalQ: null }).ok) return { text: x.text, cost: x.cost, own };
   }
   return null;
 }
@@ -689,9 +738,9 @@ export function fitCosts(t, cands, strokes, stage = 'copy', over = {}) {
   const { runs, len } = sampleStrokes(strokes, S.sample);
   const pts = runs.flat();
   if (!t || !t.skel.length || !pts.length || (len < S.minInk && pts.length < 2)) return null;
-  const dtI = inkField(runs, t.w, t.h, t.cell);
+  const dtI = inkField(runs, t.w, t.h, t.cell), raw = strokes.filter(s => s && s.length);
   // S36: the better of the slanted and the upright fit: a slant picked in the cheap pass can end in a worse one
-  const costOf = x => Math.min(...[S, { ...S, slants: [0] }].map(o => align(x, pts, dtI, st.norm && !x.hasCarrier, o).cost));
+  const costOf = x => Math.min(...[S, { ...S, slants: [0] }].map(o => (st.norm && S.stretch && !x.hasCarrier ? fitInk(x, raw, o) : align(x, pts, dtI, st.norm && !x.hasCarrier, o)).cost));
   const own = costOf(t);
   const list = [];
   for (const r of cands || []) {
@@ -814,36 +863,94 @@ function flipped(t, list, ink, asIs, S) {
   }
   return null;
 }
+/** S44 A3: how far two lines are from the same shape, wherever they stand and whatever their size, drawn either way round
+ *  (0 the same; 0.12 still alike) */
+function lineGap(a, b) {
+  const fit = s => {
+    const p = evenly(s, NP), [x0, y0, x1, y1] = bboxOf(p), m = Math.max(1, x1 - x0, y1 - y0);
+    return p.map(q => [(q[0] - (x0 + x1) / 2) / m, (q[1] - (y0 + y1) / 2) / m]);
+  };
+  const A = fit(a), B = fit(b), C = [...B].reverse(), far = X => A.reduce((s, p, i) => s + gap(p, X[i]), 0) / A.length;
+  return Math.min(far(B), far(C));
+}
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
 
 // ---- the grade ------------------------------------------------------------------------------------
 
 /** S38: the look-alikes to judge for this ink: every one that is not in `near`, and the nearMax of `near` whose
  *  shape fits the ink best in a quick, upright, coarse fit (about 0.1 ms each). near: [target] | undefined. */
-function nearestTo(rivals, near, pts, dtI, st, S) {
+function nearestTo(rivals, near, fitOf, S) {
   if (!near || near.length <= S.nearMax) return rivals;
   const quick = { ...S, slants: [0], sSteps: [1], quick: S.nearBy };
-  const cost = new Map(near.map(r => [r, r && r.skel.length ? align(r, pts, dtI, st.norm && !r.hasCarrier, quick).cost : Infinity]));
+  const cost = new Map(near.map(r => [r, r && r.skel.length ? fitOf(r, quick).cost : Infinity]));
   const out = new Set([...near].sort((a, b) => cost.get(a) - cost.get(b)).slice(S.nearMax));
   return rivals.filter(r => !out.has(r));
 }
 
+// S36 the margin of one look-alike, seen from one letter (a) against the other (b): the ink in a's size
+function sideMargin(a, b, fit, S) {
+  const { pts, dtI } = fit.f, c = fit.c, F = fwdOf(c), I = invOf(c), d = diffRegions(a, b, S);
+  const near = o => look(a, dtI, I(o.p)) * c.s < o.d * S.diffNear;
+  const share = cells => (cells.length * a.cell >= S.diffMin ? cells.filter(near).length / cells.length : null);
+  const f = diffLocal(a, b, pts.map(F), q => look(a, dtI, I(q)) * c.s, S);
+  const own = share(d.own), other = share(d.other);
+  return (f ? Math.log(Math.max(1, f.costR) / Math.max(1, f.costT)) : 0) + (own ?? 1) - (other ?? 0);
+}
+// S44: seen from both letters. A look-alike with one part more, sized to the asked letter's box, loses its place there;
+// sized to its own box it is plainly itself
+function marginOf(t, r, mine, his, raw, S) {
+  const W = 2 * Math.log(Math.max(1, his.cost) / Math.max(1, mine.cost));
+  const a = sideMargin(t, r, mine.f ? mine : { ...mine, f: raw }, S), b = his.f ? sideMargin(r, t, his, S) : -a;
+  if (S.margin.one) return W + a - S.margin.at;
+  let m = W + (a - b) / 2 - S.margin.at;
+  if (his.cost < mine.cost * S.margin.whole) m = Math.min(m, W);
+  return m;
+}
+
+// S44: the stored strokes lie on the printed letter, so they can say which stroke is missing
+export function strokesFit(t, entry, S = SHAPE) {
+  const list = storedStrokes(t, entry, S);
+  return list.length > 0 && list.every(s => s.pts.reduce((a, p) => a + near(t.skelPts, p), 0) / s.pts.length <= S.strokesOff);
+}
 export function gradeShape(t, strokes, stage = 'copy', over = {}) {
+  // a syllable with a sign, a sign, a joined letter: no stored strokes tell its neighbours apart (పి and వీ), so its
+  // proportions count. It is checked as before S44; when that refuses small or large ink, once more at the model's size
+  if (!over.entry && over.stretch === undefined && (over.stage || SHAPE.stages[stage]).norm !== false && !t.hasCarrier) {
+    const a = gradeOnce(t, strokes, stage, { ...over, stretch: null });
+    const p = strokes.flat(), B = p.length && t.skel.length ? bboxOf(p) : null;
+    const k = B ? Math.max((B[2] - B[0]) / (t.bbox[2] - t.bbox[0]), (B[3] - B[1]) / (t.bbox[3] - t.bbox[1])) : 1;
+    if (a.ok || a.why[0] === 'empty' || k > 0.7 && k < 1.3) return a;
+    const b = gradeOnce(t, strokes, stage, { ...over, stretch: [1, 1] });
+    return b.ok || b.small || k < SHAPE.sMin ? b : a;
+  }
+  const r = gradeOnce(t, strokes, stage, over), own = { ...SHAPE, ...over };
+  // S44 A1: ink with about the letter's own proportions gets a second look as it is, sized by one scale only: stretching
+  // a loosely drawn letter to the exact box can move a small part
+  if (r.ok || r.small || !own.again || r.odd == null || r.odd > own.again.odd || r.why.some(w => !own.again.why.includes(w)) || (r.rival && !(r.margin != null && r.margin > own.again.tie))) return r;
+  const u = gradeOnce(t, strokes, stage, { ...over, stretch: [1, 1], margin: { ...own.margin, ...own.again.margin, at: Math.max(own.margin.at, own.again.margin.at) } });
+  return u.ok ? u : r;
+}
+function gradeOnce(t, strokes, stage, over) {
   // the stored strokes are the whole letter: no use for a sign graded alone beside a printed consonant
   const entry = over.entry && over.entry.strokes && over.entry.strokes.length && !t.hasCarrier ? over.entry : null;
   const S = { ...SHAPE, ...over };
   // a word's box holds a cut piece of the line: straightening each piece by itself let wrong letters through
   if (over.subRivals && !over.slants) S.slants = [0];
   const st = { ...SHAPE.stages[stage], ...(over.stage || {}) };
-  const { runs, len } = sampleStrokes(strokes, S.sample);
-  const pts = runs.flat();
+  let { runs, len } = sampleStrokes(strokes, S.sample);
+  let pts = runs.flat();
   const fail = (hint, why) => ({ ok: false, q: 0, stars: 0, R: 0, P: 0, L: 0, C: 0, s: 1, missing: [], extra: [], hint, region: null, why, map: p => p, inv: p => p, close: false, missingStroke: null, mirrored: false, place: null, order: null, first: null });
   if (!t.skel.length) return fail('Nothing to grade.', ['target']);
   if (!pts.length || len < S.minInk && pts.length < 2) return fail('Write the letter in the box.', ['empty']);
 
-  const dtI = inkField(runs, t.w, t.h, t.cell);
+  let dtI = inkField(runs, t.w, t.h, t.cell);
   const norm = st.norm && !t.hasCarrier;
-  const { c: bc, cost: bcost } = align(t, pts, dtI, norm, S);
+  // S44 A1: from here on the ink is the ink at the model's size (A: raw ink -> it, back: the way back)
+  const raw = strokes.filter(s => s && s.length), sized = !!(norm && S.stretch), rawPts = pts, rawDt = dtI;
+  const fitOf = (r, o = S, stop = Infinity) => (sized && !r.hasCarrier ? fitInk(r, raw, o, stop) : align(r, rawPts, rawDt, st.norm && !r.hasCarrier, o, stop));
+  const mine = fitOf(t), bc = mine.c, bcost = mine.cost;
+  let ink = raw, A = p => p, back = p => p, size = 1;
+  if (mine.f) { ({ runs, len, pts, dtI, A, back, size } = mine.f); ink = raw.map(s => s.map(A)); }
   const fwd = fwdOf, inv = invOf;
   const cellPt = i => [((i % t.w) + 0.5) * t.cell, (((i / t.w) | 0) + 0.5) * t.cell];
   const skelPts = t.skelPts;
@@ -858,18 +965,19 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     return { c, dq, hit, inside, R, P, F: R + P ? 2 * R * P / (R + P) : 0 };
   };
   // S38: of the many other letters it could be (over.near, targets.js) only the few nearest to this ink are judged
-  const rivals = nearestTo(over.rivals || [], over.near, pts, dtI, st, S);
+  const rivals = nearestTo(over.rivals || [], over.near, fitOf, S);
   // a look-alike letter that fits the ink clearly better than the target: the learner wrote that one
   let rival = null;
   const byMargin = !!(entry && S.margin && !over.probe);
+  const held = new Map();   // ... and that fit (fitInk)
   const fits = new Map();   // look-alikes near enough to be judged by the margin -> whole-fit cost
   if (byMargin) for (const r of rivals) {
     if (!r || !r.skel.length || r === t) continue;
-    const a = align(r, pts, dtI, st.norm && !r.hasCarrier, S, bcost * S.margin.far * 1.4 + 6);
-    if (!a.rough && a.cost <= bcost * S.margin.far) fits.set(r, a.cost);
+    const a = fitOf(r, S, bcost * S.margin.far * 1.4 + 6);
+    if (!a.rough && a.cost <= bcost * S.margin.far) { fits.set(r, a.cost); held.set(r, a); }
   } else for (const r of rivals) {
     if (!r || !r.skel.length || r === t) continue;
-    const rc = align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost;
+    const rc = fitOf(r).cost;
     const wins = over.near && over.near.includes(r) ? rc < bcost * S.nearK : rc < bcost * S.rivalK - S.rivalD;
     if (wins && (!rival || rc < rival.cost)) rival = { t: r, cost: rc };
   }
@@ -929,9 +1037,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
       if (over.near && over.near.includes(r)) continue;   // S38: another letter altogether, judged on the whole fit above
       const d = diffRegions(t, r, S);
       if (byMargin) {
-        inkT ||= pts.map(F);
-        const f = diffLocal(t, r, inkT, cellToInk, S), ln = (a, b) => Math.log(Math.max(1, a) / Math.max(1, b));
-        const m = 2 * ln(fits.get(r), bcost) + (f ? ln(f.costR, f.costT) : 0) + (regionShare(d.own) ?? 1) - (regionShare(d.other) ?? 0) - S.margin.at;
+        const m = marginOf(t, r, mine, held.get(r), { runs, pts, dtI }, S);
         if (m < 0 && (!rival || m < rival.m)) rival = { t: r, cost: fits.get(r), m, d };
         continue;
       }
@@ -940,7 +1046,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
         const f = diffLocal(t, r, inkT, cellToInk, S);
         if (over.probe) {
           const { marks, ...fx } = f || {};
-          over.probe.push({ t: t.text, r: r.text, g: align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost / Math.max(1e-6, bcost), cost: bcost, ownS: regionShare(d.own), otherS: regionShare(d.other), ...fx });
+          over.probe.push({ t: t.text, r: r.text, g: fitOf(r).cost / Math.max(1e-6, bcost), cost: bcost, ownS: regionShare(d.own), otherS: regionShare(d.other), ...fx });
         }
         // a word cell's look-alike joined letters (over.subRivals) take the joined-letter verdict (diffLSub)
         const L = isSub(r) && S.diffLSub ? S.diffLSub : S.diffL;
@@ -953,7 +1059,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
       // ink about as well as the target (its cost under diffK x the target's)
       // (a word cell's look-alike joined letters take the joined letters' guard: diffKSub)
       const dK = isSub(r) && S.diffKSub != null ? S.diffKSub : S.diffK;
-      if ((ownBad || otherBad) && dK != null && align(r, pts, dtI, st.norm && !r.hasCarrier, S).cost > bcost * dK) continue;
+      if ((ownBad || otherBad) && dK != null && fitOf(r).cost > bcost * dK) continue;
       if (ownBad || otherBad) { rival = { t: r, cost: null, own: ownBad, other: otherBad, d }; if (!over.probe) break; }
     }
   }
@@ -969,7 +1075,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     const share = d.own.filter(near).length / d.own.length;
     // review r3 #3: or the part alone fits the ink clearly better than the whole conjunct (a base letter
     // written alone is stretched over the whole conjunct when normalised, so its share can look written)
-    const pc = S.partK != null ? align(r, pts, dtI, norm, S).cost : Infinity;
+    const pc = S.partK != null ? fitOf(r).cost : Infinity;
     if (share < S.partOwn || pc < bcost * S.partK) {
       part = { t: r, share, region: regionName(centroid(d.own.map(o => o.p)), t.bbox) };
       break;
@@ -1040,32 +1146,51 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     }
   }
 
+  // S44: any other letter of the course (over.others), when the ink fits the asked one badly: one that fits far better is
+  // what was written (a right letter's cost against its best other letter never got under 0.7, a wrong one's never over 0.45)
+  if (byMargin && !rival && !why.length && !part && bcost > S.other.from) {
+    const quick = { ...S, slants: [0], sSteps: [1], quick: S.nearBy };
+    const few = (over.others || []).filter(r => r && r !== t && r.skel.length && r.text !== t.text && !rivals.includes(r)).map(r => [r, fitOf(r, quick).cost]).sort((a, b) => a[1] - b[1]).slice(0, S.other.near);
+    for (const [r] of few) { const v = fitOf(r).cost; if (v < bcost * S.other.k && (!rival || v < rival.cost)) rival = { t: r, cost: v, far: true }; }
+  }
+
   // S36: every stored stroke written, the letter the right way round
-  let gone = [], turned = null, so = null, list = null;
+  let gone = [], turned = null, so = null, list = null, away = null;
   if (entry && S.strokeCov != null) {
     list = storedStrokes(t, entry, S);
     const I = inv(c);
     gone = list.filter(s => s.spots.filter(z => z.some(([p, r]) => look(t, dtI, I(p)) * c.s <= r)).length / s.spots.length < S.strokeCov);
     if (gone.length) why.push('stroke');
-    const inkT = strokes.filter(s => s && s.length).map(s => s.map(F));
+    const inkT = ink.map(s => s.map(F));
     // also when something else failed: "facing the other way" is what helps then, not "a part is missing"
     so = strokeOrder(list, inkT);
     if (S.flipK) turned = flipped(t, list, inkT, so, S);
     if (turned) why.push('mirror');
+    // S44 A3: the first stroke the ink does not follow; not when one of the written strokes has its shape (then the
+    // letter may only sit badly, and the stroke is there)
+    else away = gone.find(s => s.index >= 0 && !s.dot && !ink.some(i => lineGap(i, s.pts) < S.alike)) || null;
   }
   if (rival) why.push('rival');
   if (part) why.push('part');
+  // S44 A2: the right letter, only very small: said as that, and no failure
+  const small = size < S.small && !why.length;
+  if (small) why.push('small');
   const ok = !why.length;
   // WRT-05: only a look-alike stands in the way, and it is near a tie
-  const diff = rival && !ok ? diffInfo(t, rival.t, S, (over.parts || [])[0] || null) : null;
+  const diff = rival && !ok && !rival.far ? diffInfo(t, rival.t, S, (over.parts || [])[0] || null) : null;
   const close = !!(diff && diff.ring) && why.length === 1 && rival.m != null && rival.m > -S.margin.close;
   // the letter is right but for strokes not written (nothing written where nothing belongs)
   let missingStroke = null;
   if (gone.length && gone.length < list.length && !turned && !why.some(w => w === 'short' || w === 'precision' || w === 'extra' || w === 'long')) {
-    const s = gone[0], region = regionName(centroid(s.free), t.bbox);
-    missingStroke = { index: Math.max(-1, s.index), kind: s.dot ? 'dot' : 'stroke', count: gone.length, region, phrase: placePhrase(region), pts: s.pts };
+    // S44: one stroke fewer than the letter has: the one whose absence explains the ink best must be this one, or the place is not said
+    const inkT = ink.map(s => s.map(F)), without = s => strokeOrder(list.filter(x => x !== s), inkT).any;
+    const shapes = s => list.reduce((a, x) => a + (x === s || x.dot ? 0 : Math.min(...ink.map(i => lineGap(i, x.pts)))), 0);
+    const sure = gone.length > 1 ? gone.length === list.length - inkT.length : inkT.length !== list.length - 1 || inkT.length > 6 || list.every(s => s === gone[0] || without(gone[0]) <= without(s) && (gone[0].dot || shapes(gone[0]) <= Math.max(0.08, shapes(s))));
+    const s = gone[0], region = sure ? regionName(centroid(s.free), t.bbox) : null;
+    missingStroke = { index: sure ? Math.max(-1, s.index) : -1, kind: s.dot && sure ? 'dot' : 'stroke', count: gone.length, region, phrase: sure ? placePhrase(region) : null, pts: sure ? s.pts : null };
   }
 
+  const show = ok || small ? null : missingStroke && missingStroke.index >= 0 ? missingStroke : missingStroke ? null : away;
   let hint = null, region = null, plainHint = null, plainRegion = null;
   if (!ok) {
     // S25 D3 / D4: marks named by their line style, places as phrases; a scribble is not "a part is missing"
@@ -1080,7 +1205,8 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
       else if (w.includes('long') && !w.includes('recall')) hn = 'Too much ink: write each line once.';
       else if ((w.includes('recall') || w.includes('missing') || w.includes('short')) && missing.length) {
         rg = regionName(centroid(missing[0]), t.bbox);
-        hn = `A part is missing ${placePhrase(rg)}. The dashed line shows the missing part.`;
+        // S44 A2: every stroke is there, so nothing is missing: a part of it is off its place
+        hn = entry && strokes.length >= entry.strokes.length ? `Look at ${sideOf(rg)}. The dashed line shows the shape there.` : `A part is missing ${placePhrase(rg)}. The dashed line shows the missing part.`;
       } else if (extra.length) {
         rg = regionName(centroid(extra[0].map(F)), t.bbox);
         hn = `There is extra ink ${placePhrase(rg)}: the ring of short dashes shows it.`;
@@ -1094,7 +1220,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     // S36: a missing stroke first, then a letter turned round, then a look-alike's place (WRT-17: no other name)
     if (missingStroke) {
       const m = missingStroke, dot = m.kind === 'dot';
-      hint = plainHint = m.count > 1 ? `${m.count} strokes are missing. One goes ${m.phrase}.` : `${dot ? `The dot ${m.phrase} is missing` : `One stroke is missing ${m.phrase}`}.`;
+      hint = plainHint = !m.phrase ? 'One stroke is missing.' : m.count > 1 ? `${m.count} strokes are missing. One goes ${m.phrase}.` : `${dot ? `The dot ${m.phrase} is missing` : `One stroke is missing ${m.phrase}`}.`;
       region = plainRegion = m.region;
     } else if (turned) {
       hint = plainHint = turned === 'upside' ? 'This letter is upside down. Look at the model again.' : 'This letter faces the other way. Look at the model again.';
@@ -1105,6 +1231,7 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
       plainRegion = rg;
     }
     if (a.scribble) why.push('scribble');
+    if (small) { hint = plainHint = 'Right shape. Write it bigger.'; region = plainRegion = null; }
   }
   // S36 WRT-07: the right shape in another order or direction passes, with a word about the usual one
   let order = null, first = null;
@@ -1125,14 +1252,20 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     const rg = missingStroke ? missingStroke.region : regionName([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], t.bbox);
     return { region: rg, phrase: placePhrase(rg), box };
   };
+  // the pad's map without the slant and the stretch: one scale and a shift, the model's middle on the ink's
+  let one = c.s, plain = p => [c.cg[0] + c.s * (p[0] - c.ci[0]) + c.d[0], F(p)[1]];
+  if (mine.f) {
+    one = c.s * Math.sqrt(mine.f.ax * mine.f.ay);
+    const m = [(t.bbox[0] + t.bbox[2]) / 2, (t.bbox[1] + t.bbox[3]) / 2], i = back(inv(c)(m));
+    plain = p => [m[0] + one * (p[0] - i[0]), m[1] + one * (p[1] - i[1])];
+  }
   const stars = ok ? Math.min(order === 'other' ? 2 : 3, q >= S.stars[0] && C >= S.closeC ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
-    ok, q, stars, R, P, L, C, s: c.s, why, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
-    diff, missingStroke, place: ok ? null : placeOf(),
+    ok, q, stars, R, P, L, C, s: one, size, odd: mine.f && entry ? mine.f.odd : null, cost: bcost, margin: rival && rival.m != null ? rival.m : null, small, why, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
+    diff, missingStroke, firstOff: show && { index: show.index, pts: show.pts, of: list.filter(s => s.index >= 0).length }, place: ok ? null : placeOf(),
     missing: missing.filter(m => m.length * t.cell >= 30),
-    extra: extra.filter(e => (e.length - 1) * S.sample >= 30),
-    map: p => [c.cg[0] + c.s * (p[0] - c.ci[0]) + c.d[0], F(p)[1]],   // without the slant: one scale and a shift
-    inv: inv(c), slant: Math.atan(c.k || 0) * 180 / Math.PI, order, first, mirrored: !!turned, close,
+    extra: extra.filter(e => (e.length - 1) * S.sample >= 30).map(e => e.map(back)),
+    map: plain, inv: q => back(inv(c)(q)), slant: Math.atan((mine.f && mine.f.k) || c.k || 0) * 180 / Math.PI, order, first, mirrored: !!turned, close,
   };
 }
 

@@ -29,7 +29,7 @@ function card(exercise, el, onAnswer, ctx) {
   const rows = (exercise.pairs || []).map(p => h('li', { class: 'pat-row' },
     h('div', { class: 'stack' }, teWords(p, cx, 'md', { mode: romLine([p], cx) }), h('p', { class: 'en', text: p.en })), clipOf(p, cx, ctx)));
   const next = h('button', { type: 'button', class: 'btn btn-main ex-check ex-continue', text: 'Continue' });
-  next.addEventListener('click', () => { next.disabled = true; onAnswer({ seen: true }); });
+  next.addEventListener('click', () => { if (onward()) return; next.disabled = true; onAnswer({ seen: true }); });
   root.append(h('p', { class: 'ex-title-small', tabindex: '-1', text: 'How it works' }),
     h('div', { class: 'intro-card pat-card', 'data-card': '' },
       h('h2', { class: 'pat-title', text: exercise.title || '' }),
@@ -40,7 +40,27 @@ function card(exercise, el, onAnswer, ctx) {
   el.replaceChildren(root);
   const onKey = e => { if (e.key === 'Enter' && !next.disabled && shortcutOk(e, root)) { e.preventDefault(); next.click(); } };
   document.addEventListener('keydown', onKey);
-  return { root, showResult() {}, destroy() { document.removeEventListener('keydown', onKey); } };
+  // S44 C5: a card longer than the window: the button moves the page on, and is "Continue" once the end has been in sight
+  let ended = false;
+  const box = root.querySelector('.pat-card'), bar = next.parentElement;
+  const look = () => {
+    if (ended || !root.isConnected) return;
+    ended = box.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 4;
+    const word = ended ? 'Continue' : 'More below';
+    if (next.textContent !== word) next.textContent = word;
+  };
+  look();
+  window.addEventListener('scroll', look, { passive: true });
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(look) : null;
+  if (ro) ro.observe(box);
+  function onward() {
+    if (ended) return false;
+    const free = bar.getBoundingClientRect().top - (root.querySelector('.ex-title-small').getBoundingClientRect().bottom > 0 ? 120 : 80);
+    const left = box.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+    window.scrollBy({ top: Math.max(48, Math.min(left, free * .85)), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    return true;
+  }
+  return { root, showResult() {}, destroy() { document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', look); if (ro) ro.disconnect(); } };
 }
 
 function ask(exercise, el, onAnswer, ctx) {

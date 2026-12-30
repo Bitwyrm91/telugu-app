@@ -3,7 +3,8 @@
 // `ids.rare` (optional, a Set of card ids) = the letters few course words use: see rareLetters().
 //   dueIds(cards, ids, now)     the next 15 at most. Fewer than 15 due today: all, earliest first. Else (S41 P2) words
 //                               first: at least 8 of 15, topped up with words due within three days; letters get the
-//                               rest, at least 5 while they wait. While more than 15 letters wait it takes 20
+//                               rest, at least 5 while they wait. While more than 15 letters wait it takes 20.
+//                               A 4th argument `most` makes the review smaller, by the same order (S44 B2: Home's number)
 //   dueCount(cards, ids, now)   the true numbers behind it: {total, words, letters}. Everything that falls due today
 //                               counts (S41 P5), so `total` minus one review is never less than what waits after it
 //   dueAt(id, card, rare)       when a card is due (ms): its own date; the day after for one missed in a review; later for
@@ -76,15 +77,15 @@ function today(mine, ids, now) {
   return { list, at, today, later, now: +t };
 }
 
-function take(mine, ids, now) {
+function take(mine, ids, now, most = Infinity) {
   const w = today(mine, ids, now), { list, at } = w;
-  if (list.length < SESSION_MAX) return { ...w, taken: list };
+  if (list.length < SESSION_MAX && list.length <= most) return { ...w, taken: list };
   const byDate = (a, b) => at.get(a) - at.get(b) || (a < b ? -1 : a > b ? 1 : 0);
   // rare letters give way to the others, but not for more than a week
   const turn = id => at.get(id) + (ids.rare && ids.rare.has(id) ? RARE_BACK : 0);
   const letters = list.filter(isLetter).sort((a, b) => turn(a) - turn(b) || byDate(a, b));
-  const more = letters.length > LETTER_PILE ? LETTER_EXTRA : 0, size = SESSION_MAX + more;
-  const min = more ? Math.ceil(size * WORD_MIN / SESSION_MAX) : WORD_MIN;
+  const more = letters.length > LETTER_PILE ? LETTER_EXTRA : 0, size = Math.min(list.length < SESSION_MAX ? list.length : SESSION_MAX + more, most);
+  const min = size !== SESSION_MAX ? Math.ceil(size * WORD_MIN / SESSION_MAX) : WORD_MIN;
 
   // words in the order they are best remembered (save what is still alive), after the ones that waited very long
   const alive = new Map(list.filter(id => !isLetter(id)).map(id => [id, srs.retrievability(mine[id], now) ?? -1]));
@@ -92,7 +93,7 @@ function take(mine, ids, now) {
   const words = [...old, ...[...alive.keys()].filter(id => !old.includes(id)).sort((a, b) => alive.get(b) - alive.get(a) || byDate(a, b))];
   // once a day: a second review finishes what is there, so what waits only gets less
   const had = [...w.today].filter(id => !isLetter(id) && Number(mine[id].fsrs.reps) > 1).length;
-  if (words.length < min && had < min) {
+  if (words.length < min && had < min && list.length >= SESSION_MAX) {
     words.push(...[...at.keys()].filter(id => !isLetter(id) && !alive.has(id) && !w.today.has(id) && at.get(id) <= w.now + SOON)
       .sort(byDate).slice(0, min - words.length));
   }
@@ -102,8 +103,8 @@ function take(mine, ids, now) {
   return { ...w, taken: [...said.filter(id => !old.includes(id)), ...said.filter(id => old.includes(id)), ...letters.slice(0, nLetters)] };
 }
 
-export function dueIds(cards, ids, now = new Date()) {
-  return take(cardsIn(cards, ids), ids, now).taken;
+export function dueIds(cards, ids, now = new Date(), most = Infinity) {
+  return take(cardsIn(cards, ids), ids, now, most).taken;
 }
 
 export function dueCount(cards, ids, now = new Date()) {

@@ -11,6 +11,7 @@
 
 import { getTarget, targetFor, frameRivals } from './glyph.js';
 import { handIds, rivalIds, syllableRivals, NEAR_SYLLABLE } from './rivals.js';
+import { gradeShape } from './shape.js';
 
 const VIRAMA = '్';
 
@@ -106,6 +107,38 @@ export async function nearTargets(kind, text, letters = [], t = null) {
   }
   return out;
 }
+
+/** S44: what a whole letter is held against, in Letters and as a syllable of a word: its look-alikes, each drawn in the
+ *  letter's frame and the letter in theirs (gradeShape judges the pair from both sides), a few milliseconds at a time.
+ *  list: [{text, carrier}] -> [target] */
+export async function pairTargets(t, list) {
+  const out = [];
+  let t0 = performance.now();
+  for (const x of list) {
+    const r = await tgt(x.text, { carrier: x.carrier || null });
+    if (!r || r === t || out.includes(r)) continue;
+    await frameRivals(t, [r]);
+    await frameRivals(r, [t]);
+    out.push(r);
+    if (performance.now() - t0 > 8) { await pause(); t0 = performance.now(); }
+  }
+  return out;
+}
+/** S44 A2: the letter otherLetter() named, once it stands against its own look-alikes on the same ink: that name, the
+ *  look-alike's when the ink is that one, or null when it is neither for sure. entryOf(text) -> stored strokes */
+export async function sureName(name, ink, stage, { asked, letters, entryOf }) {
+  for (let i = 0, text = name; i < 2 && text; i++) {
+    const l = letters.find(x => x.glyph === text), entry = entryOf(text), t = l && entry ? await tgt(text) : null;
+    if (!t) return i ? null : name;
+    const list = rivalIds(l.id, letters).map(id => letters.find(x => x.id === id)).filter(x => x && (x.type === 'vowel' || x.type === 'consonant')).map(x => ({ text: x.glyph }));
+    const g = gradeShape(t, ink, stage, { entry, rivals: await pairTargets(t, list), parts: [] });
+    if (g.ok || g.small) return text;
+    text = g.rival && g.rival !== asked ? g.rival : null;
+  }
+  return null;
+}
+/** Every letter of the course that is written whole. */
+export const wholeLetters = letters => letters.filter(l => l && (l.type === 'vowel' || l.type === 'consonant') && l.glyph).map(l => l.glyph);
 
 /** S41 P6: the targets of a list of letters, made the same way (the other letters of the course, for a fail's message). */
 export async function letterTargets(texts) {

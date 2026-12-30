@@ -39,7 +39,8 @@ const WAYS = [
   { hash: '#/settings', text: 'Go to Settings', load: () => import('./settings.js') },
 ];
 
-async function wayOut(home) {
+/** A link to a screen that has really loaded, or null. home: false = Learn itself is the one that failed. */
+export async function wayOut(home) {
   const here = location.hash || '#/';
   for (const w of WAYS) {
     if (w.hash === here || (w.hash === '#/' && !home)) continue;

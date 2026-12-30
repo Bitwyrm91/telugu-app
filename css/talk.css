@@ -132,6 +132,24 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-retry-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .talk-retry-row .talk-replay { flex: none; }
 
+/* S44 D4: large text (or a low window) gives the empty answer's height to Record, so it is on the first screen; the
+   answer takes its place when it is shown */
+@media (max-height: 38em) {
+  .talk-say .ex { gap: 12px; }
+  .talk-say .say-card { gap: 8px; padding: 12px; }
+  .talk-say .say-slot { padding-top: 8px; }
+  .talk-say .say-answer[inert] { height: 0; overflow: hidden; }   /* not display: none: te.js measures its words here */
+  .talk-say .speak-panel { padding-bottom: 8px; }
+  .talk-say .speak-rec-row { flex-direction: row; gap: 12px; }
+  .talk-say .speak-rec { width: 56px; height: 56px; }
+  .talk-say .speak-rec .icon { width: 26px; height: 26px; }
+}
+/* very large text: the button's own words say what to do, so the line that waits for the answer goes too */
+@media (max-height: 26em) {
+  .talk-say .say-slot:has(> .say-answer[inert]) { height: 0; margin-top: -8px; padding: 0; border: 0; overflow: hidden; visibility: hidden; }
+}
+/* the longest first words (10 em wide) stay in one piece in the card */
+@media (max-width: 14em) { .talk-say .say-answer .te.te-xl { font-size: var(--te-lg); line-height: var(--te-lg-lh); } }
 /* design 3 (smaller note): a wrapped bubble keeps each word over its romanization as one unit: a clear gap
    between rows, a tighter one between words */
 .talk-te .tew, .talk-choice .tew { gap: 12px 10px; }

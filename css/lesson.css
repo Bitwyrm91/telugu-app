@@ -49,6 +49,8 @@
 .lesson-stage > .ex { scroll-margin-top: 64px; }
 /* S39 L4: once the sheet is open the title stays on its line (its `top` is set to where it stands) */
 .lesson-stage .ex-held { position: sticky; z-index: 1; background: var(--stage, var(--bg)); box-shadow: 0 -28px 0 var(--stage, var(--bg)); }
+@media (max-width: 767.98px) { .lesson-stage .ex-held { box-shadow: 0 -24px 0 var(--stage, var(--bg)), 0 -44px 0 var(--stage, var(--bg)); } }   /* S44: up to the bar: no sliver of the question between */
+.lesson-stage .ex-held::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--over, 0px); background: var(--stage, var(--bg)); }
 .lesson-stage .ex-held::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: linear-gradient(var(--stage, var(--bg)), transparent); pointer-events: none; }
 /* S39 L4: a step with choices that is a little too long closes its gaps, then its rows */
 .lesson-stage[data-fit] > .ex { --now: 12px; }
@@ -93,12 +95,12 @@
 }
 .lesson-ack { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-ack[hidden] { display: none; }
-/* S41 M6: it lies over the progress line, so the step under the bar stays where it was. S43 U1: a line too long for that (large
+/* S41 M6: it lies in the bar, so the step under the bar stays where it was. S43 U1: a line too long for that (large
    text) stands over the step's button, never over its title */
 .lesson-stage .ex-actions:has(> .lesson-ack:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
 .lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; }
 .lesson-progress { position: relative; }
-.lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; padding: 4px 12px; text-wrap: balance; }
+.lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 0; background: none; color: var(--ink-2); text-wrap: balance; }   /* S44 C6: under the line */
 .lesson-ack.is-past { visibility: hidden; }
 .lesson-notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-stage[data-answered] .ex-actions { display: none; }
@@ -150,8 +152,8 @@
 .lesson-stage > .ex.kiv-tight { --now: 10px; }
 .lesson-stage .kiv-tight .choices { gap: 8px; }
 .lesson-stage .kiv-tight .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
-.lesson-stage .kiv-tight .lx-say > .lc-well { min-width: 112px; min-height: 0; padding: 0 16px; }
-.lesson-stage .kiv-tight .lx-say .te { font-size: var(--te-xl); line-height: 1.6; padding-block: 0; }
+.lesson-stage:is([data-low], :has(> .kiv-tight)) .lx-say > .lc-well { min-width: 112px; min-height: 0; padding: 0 16px; }
+.lesson-stage:is([data-low], :has(> .kiv-tight)) .lx-say .te { font-size: var(--te-xl); line-height: 1.6; padding-block: 0; }
 /* design 4 #4: an answer box the header or the sheet would slice loses its frame (its tiles stay) */
 .lesson-stage .kiv-frame { border-color: transparent !important; background: transparent !important; }
 /* design 3 #12: in a short window the sheet leaves room for the answer above it (its body scrolls) */
@@ -197,6 +199,7 @@
 .fb-q-prompt .te { font-size: var(--te-sm); line-height: 1.5; }
 .fb-state { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--en-h2); line-height: var(--en-h2-lh); outline: none; }
 .fb-state .fb-icon { width: min(2rem, 48px); height: min(2rem, 48px); }
+@media (max-width: 239.98px) { .fb-state { gap: 6px; font-size: 1.0625rem; } .fb-state .fb-icon { width: 20px; height: 20px; } }   /* a phone zoomed in: the verdict on one line, so the answer is in sight */
 .fb-right .fb-state { color: var(--right); }
 .fb-close .fb-state { color: var(--close); }
 .fb-wrong .fb-state { color: var(--wrong); }
@@ -211,12 +214,19 @@
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
-/* S43 U2: short of room, the question said again and the romanization, also the one in brackets in the reason, fold first; "More" brings them back. The reason never does. */
-.fb.fb-noq:not([data-open]) .fb-question, .fb.fb-norom:not([data-open]) :is(.fb-answer, .fb-why[data-why]) .rom { display: none; }
-.fb-own { margin: 0; }
+/* S43 U2: short of room, the question said again and the romanization in brackets in the reason fold first (S44 C3: that of the answer never does); "More" brings them back. The reason never does. */
+.fb.fb-noq:not([data-open]) .fb-question, .fb.fb-norom:not([data-open]) .fb-why[data-why] .rom, .fb.fb-nonext:not([data-open]) .why-next { display: none; }
+.fb-own, .fb-teach { margin: 0; }
+.fb[data-open]:has(.fb-extra .fb-wrote) .fb-own { display: none; }   /* S44 C3: "You wrote" with its marks stands under "More" then */
+/* S44 C1: from 768 px the answer stands beside the verdict and the reason: a low sheet, and the choices above keep their place */
+@media (min-width: 48em) and (min-height: 30.05em) {
+  .fb:not([data-open]) > .fb-body:has(> .fb-answer) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 24px; row-gap: 4px; align-items: start; }
+  .fb:not([data-open]) > .fb-body > .fb-answer { grid-column: 2; grid-row: 1 / span 4; }
+  .fb:not([data-open]) > .fb-body:has(> .fb-answer) > :not(.fb-answer) { grid-column: 1; }
+}
 /* a phone on its side: the reason and the answer side by side keep the sheet low */
 @media (max-height: 30em) and (min-width: 40em) {
-  .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 24px; }
+  .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); align-items: start; column-gap: 24px; }
   .fb:not([data-open]) > .fb-body:has(> .fb-why) > :not(.fb-why, .fb-answer) { grid-column: 1 / -1; }
 }
 .fb .stack { align-items: flex-start; }
@@ -338,10 +348,12 @@
 .sum-unit-letters { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .sum-can + .sum-tonight { border-top: 1px solid var(--line); padding-top: 16px; }
 .sum-tonight .caption, .sum-tonight .en { margin: 0; }
-.sum-tonight .stack-row { align-items: flex-start; justify-content: center; flex-wrap: wrap; }   /* the sign beside the Telugu line */
-.sum-tonight .stack { min-width: 0; align-items: center; text-align: center; }
-.sum-tonight .tew, .sum-tonight .tew-word { justify-content: center; align-items: center; text-align: center; }
-.sum-tonight .stack-row > .stack { flex: 0 1 auto; }   /* S38 W: goes under the play button at 200 % text */
+.sum-tonight { text-align: start; }
+.sum-tonight .stack-row { align-items: flex-start; justify-content: flex-start; flex-wrap: nowrap; }   /* S44 C4: the sign at the left of a short and of a long sentence */
+.sum-tonight .stack { min-width: 0; align-items: flex-start; text-align: start; }
+.sum-tonight .tew, .sum-tonight .tew-word { justify-content: flex-start; align-items: flex-start; text-align: start; }
+.sum-tonight .stack-row > .stack { flex: 1 1 0; }
+@media (max-width: 10.5em) { .sum-tonight .stack-row { flex-wrap: wrap; } .sum-tonight .stack-row > .stack { flex: 1 0 100%; } }   /* very large text: a long word needs the whole line */
 .sum-line { display: flex; align-items: stretch; justify-content: center; gap: 8px 0; margin: 0; width: 100%; max-width: 440px; font-variant-numeric: tabular-nums; }
 .sum-line > span { flex: 1 1 0; min-width: 0; padding-inline: 8px; color: var(--ink-2); text-wrap: balance; }
 .sum-line > span:only-child { flex: 0 1 auto; }
@@ -409,7 +421,6 @@
 @media (max-width: 14.99875em) {
   .lesson-stage .fb, .fb { margin-inline: -16px; border-radius: 12px 12px 0 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 8px; max-height: 92vh; max-height: 92dvh; }
   .fb-actions .btn { min-width: 0; flex: 1; }
-  .fb-state .fb-icon { display: none; }
   .fb-answer .stack-row { flex-wrap: wrap; column-gap: 8px; }
   .fb-answer .stack-row > .stack { flex: 1 1 min-content; }   /* beside its sound when the word fits there */
 }
@@ -422,7 +433,8 @@
 .fb-more .icon { width: min(1rem, 24px); height: min(1rem, 24px); }
 .fb-more[hidden] { display: none; }
 /* S38 V15: the cue and "More" stand side by side: "More" at the left edge, the cue after it, never one on the other */
-.fb > .fb-actions > .fb-open { order: -2; margin-inline-end: 0; }
+.fb > .fb-actions > .fb-open { order: -2; margin-inline: -12px 0; }   /* S44: its word stands under the sentence, not 12 px further in */
+.fb > .fb-actions > .fb-report { order: -2; flex: none; min-width: 0; min-height: 48px; margin: 0 0 0 -12px; padding-inline: 12px; font-size: var(--en-small); }   /* S44 C2: no "More" for it alone */
 .fb > .fb-actions { justify-content: flex-start; }
 .fb > .fb-actions > .fb-continue { margin-inline-start: auto; }
 /* text at 200 %: the two share the row above Continue; the cue is its arrow alone (its words stay its name) */
@@ -433,7 +445,7 @@
 /* S39 L2: in a narrow sheet (large text, a very small phone) "More" and the cue have a row of their own, each on its half,
    and Continue the full width */
 @container (max-width: 17.25rem) {
-  .fb > .fb-actions > .fb-open, .fb > .fb-actions > .fb-more { flex: 1 1 auto; justify-content: center; min-width: 0; max-width: 100%; margin: 0; padding-inline: 8px; }
+  .fb > .fb-actions > :is(.fb-open, .fb-more, .fb-report) { flex: 1 1 auto; justify-content: center; min-width: 0; max-width: 100%; margin: 0; padding-inline: 8px; }
   .fb > .fb-actions > .fb-continue { flex: 1 1 100%; min-width: 0; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
 }
 /* too narrow for both words in that row: the cue is its arrow alone (its words stay its name) */

@@ -25,12 +25,13 @@ import { teNode, fitTe } from './te.js';
 import { noteWords } from './note-words.js';
 import { h, ensureStyles, romMode, teWords, hasAudio, audioMsg, icon, romWithEnd } from '../ex/common.js';
 import { checkLine } from './check-line.js';
-import { buildList, parts, parseQuery, filter, viewOf, countText, isStarred, registerWords, HOUSE, houseItems, shortEn } from '../phrases.js';
+import { buildList, parts, parseQuery, filter, viewOf, countText, isStarred, registerWords, HOUSE, houseItems } from '../phrases.js';
 import { wholeCx, tapPlay, playIcons } from './one-play.js';
 import { backLink } from './back.js';
 import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
 import { keepClips } from './download.js';
+import { meaning } from './meaning.js';
 
 // ---- styles ------------------------------------------------------------------------------------
 
@@ -109,7 +110,7 @@ async function renderHouse(el) {
       h('span', { class: 'pb-house-text' },
         teNode(it.te, { class: 'pb-house-te' }),
         mode === 'none' ? null : h('span', { class: 'rom pb-house-rom', text: romWithEnd(it.te, it.rom) }),
-        h('span', { class: 'en pb-house-en', text: shortEn(it.en) })),
+        h('span', { class: 'en pb-house-en', text: meaning(it, it.en.replace(/\s*\([^)]*\)\s*$/, '')) })),
       h('span', { class: 'visually-hidden', text: hasAudio(it) ? '. Tap again to hear it slowly' : '. No audio yet' }),
       h('span', { class: 'pb-house-icon', 'aria-hidden': 'true' }, ...(hasAudio(it) ? playIcons() : [icon('noaudio')])));
     b.addEventListener('click', () => tapPlay(b, it, cx, { onOk: msg.ok, onFail: () => msg.fail() }));
@@ -233,7 +234,7 @@ async function renderBook(el, route, asked, redraw) {
     const r = { e, id, panel: null, msg: null };
     const stack = h('span', { class: 'pb-stack' },
       teWords(it, cx, 'md'),
-      h('span', { class: 'en pb-en', text: it.en }),
+      h('span', { class: 'en pb-en', text: meaning(it) }),
       e.learnt ? null : h('span', { class: 'visually-hidden', text: ', still to come' }));
     const main = h('button', { type: 'button', class: 'pb-main', id: `${id}-b`, 'data-card': '',
       'aria-expanded': 'false', 'aria-controls': `${id}-p` }, stack, ic('chevron', 'pb-chev'));
@@ -408,7 +409,7 @@ async function renderBook(el, route, asked, redraw) {
     dlg.replaceChildren(h('div', { class: 'pb-large-in' },
       box,
       mode === 'none' ? null : h('p', { class: 'rom pb-large-rom', text: romWithEnd(it.te, it.rom) }),
-      h('p', { class: 'en pb-large-en', text: it.en }),
+      h('p', { class: 'en pb-large-en', text: meaning(it) }),
       h('div', { class: 'pb-large-acts' }, play || null, close),
       msg));
     large = { dlg, row: r, from, msg, te, box };

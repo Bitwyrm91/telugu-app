@@ -48,6 +48,15 @@
   .notes-in > :not(.notes-item), .notes-part:not(.fold) > :not(.notes-item) { grid-column: 1 / -1; }
 }
 
+/* S44 D5: a note that would open with a wall of text: an example, two sentences, the rest under "More" */
+.notes-open { display: flex; flex-direction: column; gap: 16px; }
+.notes-in > .notes-more { border: 0; }
+.notes-more .fold-btn { min-height: 48px; font-size: var(--en-body); color: var(--primary); }
+.notes-more > .fold-body { padding-bottom: 0; }
+@media (min-width: 768px) and (min-width: 48em) {
+  .notes-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: center; }
+}
+
 /* item card (an `item` block, and the card a chip opens) */
 .notes-item {
   padding: 16px; border-radius: 16px; background: var(--surface);
