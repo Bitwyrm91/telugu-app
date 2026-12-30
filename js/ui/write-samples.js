@@ -13,6 +13,7 @@
 
 import { h, icon } from '../ex/common.js';
 import { teNode } from './te.js';
+import { backLink } from './back.js';
 import { mountPad } from '../write/pad.js';
 import { wordLayout, fitsWide, MAX_CELL_PX } from '../write/word.js';
 import { resolve, rivalOf, gradeSilently } from '../write/sample-grade.js';
@@ -32,7 +33,7 @@ export async function mountSamples(page, P) {
 
   let alive = true, pad = null, view = 'start', cur = null, last = null, busy = false;
   const head = h('div', { class: 'sm-top' },
-    h('a', { class: 'btn btn-quiet sm-back', href: '#/settings' }, icon('back'), h('span', { text: 'Settings' })),
+    backLink('#/settings', 'Settings'),   // S43 V3
     h('h1', { class: 'screen-title sm-title', text: 'Help tune the checker' }));
   const body = h('div', { class: 'sm-body' });
   const root = h('div', { class: 'sm', 'data-samples': '' }, head, body);

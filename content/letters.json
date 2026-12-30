@@ -307,8 +307,8 @@
    "confusable": "pa-va",
    "soundalike": null,
    "audio": {
-    "f": "../audio/letters/ba8b5c165ee5c312.f.mp3?v=5cf24f8f",
-    "m": "../audio/letters/d00a7d71e11ce84a.m.mp3?v=ef68b3e3"
+    "f": "../audio/letters/ba8b5c165ee5c312.f.mp3?v=2e5b1c15",
+    "m": "../audio/letters/d00a7d71e11ce84a.m.mp3?v=64e3c054"
    },
    "sound": true,
    "confidence": "checked",
@@ -897,7 +897,7 @@
    "soundalike": null,
    "audio": {
     "f": "../audio/letters/30e05c12deebdd73.f.mp3?v=b6fdbfb3",
-    "m": "../audio/letters/cc9b49bce08fd240.m.mp3?v=fb5fefa4"
+    "m": "../audio/letters/cc9b49bce08fd240.m.mp3?v=2a3780ba"
    },
    "sound": true,
    "confidence": "checked",
@@ -5817,6 +5817,184 @@
    }
   }
  },
+ "tiles": {
+  "స్కా": {
+   "f": "../audio/letters/35926a55db11272d.f.mp3?v=c8813e23",
+   "m": "../audio/letters/102419670b8665aa.m.mp3?v=807e74dd"
+  },
+  "రం": {
+   "f": "../audio/letters/a62174790833184a.f.mp3?v=61ff9301",
+   "m": "../audio/letters/f4a62ebf06ad03bb.m.mp3?v=8cb9bb5d"
+  },
+  "గు": {
+   "f": "../audio/letters/bc8b42b526c4117a.f.mp3?v=7f786a0d",
+   "m": "../audio/letters/a9faeb272f908726.m.mp3?v=0e510bf7"
+  },
+  "న్నా": {
+   "f": "../audio/letters/d9901c56ddfe47d8.f.mp3?v=4f9215d9",
+   "m": "../audio/letters/efdfccc0b74ca646.m.mp3?v=1467a9a8"
+  },
+  "ను": {
+   "f": "../audio/letters/1e4934949aa22cd9.f.mp3?v=3bad7661",
+   "m": "../audio/letters/8df41b399772927f.m.mp3?v=6c8fa05d"
+  },
+  "వు": {
+   "f": "../audio/letters/61af92a6ccc137ab.f.mp3?v=83e40caf",
+   "m": "../audio/letters/cfd9e7520df06dfc.m.mp3?v=f57c7a92"
+  },
+  "రే": {
+   "f": "../audio/letters/1903700d33ac52ec.f.mp3?v=aee49f46",
+   "m": "../audio/letters/98d54d796d4e8bc3.m.mp3?v=040dc763"
+  },
+  "ది": {
+   "f": "../audio/letters/9c6cd6acbd620480.f.mp3?v=16fb3c1e",
+   "m": "../audio/letters/2ac9006ca35b9eaf.m.mp3?v=9809dd2e"
+  },
+  "వా": {
+   "f": "../audio/letters/c35791fee8fdc3d6.f.mp3?v=dfeaf6c3",
+   "m": "../audio/letters/f7d161a6e0cd5fab.m.mp3?v=0d19a0a5"
+  },
+  "దా": {
+   "f": "../audio/letters/80fabbfb1393fd57.f.mp3?v=9e76e044",
+   "m": "../audio/letters/4c7e36e5030c8ac8.m.mp3?v=c9e4d709"
+  },
+  "లు": {
+   "f": "../audio/letters/e720137378d7641e.f.mp3?v=ce8b8ae7",
+   "m": "../audio/letters/d952f01e37fbfd30.m.mp3?v=c389055d"
+  },
+  "మిం": {
+   "f": "../audio/letters/b66919f9f382176a.f.mp3?v=72df129a",
+   "m": "../audio/letters/b15370a120b66a3c.m.mp3?v=b23c0155"
+  },
+  "చం": {
+   "f": "../audio/letters/e3c10005552fc947.f.mp3?v=251f2f56",
+   "m": "../audio/letters/7326d88efad23219.m.mp3?v=02044bba"
+  },
+  "రీ": {
+   "f": "../audio/letters/ed764e73294579e3.f.mp3?v=f0854355",
+   "m": "../audio/letters/5868a7efb63d9dbd.m.mp3?v=8cb2203f"
+  },
+  "ర్వా": {
+   "f": "../audio/letters/852352ce3ee54bb8.f.mp3?v=ab50df99",
+   "m": "../audio/letters/a713f050e5b49403.m.mp3?v=e07d96ac"
+  },
+  "దం": {
+   "f": "../audio/letters/a034018bed247897.f.mp3?v=7d3b2c34",
+   "m": "../audio/letters/f3d70b4ea777461f.m.mp3?v=f147440a"
+  },
+  "కొం": {
+   "f": "../audio/letters/05743c8bc7f11e06.f.mp3?v=4ede824b",
+   "m": "../audio/letters/5e1d45289dec770d.m.mp3?v=87a85b50"
+  },
+  "చెం": {
+   "f": "../audio/letters/8fcddf35d106045f.f.mp3?v=d55d6a85",
+   "m": "../audio/letters/ab77397df77aa405.m.mp3?v=be6b74ae"
+  },
+  "తె": {
+   "f": "../audio/letters/5ee724a86fa729c6.f.mp3?v=afbcdf6c",
+   "m": "../audio/letters/5d2e24ef69f97454.m.mp3?v=0ab9b13d"
+  },
+  "చ్చు": {
+   "f": "../audio/letters/eb46782eaf0485c2.f.mp3?v=1543fc43",
+   "m": "../audio/letters/771317404ba7be24.m.mp3?v=47541f9e"
+  },
+  "ర్థం": {
+   "f": "../audio/letters/a59369c009a1edfd.f.mp3?v=08059dd0",
+   "m": "../audio/letters/5a20fb475aaca358.m.mp3?v=78ec6aa2"
+  },
+  "మె": {
+   "f": "../audio/letters/092047dd1daffe4b.f.mp3?v=81e2c05a",
+   "m": "../audio/letters/0d53a8ae7640030e.m.mp3?v=e292c415"
+  },
+  "ప్పం": {
+   "f": "../audio/letters/6ab0ad88bb43e156.f.mp3?v=4d8283cd",
+   "m": "../audio/letters/521d2432c2510d1f.m.mp3?v=d3fa79f1"
+  },
+  "వె": {
+   "f": "../audio/letters/72cfc8af7c7212dc.f.mp3?v=68fdca71",
+   "m": "../audio/letters/4223c37069e76f75.m.mp3?v=4b1ebbe5"
+  },
+  "స్తా": {
+   "f": "../audio/letters/05789f643b6cae79.f.mp3?v=b43456e6",
+   "m": "../audio/letters/4ad259b01111d5ed.m.mp3?v=bcb9c3c0"
+  },
+  "ద్దాం": {
+   "f": "../audio/letters/816931b87f0b67ff.f.mp3?v=f5eab851",
+   "m": "../audio/letters/7610fee0ec0959cd.m.mp3?v=483670b5"
+  },
+  "గ్ర": {
+   "f": "../audio/letters/89a259deebff2b1b.f.mp3?v=29b9f879",
+   "m": "../audio/letters/4353ef369a55df17.m.mp3?v=7162ba21"
+  },
+  "కూ": {
+   "f": "../audio/letters/925a3516d39b9d80.f.mp3?v=d0c234bd",
+   "m": "../audio/letters/5c061d18c9577ad6.m.mp3?v=c66ae3a7"
+  },
+  "పే": {
+   "f": "../audio/letters/0fd2f3d4eb94edfa.f.mp3?v=0dd5e610",
+   "m": "../audio/letters/5395280c28603932.m.mp3?v=4029ce1f"
+  },
+  "మి": {
+   "f": "../audio/letters/d108186114e5993b.f.mp3?v=a013a142",
+   "m": "../audio/letters/ca2e33f792fefd1a.m.mp3?v=27bc609f"
+  },
+  "సి": {
+   "f": "../audio/letters/072479d991a5a84f.f.mp3?v=1bc6bf8e",
+   "m": "../audio/letters/f47d9fb5d0d5bb34.m.mp3?v=11128f3c"
+  },
+  "కం": {
+   "f": "../audio/letters/6e611b6b25c638da.f.mp3?v=49590d88",
+   "m": "../audio/letters/0502ed2cf7e7bbd7.m.mp3?v=e6ce669f"
+  },
+  "ని": {
+   "f": "../audio/letters/e7381d9b53fa52f5.f.mp3?v=4db0a3cd",
+   "m": "../audio/letters/e0af7553a5f88cb8.m.mp3?v=46ba8564"
+  },
+  "జం": {
+   "f": "../audio/letters/d578a71e031673f0.f.mp3?v=5a649d82",
+   "m": "../audio/letters/e84cc44b2c3d9db4.m.mp3?v=f6a6c013"
+  },
+  "క్టర్": {
+   "f": "../audio/letters/07e55d57be08a22b.f.mp3?v=dff2b2c3"
+  },
+  "నే": {
+   "f": "../audio/letters/b24560cbc71c45dd.f.mp3?v=e96316e3",
+   "m": "../audio/letters/40ca9e6abcf6eb18.m.mp3?v=8b27dc75"
+  },
+  "ప్పు": {
+   "m": "../audio/letters/b0d98825c253c29d.m.mp3?v=b6d28529"
+  },
+  "టీ": {
+   "f": "../audio/letters/db6e934026ac9660.f.mp3?v=028c8f4d",
+   "m": "../audio/letters/30ebde7ee39f17a6.m.mp3?v=6611696c"
+  },
+  "చర్": {
+   "m": "../audio/letters/93c59e1377aa4203.m.mp3?v=d4ffc5e0"
+  },
+  "ఫో": {
+   "f": "../audio/letters/38b6d42706a45c88.f.mp3?v=80ced3d7",
+   "m": "../audio/letters/7c341669119580b9.m.mp3?v=5cda0519"
+  },
+  "ఫ్రెం": {
+   "f": "../audio/letters/ac8a367301101b28.f.mp3?v=9d7419fa",
+   "m": "../audio/letters/55e719a78ce13337.m.mp3?v=a6dc4962"
+  },
+  "ప్పా": {
+   "m": "../audio/letters/8dc2789ae4bffade.m.mp3?v=41b1e62c"
+  },
+  "క్ట": {
+   "f": "../audio/letters/34d420e618351445.f.mp3?v=acae2911",
+   "m": "../audio/letters/6e7da5e3e679b95f.m.mp3?v=5a0a42a1"
+  },
+  "రవి": {
+   "f": "../audio/u02/6b28814830d70014.f.mp3?v=b3176c22",
+   "m": "../audio/u02/597805bb80e7a251.m.mp3?v=0f840d3d"
+  },
+  "సిరి": {
+   "f": "../audio/u02/1bda81785dfeaf18.f.mp3?v=dc38b56f",
+   "m": "../audio/u02/e73a689444f754c2.m.mp3?v=0c9699c1"
+  }
+ },
  "lessons": [
   {
    "id": "u01.a1",
@@ -6204,8 +6382,8 @@
       "s": "ీ"
      },
      "audio": {
-      "f": "../audio/letters/f2f3680fe15d66b0.f.mp3?v=837a43a1",
-      "m": "../audio/letters/c27db0af7d950187.m.mp3?v=cfd0b06a"
+      "f": "../audio/letters/f2f3680fe15d66b0.f.mp3?v=5175645c",
+      "m": "../audio/letters/c27db0af7d950187.m.mp3?v=4a679b94"
      },
      "confidence": "low"
     },
@@ -6348,8 +6526,8 @@
       "s": "ే"
      },
      "audio": {
-      "f": "../audio/letters/4bc5d2eb458d98ea.f.mp3?v=bfe9f9d5",
-      "m": "../audio/letters/68b9e29451624b99.m.mp3?v=97e12635"
+      "f": "../audio/letters/4bc5d2eb458d98ea.f.mp3?v=e6b6cb02",
+      "m": "../audio/letters/68b9e29451624b99.m.mp3?v=c8156d68"
      },
      "confidence": "low"
     }
@@ -7241,5 +7419,5 @@
    "secs": 264
   }
  ],
- "audio_bytes": 3104332
+ "audio_bytes": 3602472
 }

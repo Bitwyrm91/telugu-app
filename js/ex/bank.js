@@ -7,12 +7,23 @@ import {
 } from './common.js';
 import { bankWhy, nextWanted } from '../grade.js';
 import { tileBoard } from './board.js';
+import { loadWriteWords, tileSound } from '../content.js';
 
 const TITLES = {
   bank_te_en: 'Build this in English',
   bank_en_te: 'Build this in Telugu',
   listen_bank: 'Build what you hear',
 };
+
+/** S43 X1: the clip of a word tile: the item's, else the one the writing words have for a word only sentences say, or a name's. */
+async function wordClip(te, ctx) {
+  const it = typeof ctx.byTe === 'function' ? ctx.byTe(te) : null;
+  if (it && it.audio) return it;
+  const bare = x => String(x || '').normalize('NFC').replace(/[\s.,!?]+$/, ''), key = bare(te);
+  const doc = await loadWriteWords().catch(() => null);
+  const w = ((doc && doc.words) || []).find(x => x.audio && bare(x.text) === key);
+  return w ? { id: w.id, te: w.text, audio: w.audio } : (await tileSound(key)) || it;
+}
 
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
@@ -40,7 +51,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   let done = false;
   if (ex.type === 'listen_bank') prompt = listenPrompt(ex.audio, cx, { onSkip: () => { if (done) return; done = true; onAnswer({ skip: true }); } });
   const { bar, btn } = actionBar();
-  const board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, onChange: vals => { btn.disabled = done || vals.length === 0; } });
+  const board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, hush: ex.type === 'listen_bank',
+    clip: english ? null : w => wordClip(w.te, ctx), onChange: vals => { btn.disabled = done || vals.length === 0; } });
 
   function submit() {
     if (done) return;
@@ -57,7 +69,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   document.addEventListener('keydown', onEnter);
 
   root.append(title(TITLES[ex.type] || 'Build the answer'), prompt,
-    h('div', { class: 'board' }, board.line, board.bank), bar);
+    h('div', { class: 'board' }, board.line, board.bank), board.msg, bar);
   el.replaceChildren(root);
   if (ex.type === 'listen_bank') autoplay(cx.item(ex.audio), cx);
 

@@ -1,9 +1,11 @@
 // Spaced repetition (SPECS S10 "srs.js"): a thin wrapper over the vendored
 // ts-fsrs 5.2.3 file (app/js/vendor/ts-fsrs.js, unchanged).
 //
-// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?, rd?}
+// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?, rd?, bt?}
 // S32: `prod` = ISO time of the last success from memory, `lt` = type of the last graded step.
 // S41: `rd` = ISO time the word was last asked for reading (optional; an older version drops it, nothing else changes).
+// S43: `bt` = how often it was built right from Telugu tiles, 1 or 2 (2 is enough; optional like `rd`). From 2 on its
+//      tiles come without the sound in Latin letters (ex/board.js).
 // The ts-fsrs card is kept JSON-safe: its dates (`due`, `last_review`) are ISO strings.
 import { fsrs, createEmptyCard, Rating, State } from './vendor/ts-fsrs.js';
 
@@ -112,7 +114,11 @@ export function repairCard(card, id, now) {
 export const recallReady = card => !!(card && card.fsrs && card.fsrs.state === State.Review && card.lt !== 'letter_type');
 const PICKED = new Set(['letter_sound', 'letter_name']);
 
-export function grade(card, rating, now, { type, produced = false, read = false } = {}) {
+// S43 X2
+export const BUILT_ENOUGH = 2;
+export const builtTimes = card => (card && Number.isInteger(card.bt) && card.bt > 0 ? Math.min(BUILT_ENOUGH, card.bt) : 0);
+
+export function grade(card, rating, now, { type, produced = false, read = false, built = 0 } = {}) {
   const r = RATINGS[rating];
   if (r === undefined) throw new Error('srs: unknown grade ' + String(rating));
   const t = toDate(now);
@@ -135,6 +141,8 @@ export function grade(card, rating, now, { type, produced = false, read = false 
   if (lt) out.lt = lt;
   const rd = read ? t.toISOString() : card.rd;
   if (rd) out.rd = rd;
+  const bt = Math.min(BUILT_ENOUGH, builtTimes(card) + built);
+  if (bt) out.bt = bt;
   const cap = t.getTime() + UNPRODUCED_MAX_DAYS * DAY;
   if (type && !String(type).startsWith('letter_') && !prod && new Date(out.fsrs.due).getTime() > cap) {
     out.fsrs.due = new Date(cap).toISOString();

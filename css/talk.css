@@ -66,6 +66,8 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-te .tew-word { align-items: flex-start; }
 .talk-en { margin: 0; }
 .talk-meaning { justify-self: start; padding-inline: 0; }
+/* S43 V1: what the page is moved to stands clear of the top bar and of the window's edge */
+.talk-line, .talk-stage { scroll-margin: 64px 0 16px; }
 /* very narrow screens (200 % zoom on a phone): full-width lines, replay under the words, long words may wrap */
 .talk-te .tew-word, .talk-choice .tew-word { max-width: 100%; }
 .talk-te :is(.te, .rom), .talk-choice :is(.te, .rom) { overflow-wrap: anywhere; }
@@ -85,6 +87,12 @@ a.talk-row:hover { border-color: var(--primary); }
 .talk-choice .tew-word { align-items: flex-start; }
 .talk-why { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink); }
 .talk-why:empty { display: none; }
+/* S43 V7: "What did she say?" and the English of the learner's own line behind "Help me" */
+.talk-hear { align-self: flex-start; }
+.talk-got { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--right); }
+.talk-got .icon { width: 18px; height: 18px; flex: none; }
+.talk-mean-why .talk-cue:focus, .talk-mean-box .talk-cue:focus { outline: none; }
+.talk-said-en[hidden], .talk-meaning[hidden] { display: none; }
 .talk-choice.is-wrong .talk-why { font-weight: 600; }
 
 .talk-actions { display: flex; flex-direction: column; gap: 8px; }

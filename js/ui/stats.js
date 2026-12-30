@@ -1,8 +1,8 @@
 // ui/stats.js: the Progress screen (SPECS S11 F3, S33.5, S35). Route: #/stats, reached from Home.
 //
 //   render(el, route) -> cleanup
-// First what the learner can say now (the `can` line of every finished lesson, with its sound), then the
-// numbers. The numbers come from streak.stats() (pure, tested in tests/js/f3.streak.test.js); a number
+// First what the learner can say now (the `can` line of every lesson that is earned, with its sound; S43 W2: the other
+// finished ones are one quiet line under it), then the numbers. The numbers come from streak.stats() (pure, tested in tests/js/f3.streak.test.js); a number
 // that is still nothing is left out.
 
 import * as store from '../store.js';
@@ -12,6 +12,7 @@ import { goalText, goalMore } from '../today.js';
 import { shortEn } from '../phrases.js';
 import { dueCount } from '../reviewpick.js';
 import { readableWords } from '../reading.js';
+import { lessonEarned } from '../earned.js';
 import { backLink } from './back.js';
 import { emptyKolam } from './kolam.js';
 import { partMissing, retryPart } from './load-failed.js';
@@ -55,10 +56,10 @@ export function contentStatsIds(units, letters) {
   return { lessons, letters: lettersIn, cards };
 }
 
-/** S41 P3: how many taught words are made only of letters met. Nothing before the first one. */
+/** S41 P3: how many taught words are made only of letters the learner knows (S43 W2: not just met). Nothing before the first one. */
 function canRead(units, progress) {
   const { words } = readableWords(units.flatMap(u => u.items || []), { cards: store.get('cards') || {},
-    letters: (progress && progress.letters) || {}, reads: !!(store.get('settings') || {}).reads });
+    letters: (progress && progress.letters) || {}, reads: !!(store.get('settings') || {}).reads, known: true });
   return words.length ? h('p', { class: 'st-goal-more st-read', text: `You can read ${words.length} of your words` }) : null;
 }
 
@@ -70,26 +71,28 @@ const example = (l, items) => {
 
 /**
  * What the learner can say now, newest lesson first: [{id, can, item}]. A lesson without a `can` line gives
- * no row. item = the phrase that shows it (example()).
+ * no row. item = the phrase that shows it (example()). `again` = the finished lessons that are not earned yet
+ * (earned.js), in course order: [{id, title}].
  */
-export function canSay(units, progress) {
+export function canSay(units, progress, cards) {
   const done = (progress && progress.lessons) || {};
-  const out = [];
+  const out = [], again = [];
   for (const u of units) {
     const items = new Map([...(u.items || []), ...(u.sentences || [])].map(x => [x.id, x]));
     for (const l of u.lessons || []) {
       if (!l.can || !(done[l.id] && done[l.id].done)) continue;
+      if (!lessonEarned(l, { progress, cards })) { again.push({ id: l.id, title: l.title }); continue; }
       const can = String(l.can).trim();
       out.push({ id: l.id, can: can[0].toUpperCase() + can.slice(1), item: example(l, items) });
     }
   }
-  return out.reverse();
+  return { say: out.reverse(), again };
 }
 
 const DAY_FMT = { weekday: 'short', day: 'numeric', month: 'short' };
 function dateOf(d) { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, 12); }
 
-function saySection(list) {
+function saySection(list, again) {
   const cx = makeCtx({});
   const row = (x, i) => h('li', { class: 'st-say-row', 'data-lesson': x.id, hidden: i >= SAY_FIRST ? '' : null },
     h('div', { class: 'st-say-text' },
@@ -97,7 +100,11 @@ function saySection(list) {
       x.item ? teWords(x.item, cx, 'sm') : null,
       x.item ? h('p', { class: 'st-say-en', text: shortEn(x.item.en) }) : null),
     x.item ? audioButtons(x.item, cx, { one: true, label: `Play ${x.item.en}` }) : null);
-  const ul = h('ul', { class: 'st-say-list' }, list.map(row));
+  const ul = list.length ? h('ul', { class: 'st-say-list' }, list.map(row)) : null;
+  // the way back is the first of them: another good run, or its words right in a review, and it is on the list
+  const round = again.length ? h('div', { class: 'st-goal-more st-again' },
+    h('p', { text: `${again.length} ${again.length === 1 ? 'lesson' : 'lessons'} worth another round.` }),
+    h('a', { class: 'btn btn-quiet', href: `#/lesson/${encodeURIComponent(again[0].id)}`, text: `Do “${again[0].title}” again` })) : null;
   const more = list.length > SAY_FIRST
     ? h('button', { type: 'button', class: 'btn btn-quiet st-say-more', text: `Show all ${list.length}` }) : null;
   if (more) more.addEventListener('click', () => {
@@ -108,7 +115,7 @@ function saySection(list) {
     if (b) b.focus();
   });
   return h('section', { class: 'st-card st-say', 'aria-labelledby': 'st-s-h' },
-    h('h2', { class: 'st-h2', id: 'st-s-h', text: 'What you can say now' }), ul, more);
+    h('h2', { class: 'st-h2', id: 'st-s-h', text: 'What you can say now' }), ul, more, round);
 }
 
 export async function render(el) {
@@ -156,8 +163,8 @@ export async function render(el) {
     return;
   }
 
-  const say = canSay(units, progress);
-  if (say.length) page.append(saySection(say));
+  const { say, again } = canSay(units, progress, store.get('cards') || {});
+  if (say.length || again.length) page.append(saySection(say, again));
 
   // last 14 days: a mark per day (a tick when done, an empty ring when not), date as text
   const marks = st.days.map(d => {

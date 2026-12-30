@@ -54,7 +54,13 @@ export function loadFailed(retry, { title = '', home = true } = {}) {
   const text = el('p', {}, 'Could not load this. Check your connection.');
   // S41 N3: a whole screen that failed shows the main navigation, a lesson too; a new try has the screen's own layout
   const shell = document.querySelector('.shell[data-layout]'), own = shell && shell.dataset.layout;
-  const tabs = on => { if (title && shell && box.isConnected) shell.dataset.layout = on ? 'nav' : own; };
+  const tabs = on => {
+    if (!title || !shell || !box.isConnected) return;
+    shell.dataset.layout = on ? 'nav' : own;
+    // S43 V4: a lesson has no tab of its own while it runs; the bar shown here marks the one it was opened from
+    const all = [...document.querySelectorAll('[data-nav]')], tab = shell.dataset.route === 'letterLesson' ? 'letters' : 'home';
+    if (on && !all.some(a => a.hasAttribute('aria-current'))) all.find(a => a.dataset.nav === tab)?.setAttribute('aria-current', 'page');
+  };
   const again = async () => { tabs(false); try { await retry(); } finally { tabs(true); } };
   const box = el('section', { class: 'state-error load-failed', role: 'alert' });
   box.append(emptyKolam('away'));   // S40: the same small drawing as an empty screen

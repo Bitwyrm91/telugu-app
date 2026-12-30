@@ -29,8 +29,9 @@ import { h } from '../ex/common.js';
 import { localDate, savedRuns, loadResume } from '../session.js';
 import * as streaks from '../streak.js';
 import * as pick from '../reviewpick.js';
-import { plan, learnFacts, daysAway, writeTurn, talkTurn, AWAY_DAYS } from '../today.js'; // S33 1-4
+import { plan, learnFacts, daysAway, writeTurn, talkTurn, AWAY_DAYS, PILE } from '../today.js'; // S33 1-4
 import { isDone, lessonDone } from '../talk.js';
+import { WEAK_BELOW } from '../earned.js';
 import { partMissing, retryPart } from './load-failed.js'; // S37: "Unit 2 could not load."
 import { endArt } from './end-art.js';
 import { emptyKolam } from './kolam.js';
@@ -356,7 +357,7 @@ function stepsOf(id, letters, units) {
 const TALK_GAPS = [3, 7, 14, 30];
 
 /** The conversations Home may offer: a new one, the last one finished, the one it is time to do again (`worst`);
- *  `today` = those finished today, `since` = days since the last one (null = never). */
+ *  `known` = the one that went well and was heard longest ago (S43 W3), `today` = those finished today, `since` = days since the last one (null = never). */
 export function talkPicks(index, progress, today = localDate(new Date())) {
   const all = ((index && index.units) || []).flatMap(u => u.dialogues || []);
   const rec = d => ((progress && progress.talk) || {})[d.id];
@@ -371,6 +372,7 @@ export function talkPicks(index, progress, today = localDate(new Date())) {
     fresh: row(all.find(d => lessonDone(progress, d.after) && !isDone(progress, d.id))) || null,
     last: row([...done].sort((a, b) => (at(a) < at(b) ? 1 : -1))[0]) || null,
     worst: row(done.filter(d => late(d) >= 1).sort((a, b) => late(b) - late(a) || share(a) - share(b))[0]) || null,
+    known: row([...done].filter(d => away(d) > 0 && (!rec(d).of || share(d) >= WEAK_BELOW)).sort((a, b) => away(b) - away(a))[0]) || null,
     today: done.filter(d => away(d) === 0).map(d => ({ title: d.title })),
     since: done.length ? Math.min(...done.map(away)) : null,
   };
@@ -395,6 +397,7 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
   const facts = {
     run,
     due: { total: review.due, words: review.words, letters: review.letters, now: pick.dueIds(store.get('cards') || {}, ids).length },
+    piled: pick.pileDays(store.get('cards') || {}, ids, s.cards, new Date(), PILE),
     anyCards: !!review.any,
     lesson: nextWord && { title: nextWord.title, href: nextWord.href, steps: w && w.steps, can: w && w.can },
     letters: nextLetters && { title: lettersName(nextLetters.num), href: nextLetters.href,
@@ -422,7 +425,10 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
   const wr = await writingState();
   if (!writeReady(wr)) return p;
   const n = wr.left === null ? wr.run : Math.min(wr.run, wr.left);
-  return plan({ ...facts, write: { run: n, letters: wr.allLetters && !wr.wordsReady, turn: turn(wr.left), late: wrote === 0 || wrote >= 3 } });
+  // S43 W5: the run Writing would make, so both say the same minutes
+  const { loadPool, pickRun, runCounts } = await import('../write/pool.js');
+  const nWords = await loadPool().then(P => runCounts(pickRun(P, n)).words).catch(() => 0);
+  return plan({ ...facts, write: { run: n, words: nWords, letters: wr.allLetters && !wr.wordsReady, turn: turn(wr.left), late: wrote === 0 || wrote >= 3 } });
 }
 
 // ---- the Today card (S35 Home) ------------------------------------------------------------------

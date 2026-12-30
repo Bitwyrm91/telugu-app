@@ -24,6 +24,8 @@
 /* ---- mode picker ---- */
 .shell[data-route="game"] .main:has(> .screen-host > .game-modes, > .game-modes) { padding-block: 16px; }   /* S39: the title where the other screens have it */
 @media (min-width: 1100px) { .shell[data-route="game"] .main:has(> .screen-host > .game-modes, > .game-modes) { padding-block: 32px; } }
+/* S43 V3: from 768 px the start screen stands in the tabs' shell (js/ui/back.js tabShell; wider: app.css) */
+@media (min-width: 768px) { .shell[data-layout="nav"][data-route="game"] .main { max-width: calc(640px + 2 * 16px); } }
 .game-modes .screen-title { margin: 8px 0 4px; }
 .game-intro { margin: 0 0 8px; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
 .game-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--close-bg); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); }
@@ -75,7 +77,7 @@
 
 /* S39 S7: a wide, tall window: the start on the left, the ways to play and the modes open on the right */
 @media (min-width: 48em) and (min-height: 600px) {
-  .shell[data-route="game"] .main:has(> .screen-host > .game-modes, > .game-modes) { max-width: calc(900px + 2 * 16px); }
+  .shell[data-layout="focus"][data-route="game"] .main:has(> .screen-host > .game-modes, > .game-modes) { max-width: calc(900px + 2 * 16px); }
   .game-cols { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 0 40px; flex: 1 1 auto; }
   .game-lead { display: flex; flex-direction: column; min-width: 0; }
   .game-more { margin-top: 0; }

@@ -24,7 +24,7 @@ import { loadPool, writeItems as poolItems, writeCounts, pickRun, pickWords, run
 import { readThis, wordToWrite, listJoin } from '../write/words.js';
 import { addMyWord, removeMyWord, isMine, MY_MAX, LABEL_MAX } from '../write/mywords.js';
 import { weekWords, weekTitle, drawWeek, dropInk, FROM as WEEK_FROM } from '../write/week.js';
-import { backLink, kolamGround, notFound } from './back.js';
+import { backLink, kolamGround, notFound, tabShell } from './back.js';
 import { emptyKolam } from './kolam.js';
 import { mountPad, letterLayout } from '../write/pad.js';
 import { fontReady } from '../write/glyph.js';
@@ -80,7 +80,8 @@ export function padInView(lad) {
     if (by <= 0) return;
     // S41 N6: the window never starts in the middle of a line: it opens at the letter if that is enough, else at what
     // comes next, and the page is made long enough to get there
-    const edges = ['.wl-target', '.wl-slot'].map(q => lad.querySelector(q)).filter(e => e && e.offsetHeight).map(e => e.getBoundingClientRect().top - 8);
+    const edges = ['.wl-target', '.wl-slot'].map(q => lad.querySelector(q)).filter(e => e && e.offsetHeight)
+      .map(e => e.getBoundingClientRect().top + parseFloat(getComputedStyle(e).paddingTop) - 8);   // S43 V2: air above a word is not part of it
     const to = Math.min(edges.find(y => y >= by - 4) ?? Infinity, pad.getBoundingClientRect().top - 8);
     lad.style.minHeight = `${Math.ceil(to + innerHeight - lad.getBoundingClientRect().top)}px`;
     scrollBy({ top: to, behavior: 'auto' });
@@ -141,6 +142,7 @@ export async function render(el, route) {
 
   if (route && route.name === 'writeItem') {
     const id = route.params.id;
+    if (['words', 'my', 'week', 'review-strokes', 'samples'].includes(id)) tabShell(page, ['review-strokes', 'samples'].includes(id) ? 'settings' : '');
     if (id === 'free') { free(); return stop; }
     if (id === 'words') { wordsList(); return stop; }
     if (id === 'my') { mine(); return stop; }

@@ -6,8 +6,9 @@
 
 import {
   h, ensureStyles, makeCtx, enPrompt, listenPrompt, title, actionBar, showVerdict, correctAnswer,
-  infoRow, autoplay, icon, hasTelugu, shortcutOk,
+  infoRow, autoplay, icon, hasTelugu, shortcutOk, builtClip,
 } from './common.js';
+import { loadLetters, tileSound } from '../content.js';
 import { tileBoard } from './board.js';
 import { split } from '../aksharas.js';
 import { nextWanted } from '../grade.js';
@@ -68,6 +69,15 @@ export function offTiles(placed, accept) {
   return best ? best.marks : null;
 }
 
+/** S43 X1: the clip of a letter tile: a syllable, a vowel, else a whole word of the course that is one tile,
+ *  else the clip made for the tile itself (S43 Y). */
+async function tileClip(te, ctx) {
+  const L = await loadLetters().catch(() => null), nfc = x => String(x || '').normalize('NFC');
+  return builtClip(L, te) || ((L && L.letters) || []).find(l => l.type === 'vowel' && nfc(l.glyph) === nfc(te))
+    || (typeof ctx.byTe === 'function' ? ctx.byTe(te) : null)
+    || tileSound(te);
+}
+
 export function render(exercise, el, onAnswer, ctx = {}) {
   ensureStyles();
   const cx = makeCtx(ctx);
@@ -89,7 +99,8 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     const tiles = (ex.tiles || []).map(w => (/^\s+$/.test(w.te)
       ? { kind: 'space', value: ' ', reuse: true }
       : { kind: 'te', w, value: w.te }));
-    board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, onChange: vals => { btn.disabled = done || !vals.join('').trim(); } });
+    board = tileBoard(tiles, { cx, id: (ex.itemIds || [])[0], key: ex.id, hush: listen, clip: w => tileClip(w.te, ctx),
+      onChange: vals => { btn.disabled = done || !vals.join('').trim(); } });
     answer = () => board.values().join('');
     body = h('div', { class: 'board' }, board.line, board.bank);
   } else {
@@ -126,7 +137,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   };
   document.addEventListener('keydown', onEnter);
 
-  root.append(title(`${mode === 'tiles' ? 'Build' : 'Type'} ${listen ? 'what you hear' : 'this in Telugu'}`), prompt, body, bar);
+  root.append(title(`${mode === 'tiles' ? 'Build' : 'Type'} ${listen ? 'what you hear' : 'this in Telugu'}`), prompt, body, ...(board ? [board.msg] : []), bar);
   el.replaceChildren(root);
   if (listen) autoplay(cx.item(ex.audio), cx);
   // Q3e minor 5: on a touch phone, focusing the field raises the keyboard before the prompt is

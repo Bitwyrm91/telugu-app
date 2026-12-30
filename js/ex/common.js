@@ -376,9 +376,12 @@ const CHIP_WORD = {
  * opts.answer: given on a question step; the chip then says only "Polite" / "Familiar" (S26 rule 1, design 3
  * round-2 #12: its Telugu is neither a giveaway nor a hint to the wrong word).
  * opts.cx: with it, the chip's word carries its romanization when the setting shows it (rule 6).
+ * opts.en: the English beside it; when that already says "(polite)" or the like, there is no chip (S43 U8).
  */
+const SAID = { polite: /\([^)]*\b(polite|respectful|formal)\b[^)]*\)/i, familiar: /\([^)]*\b(everyday|familiar|casual|informal)\b[^)]*\)/i };
 export function politenessChip(register, opts = {}) {
   if (register !== 'polite' && register !== 'familiar') return null;
+  if (opts.en && SAID[register].test(opts.en)) return null;
   const polite = register === 'polite';
   const w = CHIP_WORD[register];
   const label = polite ? 'Polite' : 'Familiar';
@@ -479,7 +482,7 @@ export function confidenceMark(conf, source = null) {
 /** English prompt with its politeness chip above it. */
 export function enPrompt(p, opts = {}) {
   return h('div', { class: 'ex-prompt ex-prompt-en' },
-    politenessChip(p.register, opts),
+    politenessChip(p.register, { ...opts, en: p.en }),
     h('p', { class: 'en en-prompt', text: p.en }));
 }
 

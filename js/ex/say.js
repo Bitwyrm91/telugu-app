@@ -63,7 +63,7 @@ export function sayStep(el, opts) {
   answer.style.visibility = 'hidden';   // inline: hidden before the style sheet has loaded, too
   const wait = h('p', { class: 'say-wait', text: 'Say it aloud first. The answer shows here.' });
   const card = h('div', { class: 'ex-prompt speak-prompt say-card', 'data-card': '' },
-    h('div', { class: 'say-ask' }, politenessChip(it.register, { cx, answer: it.te }), h('p', { class: 'en en-prompt', text: it.en })),
+    h('div', { class: 'say-ask' }, politenessChip(it.register, { cx, answer: it.te, en: it.en }), h('p', { class: 'en en-prompt', text: it.en })),
     h('div', { class: 'say-slot' }, wait, answer));
 
   // ---- action bar: show the answer or leave it, then the three ratings in the same place ----

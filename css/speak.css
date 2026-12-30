@@ -94,3 +94,12 @@
 .speak-actions .speak-said { flex: 1 1 100%; }
 .speak-nomic:not([hidden]) { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .speak-nomic .speak-nomic-row { margin: 0; width: 100%; }
+
+/* S43 X4: once there is a recording the word stays on the screen, so "Record again" is one low row on a short one */
+.speak-rate-word[hidden] { display: none; }
+@media (max-height: 760px) {
+  .ex-speak[data-mic="recorded"] .speak-rec-row { flex-direction: row; gap: 12px; }
+  .ex-speak[data-mic="recorded"] .speak-rec { width: 48px; height: 48px; }
+  .ex-speak[data-mic="recorded"] .speak-rec .icon { width: 24px; height: 24px; }
+}
+@media (max-width: 359px) { .ex-speak .speak-plays { gap: 8px; } }

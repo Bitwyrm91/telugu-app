@@ -20,7 +20,7 @@
 //                                  ratings are not in it; `said` = how many were said from memory (say_recall, not "Not yet"),
 //                                  `aloud` = how many were read off the screen and said (speak)
 //   gradesFor(exercises, results, opts) -> {id: 'again'|'hard'|'good'}   (S10 card rule)
-//   evidenceFor(exercises, results, opts) -> {id: {type, produced}}   S32: what srs.grade keeps on the card
+//   evidenceFor(exercises, results, opts) -> {id: {type, produced, built}}   S32: what srs.grade keeps on the card
 //   summarize({...}) -> everything the summary writes, without writing it (pure)
 //   finish({...})    summarize + write cards, progress, streak in one piece; clears resume. S37: `saved` false = the
 //                    disk is as it was before (store.flush() tries again); `day` = the date it counts for
@@ -42,6 +42,9 @@ const RANK = { good: 0, hard: 1, again: 2 };
 const LISTENING = new Set(['listen_choice', 'listen_bank', 'listen_type', 'letter_sound', 'letter_build']);
 const SELF = new Set(['say_recall', 'speak']);          // rated by the learner
 const MEMORY = new Set(['typein', 'listen_type', 'bank_en_te', 'say_recall']);   // S32 rule 1: from memory
+// S43 X2: the answer is put together from Telugu tiles
+const overTiles = ex => ex.type === 'bank_en_te' || ex.type === 'listen_bank'
+  || ((ex.type === 'typein' || ex.type === 'listen_type') && ex.mode !== 'keyboard');
 // say nothing about one card's schedule. A review's letter_build is about one letter alone, so that one counts.
 const noCard = ex => ex.type === 'situation' || (ex.type === 'letter_build' && ex.isNew !== false);
 const RETRY_MAX = 3;
@@ -150,7 +153,8 @@ export function gradesFor(exercises, results, opts = {}) {
 
 /**
  * What the run tells each card besides the grade (S32 rule 1): `type` = its last graded step (a match only
- * when there was nothing else: a review never has one), `produced` = a right or close first try from memory.
+ * when there was nothing else: a review never has one), `produced` = a right or close first try from memory,
+ * `built` = how often it was built right from Telugu tiles (S43 X2).
  */
 export function evidenceFor(exercises, results, opts = {}) {
   const only = opts.only || (() => true);
@@ -164,6 +168,7 @@ export function evidenceFor(exercises, results, opts = {}) {
       const e = out[id] || (out[id] = { type: null, produced: false });
       if (!match || !e.type) e.type = ex.recall ? 'letter_type' : ex.type;   // S42 T6
       if ((MEMORY.has(ex.type) || ex.recall) && r.state !== 'wrong') e.produced = true;
+      if (r.state === 'right' && overTiles(ex)) e.built = (e.built || 0) + 1;
       if (ex.read) e.read = true;   // S41 P3: "Read this word"
     }
   }
@@ -430,10 +435,13 @@ export function saveResume(lessonId, seed, results, opts = null, extra = null) {
   if (!store.set('resume', packRuns(runs)) && runs.some(x => x.made)) store.set('resume', packRuns(runs.map(({ made, ...x }) => x)));
 }
 
+const SAY_MORE = '#say';   // not the id of any card
+
 /** The part of the cards that the steps depend on, small enough to keep with a half-done run (about 6 KB for 180 cards):
  *  {id: [stability, lapses, last (ms, base 36), last kind of step, last read]}. kind: 'lesson' (words), 'letters' and 'review' (both). */
 export function freezeCards(kind, cards, ids) {
-  const out = {};
+  // S43 X3: made with one more step to say; a run saved before has no such mark (thawCards) and keeps the steps it had
+  const out = kind === 'lesson' ? { [SAY_MORE]: [1] } : {};
   for (const [id, c] of Object.entries(cards || {})) {
     // S41 P3: a letter lesson ends with a taught word to read, so it keeps the words too
     if (!c || !ids.has(id) || (kind === 'lesson' && id.startsWith('L:'))) continue;
@@ -450,10 +458,13 @@ export function freezeCards(kind, cards, ids) {
   return out;
 }
 
+/** The cards again. `sayMore` (hidden, so it is no card) says which steps a lesson of these cards has. */
 export function thawCards(frozen) {
-  return Object.fromEntries(Object.entries(frozen || {}).map(([id, [stability, lapses, last, lt, rd, ready]]) => [id,
+  const { [SAY_MORE]: more, ...rows } = frozen || {};
+  const out = Object.fromEntries(Object.entries(rows).map(([id, [stability, lapses, last, lt, rd, ready]]) => [id,
     { fsrs: { stability, ...(ready ? { state: 2 } : {}) }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null,
       ...(ready ? {} : { old: true }), ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}) }]));
+  return Object.defineProperty(out, 'sayMore', { value: !!more });
 }
 
 export function loadResume(lessonId, opts = null) {

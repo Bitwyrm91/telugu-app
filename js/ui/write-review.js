@@ -10,6 +10,8 @@
 
 import { h, icon } from '../ex/common.js';
 import { teNode } from './te.js';
+import { backLink } from './back.js';
+import { emptyKolam } from './kolam.js';
 import { strokeFigure, strokePlayer, drawStyles } from './draw.js';
 import { strokeEntryOk } from '../exgen.js';
 import { mountPad, letterLayout } from '../write/pad.js';
@@ -41,14 +43,14 @@ export function mountReview(page, P) {
   let i = Math.min(rv.load().pos, Math.max(0, ids.length - 1));
 
   const head = h('div', { class: 'sr-top' },
-    h('a', { class: 'btn btn-quiet sr-back', href: '#/settings' }, icon('back'), h('span', { text: 'Settings' })),
+    backLink('#/settings', 'Settings'),   // S43 V3
     h('h1', { class: 'screen-title sr-title', text: 'Check stroke order' }));
   const body = h('div', { class: 'sr-body' });
   const root = h('div', { class: 'rv', 'data-review': '' }, head, body);
   page.append(root);
 
   if (!ids.length) {
-    body.append(h('div', { class: 'state-empty' }, h('p', { text: 'The stroke pictures are not in the app yet.' })));
+    body.append(h('div', { class: 'state-empty' }, emptyKolam('write'), h('p', { text: 'The stroke pictures are not in the app yet.' })));
     return () => {};
   }
 

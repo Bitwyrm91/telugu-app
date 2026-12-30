@@ -9,6 +9,7 @@
 
 import { mergeTalkMap } from './talk.js';   // S23: progress.talk (pure, no imports)
 import { mergeStars } from './phrases.js';   // S24: progress.stars (pure, no imports)
+import { builtTimes } from './srs.js';
 
 const clone = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -66,6 +67,9 @@ export function mergeCard(a, b) {
   const pa = time(a.prod), pb = time(b.prod);
   if (pa === null && pb === null) delete out.prod;
   else out.prod = pb === null || (pa !== null && pa >= pb) ? a.prod : b.prod;
+  // S43: the same for a word built right from tiles (`bt`); a copy from an older version may have lost it
+  const built = Math.max(builtTimes(a), builtTimes(b));
+  if (built) out.bt = built; else delete out.bt;
   return out;
 }
 

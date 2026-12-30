@@ -101,14 +101,14 @@ export function padSide(vh, colW, twoCol = false, chrome = twoCol ? 330 : PAD_CH
   return Math.max(Math.min(200, w), Math.min(480, w, room));
 }
 /** design 5: a word's pad. A word needs more around the pad than a letter: WORD_ROWS for its longer target (Listen:
- *  Replay and the revealed spelling) and message, and STRIP_ROW for the syllable strip above the pad (44 px
+ *  Replay and the revealed spelling) and message, and STRIP_ROW for the syllable strip above the pad (S43 V2: 30 px
  *  cells, the strip's margin, the 8 px gap). Beside the pad the cells are 4 px apart (STRIP_GAP).
  *  The letter's side stays when all of that fits; otherwise the side left once those rows are reserved, or (on a
- *  short phone, when that would be below 200 px) the strip goes beside the pad in columns of 44 px cells and the pad
+ *  short phone, when that would be below 200 px) the strip goes beside the pad in columns of 30 px cells and the pad
  *  takes the height left without the strip row; whichever gives the larger pad, 200 px at least. When neither
  *  reaches 200 px (a very narrow or zoomed window) the letter's side stays and what is below is scrolled into view.
  *  Returns {pad, side, rows, stripW}. */
-export const WORD_ROWS = 32, STRIP_ROW = 58, STRIP_CELL = 44, STRIP_GAP = 4, STRIP_PAD_GAP = 8;
+export const WORD_ROWS = 32, STRIP_ROW = 44, STRIP_CELL = 30, STRIP_GAP = 4, STRIP_PAD_GAP = 8;
 export function wordPad(vh, colW, n, chrome = PAD_CHROME, rowsPx = WORD_ROWS) {
   const w = Math.max(0, Math.floor(colW));
   const p0 = padSide(vh, w, false, chrome);
@@ -897,9 +897,9 @@ export function mountLadder(root, item, opts = {}) {
     }
     return strip;
   }
-  // the learner's ink of one syllable, small (pad units -> a 40 px square, the ink's own box)
+  // the learner's ink of one syllable, small (pad units -> a 24 px square, the ink's own box)
   function miniInk(strokes) {
-    const S = 40, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const S = 24, dpr = Math.min(3, window.devicePixelRatio || 1);
     const c = h('canvas', { class: 'wl-strip-ink', width: String(S * dpr), height: String(S * dpr), 'aria-hidden': 'true' });
     c.style.width = `${S}px`; c.style.height = `${S}px`;
     const ctx = c.getContext('2d');
@@ -907,7 +907,7 @@ export function mountLadder(root, item, opts = {}) {
     if (!ctx || !pts.length) return c;
     const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
     const y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
-    const k = (S - 8) * dpr / Math.max(1, x1 - x0, y1 - y0);
+    const k = (S - 4) * dpr / Math.max(1, x1 - x0, y1 - y0);
     const ox = (S * dpr - (x1 - x0) * k) / 2 - x0 * k, oy = (S * dpr - (y1 - y0) * k) / 2 - y0 * k;
     let ink = '#1F1A17';
     try { ink = getComputedStyle(el).getPropertyValue('--ink').trim() || ink; } catch { /* default */ }
@@ -1040,7 +1040,7 @@ export function mountLadder(root, item, opts = {}) {
       if (vh - chrome < 0) chrome = undefined;
     }
     const nu = item.word ? item.word.units.length : 0;
-    const more = nu ? (Math.ceil(nu / Math.max(1, Math.floor((colW + 6) / 50))) - 1) * 50 : 0;   // a long word's second strip row
+    const more = nu ? (Math.ceil(nu / Math.max(1, Math.floor((colW + 6) / 42))) - 1) * 36 : 0;   // a long word's second strip row
     const wp = nu && strip && !twoCol ? wordPad(vh, colW, nu, chrome, chrome === undefined ? WORD_ROWS : more) : null;
     const side = wp ? wp.pad : padSide(vh, colW, twoCol, chrome === undefined ? undefined : chrome + (item.word && strip ? STRIP_ROW : 0));
     const px = `${side}px`;
@@ -1297,7 +1297,7 @@ export function mountLadder(root, item, opts = {}) {
     if ((res.missingStroke && !other) || res.mirrored) hint = res.hint || hint;
     else if (close && named && (!other || useDif)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), '? Look at the ring.'];
     else if (named) hint = lookLine(named, info);
-    else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), ' yet.'];
+    else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), item.sign && !seq ? ' yet. Write the whole syllable: the letter and its sign.' : ' yet.'];
     else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
     showDiff(useDif);

@@ -14,7 +14,7 @@ import { teNode } from '../ui/te.js';
 import { h, icon, confidenceMark, ensureStyles } from '../ex/common.js';
 import { applyMistakes } from '../session.js';
 import * as srs from '../srs.js';
-import { backLink, kolamGround } from '../ui/back.js';
+import { backLink, kolamGround, tabShell } from '../ui/back.js';
 import { fold, sheetReady } from '../ui/one-play.js';
 import * as core from './core.js';
 import * as arcade from './arcade.js';
@@ -87,10 +87,12 @@ export async function render(el) {
   gameStyles();
   ensureStyles();
   const folds = sheetReady('fold.css');
+  let lost = null;
   const [letters, index] = await Promise.all([
-    content.loadLetters().catch(() => null),
+    content.loadLetters().catch(e => { lost = e; return null; }),
     content.loadIndex().catch(() => null),
   ]);
+  if (!letters && !index && lost && lost.load) throw lost;   // S43 V4: nothing to play with: main.js shows "Could not load this"
   const units = index ? await Promise.all((index.units || []).map(u => content.loadUnit(u.id).catch(() => null))) : [];
   const progress = store.get('progress');
   const pools = { ...core.letterPool(letters, progress), ...core.wordPool(units, progress) };
@@ -244,6 +246,7 @@ export async function render(el) {
         more));
     refresh();
     el.replaceChildren(screen);
+    tabShell(screen);   // S43 V3
     const head = screen.querySelector('h1');
     head.setAttribute('tabindex', '-1');
     try { head.focus({ preventScroll: true }); } catch { /* ignore */ }
@@ -251,6 +254,8 @@ export async function render(el) {
 
   function startRun(mode, opts = {}) {
     stopRun();
+    const shell = document.getElementById('shell');
+    if (shell) shell.dataset.layout = 'focus';   // the whole window, whatever the start screen stood in
     const type = opts.game === 'arcade' ? 'arcade' : 'classic';
     const seed = (opts.seed ?? globalThis.__gameSeed ?? Date.now()) >>> 0;
     const relaxed = !!opts.relaxed;

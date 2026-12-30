@@ -45,6 +45,7 @@ const NAV_OF = { home: 'home', notes: 'home', letters: 'letters', settings: 'set
 // S27 A: every practice mode lights up Practice (writing too, walk S22)
 for (const r of ['practice', 'review', 'write', 'writeItem', 'talk', 'talkRun', 'phrases', 'game', 'two']) NAV_OF[r] = 'practice';
 NAV_OF.stats = 'home';   // S35: Progress opens from the Today card
+NAV_OF.lesson = 'home'; NAV_OF.letterLesson = 'letters';   // S43: a lesson that could not open keeps its tab marked
 
 // S27 D: one name for letter lessons ("Letters 3", course order) in the page title too.
 const LETTERS_TITLE = (() => {

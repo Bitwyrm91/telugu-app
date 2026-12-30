@@ -13,6 +13,8 @@
 //   anywayIds(cards, ids)       "Practise anyway": the 10 with the lowest stability (ties by id)
 //   mistakeIds(mistakes, ids)   the mistakes list, newest first (ties by id)
 //   nextDue(cards, ids)         the earliest fsrs.due (ISO), or null
+//   pileDays(cards, ids, counts, now, over)  S43 W3: days in a row, with today, that began with more than `over` cards
+//                               waiting (0 to 3). counts = streak.cards. Past days are worked out, not kept
 //   learntOn(cards, list)       the one local day on which all of `list` were met, seen once since; else null
 
 import * as srs from './srs.js';
@@ -109,6 +111,24 @@ export function dueCount(cards, ids, now = new Date()) {
   const all = [...new Set([...list, ...taken, ...(taken.length ? later : [])])];
   const letters = all.filter(isLetter).length;
   return { total: all.length, words: all.length - letters, letters };
+}
+
+const DAYS_BACK = 2;
+/** A past day began with the cards that wait since then, untouched, and the ones answered since. Of those answered on a
+ *  later day only half count, the others fell due later; and a review also takes a few words that were not due yet. */
+export function pileDays(cards, ids, counts, now = new Date(), over = 30) {
+  const t = new Date(now), start = k => new Date(t.getFullYear(), t.getMonth(), t.getDate() - k).getTime();
+  const done = k => Number((counts || {})[localDate(new Date(start(k)))]) || 0;
+  if (dueCount(cards, ids, t).total + done(0) <= over) return 0;
+  const mine = Object.entries(cardsIn(cards, ids));
+  let later = done(0), n = 1;
+  for (let k = 1; k <= DAYS_BACK; k++) {
+    const wait = mine.filter(([id, c]) => !(Date.parse(c.last) >= start(k)) && dueAt(id, c, ids.rare) < start(k - 1)).length;
+    if (wait + done(k) * 0.8 + later / 2 <= over) break;
+    later += done(k);
+    n++;
+  }
+  return n;
 }
 
 export function trickyIds(cards, ids) {

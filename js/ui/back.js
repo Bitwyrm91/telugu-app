@@ -33,6 +33,28 @@ export function notFound({ title, text = 'The link may be old or mistyped. Your 
     h('h1', { class: 'screen-title', text: title }), h('p', { text }), h('a', { class: 'btn btn-main', href: to, text: label }));
 }
 
+// S43 V3: a sub-page whose address belongs to a run (Writing > Words, the samples, the stroke check, the game's start)
+// stands in the tabs' own shell from 768 px, so its left edge and width are theirs. On a phone it keeps the whole window.
+const WIDE = '(min-width: 768px) and (min-height: 600px)';
+export function tabShell(page, tab = '') {
+  const shell = document.getElementById('shell');
+  if (!shell || typeof matchMedia !== 'function') return;
+  const m = matchMedia(WIDE);
+  // the stroke check and the samples open from Settings, so that tab is the marked one
+  if (tab) {
+    for (const a of document.querySelectorAll('[data-nav]')) {
+      if (a.dataset.nav === tab) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+  }
+  const set = () => {
+    if (page.isConnected) shell.dataset.layout = m.matches ? 'nav' : 'focus';
+    else m.removeEventListener('change', set);   // the learner has gone on
+  };
+  m.addEventListener('change', set);
+  set();
+}
+
 let grounds = 0;
 /** S39 S7: the same figure as a calm floor under a short page on a wide window (from 48em, and only where the page
     leaves 120 px free: app.css .kolam-ground). Decoration: it is the page's last child and takes only free room. */

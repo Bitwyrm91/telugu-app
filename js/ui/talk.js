@@ -17,7 +17,7 @@ import { sayStep } from '../ex/say.js';
 import { speakStyles } from '../ex/speak.js';
 import { backLink, notFound } from './back.js';
 import { partMissing, retryPart } from './load-failed.js';
-import { rowState, choiceOrder, record, addMark, countFor, knowsIt } from '../talk.js';
+import { rowState, choiceOrder, record, addMark, countFor, knowsIt, askLines, meaningChoices } from '../talk.js';
 import { applyMistakes } from '../session.js';
 import * as streaks from '../streak.js';
 import { endArt, endFacts, endMark } from './end-art.js';
@@ -158,6 +158,13 @@ async function runScreen(el, id) {
   let picked = 0, right = 0, runs = 0;
   let said = 0;              // lines said from memory and rated Nearly or Got it
   let marks = {};            // {itemId: 'wrong' | 'right'} of this run, for the mistakes list
+  const asks = askLines(d, item);   // S43 V7: the lines of the other side a run asks about
+  let quiz = [];             // ... of this run
+  let listened = false;      // every line was heard with its meaning
+  let misheard = new Set();  // items whose meaning was picked wrong: this conversation's own result, nothing else
+  let understood = 0;
+  // not in the very first conversation before its lines were heard with their meaning
+  const canAsk = () => listened || runs > 0 || Object.values((store.get('progress') || {}).talk || {}).some(r => r && r.done > 0);
   let short = false;         // S42 T3: this run began at "From memory", so it has half the picks
   const rec = () => ((store.get('progress') || {}).talk || {})[d.id] || null;
   const heardBefore = () => runs > 0 || !!(rec() && rec().done > 0);
@@ -176,11 +183,26 @@ async function runScreen(el, id) {
     stepText.textContent = `${n} of ${total}`;
   };
 
-  const scrollTo = node => {
-    try { node.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch { /* old browser */ }
-  };
+  // S43 V6: a new step opens with its question in view: the whole block where it fits, else its top edge under the bar.
+  function openStep(block, end = block, floor = window.innerHeight - 16) {
+    const lo = top.getBoundingClientRect().bottom + 8, a = block.getBoundingClientRect().top, z = end.getBoundingClientRect().bottom;
+    const by = a < lo || z - a > floor - lo ? a - lo : z > floor ? z - floor : 0;
+    if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' });
+  }
 
-  // One chat bubble. opts.en: 'show' | 'hide' (behind "Show meaning").
+  // S43 V1: after a wrong pick the reason is on the screen, with as much around it as there is room for: the tile picked and
+  // the choice that has the focus now, or at least the near end of that one. The page moves only when it has to.
+  function showWhy(note, tile, next) {
+    const lo = top.getBoundingClientRect().bottom + 8, hi = window.innerHeight - 16;
+    const [n, t, x] = [note, tile, next || tile].map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
+    const near = x[0] > t[0] ? [x[0], Math.min(x[1], x[0] + 72)] : [Math.max(x[0], x[1] - 72), x[1]];
+    const [a, z] = [[t, x], [t, near], [n, near], [t], [n]].map(p => [Math.min(...p.map(r => r[0])), Math.max(...p.map(r => r[1]))])
+      .find(([s, e]) => e - s <= hi - lo) || n;
+    const by = a < lo || z - a > hi - lo ? a - lo : z > hi ? z - hi : 0;
+    if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: reduced() ? 'auto' : 'smooth' });
+  }
+
+  // One chat bubble. opts.en: 'show' | 'hide' (behind "Show meaning"); opts.quiz: its meaning is asked, so nothing gives it away.
   function bubble(line, opts = {}) {
     const it = item(line.item);
     const side = line.who === 'a' ? 'left' : 'right';
@@ -196,7 +218,7 @@ async function runScreen(el, id) {
     const words = teWords(it, cx, 'md');
     // S42 T3: a line of the other side, heard before: by ear first. No clip, no sound or a clip that fails: the words show.
     let text = null;
-    const secret = opts.ear && heardBefore() && hasAudio(it) && soundOn(cx);
+    const secret = opts.ear && (opts.quiz || heardBefore()) && hasAudio(it) && soundOn(cx);
     if (secret) {
       const hid = [words, ...(meaning ? [] : [en])];
       for (const x of hid) x.hidden = true;
@@ -223,6 +245,8 @@ async function runScreen(el, id) {
     };
     replay.addEventListener('click', () => { playIt(); });
     li.play = playIt;
+    if (opts.quiz && meaning) meaning.hidden = true;
+    li.reveal = () => { if (text && text.isConnected) text.show(); if (meaning) meaning.remove(); en.hidden = false; };
     return li;
   }
 
@@ -250,6 +274,9 @@ async function runScreen(el, id) {
     return [h2, sub ? h('p', { class: 'talk-sub', text: sub }) : null];
   }
 
+  // a run starts from nothing
+  function fresh() { picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now(); quiz = []; misheard = new Set(); understood = 0; }
+
   // ---- part 1: listen
   function listen() {
     curMe = null;
@@ -257,7 +284,8 @@ async function runScreen(el, id) {
     endStep();
     audio.stop();
     short = false;
-    picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now();
+    fresh();
+    total = 1 + of + asks.length;
     progress(0);
     const conf = d.confidence === 'low'
       ? h('div', { class: 'talk-conf' }, checkLine('low', null, LOW_NOTE))
@@ -283,13 +311,14 @@ async function runScreen(el, id) {
         if (me !== gen) return;
         const li = bubble(d.lines[i], { en: 'show', ear: d.lines[i].who !== d.you });
         log.append(li);
-        scrollTo(li);
+        openStep(li);
         await li.play();          // 'ok', 'fail' or 'stopped' (by a replay tap): each counts as played once
         if (me !== gen) return;
         heard.add(i);
       }
       if (heard.size >= d.lines.length) {
         next.disabled = false;
+        listened = true;
         if (skip === document.activeElement) next.focus();
         skip.hidden = true;   // S41 N7: nothing is left to skip
       }
@@ -321,8 +350,9 @@ async function runScreen(el, id) {
     curMe = me;
     audio.stop();
     const my = gen;
-    if (extra) { picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now(); }
-    total = 1 + (extra ? countLines(me) : short ? of / 2 : of);
+    if (extra) fresh();
+    else if (!memory || short) quiz = canAsk() ? asks : [];
+    total = 1 + (extra ? countLines(me) : (short ? of / 2 : of) + quiz.length);
     progress(1 + picked);
     const log = h('ol', { class: 'talk-log', 'aria-label': 'Conversation' });
     const stage = h('div', { class: 'talk-stage' });
@@ -341,11 +371,20 @@ async function runScreen(el, id) {
       }
       const line = d.lines[i];
       if (line.who !== me) {
-        const li = bubble(line, { en: 'hide', ear: true });
+        // once a run: in "Your turn", or in "From memory" when the run opened there
+        const q = quiz.includes(i) && (!memory || short) && !extra;
+        const li = bubble(line, { en: 'hide', ear: true, quiz: q });
         log.append(li);
-        scrollTo(li);
+        openStep(li);
         const r = await li.play();
         if (my !== gen) return;
+        if (q) {
+          return understand(line, li, stage, i, () => {
+            if (my !== gen) return;
+            i++;
+            step();
+          });
+        }
         i++;
         if (r === 'fail') return continueBtn(stage, step);
         return step();
@@ -359,7 +398,7 @@ async function runScreen(el, id) {
         return step();
       });
       if (!memory || choosing) return pick();
-      say(line, stage, log, i, (spoke, ok) => {
+      say(line, stage, log, i, { hide: short && !extra, after: i ? d.lines[i - 1].who : null }, (spoke, ok) => {
         if (my !== gen) return;
         if (spoke && !ok) missed.push(i);
         if (!spoke) {   // the whole round goes on by picking, from this line
@@ -382,7 +421,7 @@ async function runScreen(el, id) {
         await li.play();
         if (my !== gen) return;
       }
-      say(d.lines[k], stage, log, k, () => { if (my === gen) step(); }, true);
+      say(d.lines[k], stage, log, k, { again: true }, () => { if (my === gen) step(); });
     };
     step();
   }
@@ -401,6 +440,7 @@ async function runScreen(el, id) {
     const b = h('button', { type: 'button', class: 'btn btn-main talk-continue', text: 'Continue' });
     b.addEventListener('click', () => { holdFocus(page.querySelector('.talk-log > :last-child')); stage.replaceChildren(); then(); });
     stage.replaceChildren(h('div', { class: 'talk-actions' }, b));
+    openStep(stage);
     focusSoon(b);
   }
 
@@ -411,8 +451,56 @@ async function runScreen(el, id) {
     li.focus({ preventScroll: true });
   }
 
+  // S43 V7: "What did the aunt say?" (d.play: a voice does not tell who somebody is): three meanings, by ear; one try, and the meaning shows after it either way.
+  function understand(line, li, stage, i, then) {
+    const who = d.play || label(line.who);
+    const list = meaningChoices(d, line, item, `${d.id}:q:${i}:${runs}:${(rec() || {}).done || 0}`);
+    const cue = h('p', { class: 'talk-cue', id: `talk-mean-${i}`, tabindex: '-1', text: `What did ${who} say?` });
+    const again = h('button', { type: 'button', class: 'btn btn-secondary talk-hear' }, icon('play'), h('span', { text: 'Play again' }));
+    again.addEventListener('click', () => { li.play(); });
+    const box = h('div', { class: 'talk-ask-box talk-mean-box', 'data-line': String(i) }, cue, again,
+      h('div', { class: 'choices talk-choices', role: 'group', 'aria-labelledby': `talk-mean-${i}` }, list.map(c => {
+        const b = h('button', { type: 'button', class: 'choice talk-mean', 'data-mean': c.id }, h('span', { class: 'choice-body' }, h('span', { class: 'en', text: c.text })));
+        b.addEventListener('click', () => answered(c));
+        return b;
+      })));
+    let open = true;
+    const answered = c => {
+      if (!open) return;
+      open = false;
+      const ok = c.id === line.item;
+      picked++;
+      if (ok) { right++; understood++; } else misheard.add(line.item);
+      progress(1 + picked);
+      li.reveal();
+      li.dataset.understood = String(ok);
+      if (ok) {
+        li.querySelector('.talk-name').after(h('p', { class: 'talk-got' }, icon('tick'), h('span', { text: 'Right' })));
+        holdFocus(li);
+        stage.replaceChildren();
+        openStep(li);
+        setTimeout(then, 700);   // time to see it before the next line comes
+        return;
+      }
+      const said = list.find(x => x.id === line.item).text;
+      const why = h('p', { class: 'talk-cue', tabindex: '-1', text: `Not this one. ${who.charAt(0).toUpperCase() + who.slice(1)} said: “${said}”` });
+      const go = h('button', { type: 'button', class: 'btn btn-main talk-continue', text: 'Continue' });
+      go.addEventListener('click', () => { holdFocus(li); stage.replaceChildren(); then(); });
+      holdFocus(li);
+      stage.replaceChildren(h('div', { class: 'talk-ask-box talk-mean-why' }, why, h('p', { class: 'talk-sub', text: `You picked: “${c.text}”` }),
+        h('div', { class: 'talk-actions' }, go)));
+      openStep(stage);
+      focusSoon(why);
+    };
+    stage.replaceChildren(box);
+    openStep(stage);
+    focusSoon(cue);
+  }
+
   // One learner line from memory (ex/say.js). onDone(true, said it) after a rating, onDone(false) for "can't speak now".
-  function say(line, stage, log, i, onDone, again = false) {
+  // how: again = a missed line once more; hide = its English waits behind "Help me" (S43 V7); after = who spoke before it
+  function say(line, stage, log, i, how, onDone) {
+    const again = !!how.again;
     const host = h('div', { class: 'talk-say', 'data-line': String(i) });
     stage.replaceChildren(host);   // S41 N7: the card says what to say, and to say it aloud
     live = sayStep(host, {
@@ -433,17 +521,38 @@ async function runScreen(el, id) {
         log.append(li);
         holdFocus(li);
         stage.replaceChildren();
-        scrollTo(li);
+        openStep(li);
         onDone(true, ok);
       },
     });
     // S39 S9: two answers are enough here: said, or not yet
     const nearly = host.querySelector('[data-rate="nearly"]'), good = host.querySelector('[data-rate="good"]'), q = host.querySelector('.say-rate-q');
     if (nearly && good && q) { nearly.remove(); good.textContent = 'Said it'; q.textContent = 'Did you say it?'; }
-    const cue = host.querySelector('.en-prompt');
-    cue.setAttribute('tabindex', '-1');
+    const en = host.querySelector('.en-prompt'), card = host.querySelector('.say-card'), answer = host.querySelector('.say-answer'), show = host.querySelector('.say-show');
+    en.setAttribute('tabindex', '-1');
+    let cue = en;
+    if (how.hide) {
+      const ask = host.querySelector('.say-ask');
+      ask.classList.add('talk-said-en');
+      cue = h('p', { class: 'en en-prompt', tabindex: '-1', text: `${how.after === null ? 'You start.' : how.after === line.who ? 'You go on.' : 'Your turn.'} What do you say?` });
+      const help = h('button', { type: 'button', class: 'btn btn-quiet talk-help', text: 'Help me', 'aria-label': 'Help me: show the English' });
+      const own = h('div', { class: 'say-ask talk-own' }, cue, help);
+      const open = () => { own.remove(); ask.hidden = false; };
+      ask.hidden = true;
+      ask.before(own);
+      help.addEventListener('click', () => { open(); openStep(card, answer, bar().top - 20); en.focus({ preventScroll: true }); });
+      show.addEventListener('click', open);   // to compare with
+    }
     const step = live;
-    requestAnimationFrame(() => { if (live === step) step.settleIn(); });
+    const bar = () => host.querySelector('.say-actions').getBoundingClientRect();
+    // S43 V6: the question first; with it as much of the step as there is room for above the buttons
+    const mic = host.querySelector('.speak-panel');
+    const settle = () => { if (live === step && step.root.dataset.part === 'ask') openStep(card, mic && mic.offsetHeight ? mic : card, bar().top - 20); };
+    requestAnimationFrame(settle);
+    // "no microphone" comes a moment later and has another height
+    const seen = new MutationObserver(() => { seen.disconnect(); if (step.root.dataset.mic === 'none') settle(); });
+    seen.observe(step.root, { attributes: true, attributeFilter: ['data-mic'] });
+    show.addEventListener('click', () => openStep(answer.getBoundingClientRect().bottom - card.getBoundingClientRect().top > bar().top - 28 - top.getBoundingClientRect().bottom ? answer : card, answer, bar().top - 20));
     focusSoon(cue);
   }
 
@@ -478,7 +587,7 @@ async function runScreen(el, id) {
           log.append(li);
           holdFocus(li);
           stage.replaceChildren();
-          scrollTo(li);
+          openStep(li);
           onRight(li);
           return;
         }
@@ -488,13 +597,15 @@ async function runScreen(el, id) {
         note.textContent = `Not this one. That means: ${c.en}`;
         status.textContent = note.textContent; // S31 #7: announced from outside the disabled button
         b.disabled = true;
-        const nextOpen = [...list.querySelectorAll('button:not(:disabled)')][0];
-        if (nextOpen) nextOpen.focus();
+        const all = [...list.children], at = all.indexOf(b);
+        const nextOpen = [...all.slice(at + 1), ...all.slice(0, at).reverse()].find(x => !x.disabled);   // the nearest one still open
+        if (nextOpen) nextOpen.focus({ preventScroll: true });
+        showWhy(note, b, nextOpen);
       });
       list.append(b);
     }
     stage.replaceChildren(h('div', { class: 'talk-ask-box', 'data-line': String(i) }, cue, list, status));
-    scrollTo(stage);
+    openStep(stage);
     focusSoon(cue);
   }
 
@@ -508,11 +619,11 @@ async function runScreen(el, id) {
       endStep();
       audio.stop();
       short = true;
-      picked = 0; right = 0; said = 0; marks = {}; secs = 0; lastTap = Date.now();
-      total = 1 + of / 2;
+      fresh();
+      total = 1 + of / 2 + asks.length;
       progress(0);
     }
-    const [h2, sub] = heading(first ? 'From memory' : 'Now from memory', first ? 'You had every line right. Hear the other side, say your lines in Telugu, then check yourself. You see only the English.'
+    const [h2, sub] = heading(first ? 'From memory' : 'Now from memory', first ? 'You had every line right. Hear the other side, say your lines in Telugu, then check yourself. “Help me” shows the English.'
       : 'The same lines, with nothing to choose from. Hear the other side, say yours in Telugu, then check yourself. You see only the English.');
     const go = h('button', { type: 'button', class: 'btn btn-main talk-swap', text: 'Say the lines' });
     const pick = h('button', { type: 'button', class: 'btn btn-quiet talk-choose', text: "Can’t speak now, choose instead" });
@@ -538,8 +649,9 @@ async function runScreen(el, id) {
     if (!extra) {
       // a best from when a run had another number of lines is kept as its share of today's
       let prev = talk[d.id];
-      if (prev && prev.of > 0 && prev.of !== of) prev = { ...prev, best: Math.min(of, Math.round((prev.best / prev.of) * of)) };
-      talk[d.id] = record(prev, short ? 2 * right : right, of, at.toISOString());   // S42 T3: a short run has half the picks
+      const all = of + quiz.length;   // S43 V7: the lines understood count here, and nowhere else
+      if (prev && prev.of > 0 && prev.of !== all) prev = { ...prev, best: Math.min(all, Math.round((prev.best / prev.of) * all)) };
+      talk[d.id] = record(prev, short ? 2 * (right - understood) + understood : right, all, at.toISOString());   // S42 T3: a short run has half the picks
       store.set('progress', { ...p, talk });
     }
     store.set('mistakes', applyMistakes(store.get('mistakes'), marks, at));
@@ -548,7 +660,8 @@ async function runScreen(el, id) {
     const mark = endMark(daysBefore, store.get('streak'), streaks.localDate(at));
     runs++;
     const seen = new Set();
-    const missed = d.lines.filter(l => marks[l.item] === 'wrong' && !seen.has(l.item) && seen.add(l.item));
+    const missed = d.lines.filter(l => (marks[l.item] === 'wrong' || misheard.has(l.item)) && !seen.has(l.item) && seen.add(l.item));
+    const own = missed.filter(l => marks[l.item] === 'wrong').length;   // these went to the mistakes list
     const h2 = h('h2', { class: 'screen-title sum-title talk-score', tabindex: '-1', text: 'Conversation complete' });
     // S42 R2: the end screen of a lesson, a review and a conversation is one: how much was right, one filled button and
     // one link, the other ways on as links under them
@@ -557,9 +670,9 @@ async function runScreen(el, id) {
     const art = endArt({ share: { right, of: Math.max(1, total - 1), clean }, fresh: !extra && !((p.talk || {})[d.id] || {}).done });
     const numbers = endFacts([['sum-fraction', `${right} of ${total - 1} right first time`], ['sum-said', !(mark && count) && said && `${said} said from memory`]]);
     const again = h('button', { type: 'button', class: 'btn btn-quiet talk-again', text: 'Again' });
-    const done = h('a', { class: `btn ${missed.length ? 'btn-quiet' : 'btn-main'} talk-done`, href: '#/talk', text: 'Done' });
-    const review = missed.length
-      ? h('a', { class: 'btn btn-main talk-review', href: '#/review?go=mistakes', text: 'Practise these in Review' }) : null;
+    const done = h('a', { class: `btn ${own ? 'btn-quiet' : 'btn-main'} talk-done`, href: '#/talk', text: 'Done' });
+    const review = own
+      ? h('a', { class: 'btn btn-main talk-review', href: '#/review?go=mistakes', text: own === 1 ? 'Practise this in Review' : 'Practise these in Review' }) : null;
     again.addEventListener('click', () => start());
     // S39 S9: the other part, for who wants more
     const swap = extra ? null : h('button', { type: 'button', class: 'talk-extra', 'data-card': '' },
@@ -578,7 +691,7 @@ async function runScreen(el, id) {
         h('span', { class: 'sum-can-label', text: extra ? 'You took both parts in' : 'You took your part in' }), ' ', h('span', { class: 'sum-can-what', text: d.title }))),
       count ? h('p', { class: 'sum-goal' }, icon('tick', 'sum-goal-tick'), h('span', { class: 'sum-goal-text', text: 'This counts for your daily goal' })) : null,
       missed.length ? h('section', { class: 'talk-retry', 'aria-labelledby': 'talk-retry-h' },
-        h('h3', { class: 'talk-retry-h', id: 'talk-retry-h', text: missed.length === 1 ? 'Try this line again' : 'Try these lines again' }),
+        h('h3', { class: 'talk-retry-h', id: 'talk-retry-h', text: missed.length === 1 ? 'Try this again' : 'Try these again' }),
         h('ul', { class: 'talk-retry-list', role: 'list' }, ...missed.map(retryRow))) : null, bar, ways);
     body.replaceChildren(box);
     page.dataset.part = 'summary';

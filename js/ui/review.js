@@ -136,7 +136,7 @@ export async function render(el, route) {
       // S32 rule 28: the true number, and how much of it is this review
       total.total > due.length ? h('p', { class: 'rv-sub', text: `${due.length} now, ${total.total - due.length} more after that.` })
         // S39: said only when it is so for every one of them
-        : learntOn(cards, due) === addDays(localDate(now), -1) ? h('p', { class: 'rv-sub', text: 'You learned these yesterday.' }) : null,
+        : learntOn(cards, due) === addDays(localDate(now), -1) ? h('p', { class: 'rv-sub', text: 'You met these yesterday.' }) : null,
       start));
   } else if (anyCards) {
     const when = nextDue(cards, ids);

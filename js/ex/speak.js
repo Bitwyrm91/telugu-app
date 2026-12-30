@@ -125,6 +125,28 @@ export function showAboveBar(node, bar, root) {
 }
 
 /**
+ * S43 X4: as showAboveBar, but the word being said stays in view with `node` (the play buttons).
+ * False when the two do not fit one screen together (very large text): nothing is moved then.
+ */
+function showWithWord(node, word, bar, root) {
+  const box = e => e.getBoundingClientRect();
+  if (!node || !word || !node.isConnected || node.hidden) return false;
+  bar.style.marginTop = '';
+  const head = document.querySelector('.lesson-top'), hb = (head ? box(head).bottom : 0) + 8;
+  const limit = box(bar).top - 20, most = box(word).top - hb;   // the farthest the page may go up
+  if (box(node).bottom - limit > most) return false;
+  let d = Math.max(0, box(node).bottom - limit);
+  // nothing half under the header: the title goes out whole; if the card would be cut, the word comes right under it
+  const title = root.querySelector('.ex-title'), card = word.closest('.speak-prompt');
+  if (title && box(title).top - d < hb - 8.5) d = Math.max(d, Math.min(most, box(title).bottom - hb + 8));
+  if (d > most || (card && box(card).top - d < hb - 8.5)) d = most;
+  const lack = window.scrollY + d - (document.scrollingElement.scrollHeight - window.innerHeight);
+  if (lack > 0) bar.style.marginTop = `${(parseFloat(getComputedStyle(bar).marginTop) || 0) + Math.ceil(lack)}px`;
+  if (d) window.scrollBy({ top: d, behavior: 'instant' });
+  return true;
+}
+
+/**
  * The record / play-back part, shared by the speak step and ex/say.js. It keeps root.dataset.mic, .bytes
  * and .played (see the top of this file).
  *   o.root      the step                       o.it, o.cx   the item and the exercise context
@@ -390,7 +412,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const pair = main && main.pair;
   const prompt = it
     ? h('div', { class: 'ex-prompt speak-prompt', 'data-card': '' },
-        politenessChip(it.register, { cx, answer: it.te }),   // S26 rules 1, 6
+        politenessChip(it.register, { cx, answer: it.te, en: it.en }),   // S26 rules 1, 6
         main.node)
     : null;
 
@@ -400,12 +422,13 @@ export function render(exercise, el, onAnswer, ctx = {}) {
   const againBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-again', hidden: true, text: 'Not yet' });
   const goodBtn = h('button', { type: 'button', class: 'btn btn-main speak-good', hidden: true, text: 'Yes' });
   const unsureBtn = h('button', { type: 'button', class: 'btn btn-secondary speak-unsure', hidden: true, text: "Can’t tell" });
-  // design 4 #3: the question sits right above its answers with the word beside it (the card may have scrolled
-  // away); the model's buttons stay on the card and in "Play both" only
+  // design 4 #3: the question sits right above its answers, with the word beside it only when the card cannot
+  // stay on the screen (S43 X4); the model's buttons stay on the card and in "Play both" only
   const listen = listenFor(it, cx.settings.rom);
+  const rateWord = it ? h('div', { class: 'speak-rate-word' }, teWords(it, cx, 'sm')) : null;
   const rate = h('div', { class: 'speak-rate', hidden: true },
     h('p', { class: 'speak-rate-q', id: 'speak-rate-q', text: listen.ask }),
-    it ? h('div', { class: 'speak-rate-word' }, teWords(it, cx, 'sm')) : null);
+    rateWord);
   for (const b of [goodBtn, againBtn, unsureBtn]) b.setAttribute('aria-describedby', 'speak-rate-q');
   const bar = h('div', { class: 'ex-actions speak-actions' }, rate, saidBtn, skipBtn, againBtn, unsureBtn, goodBtn);
   // showVerdict hides bar.btn and appends Continue to bar.bar.
@@ -416,17 +439,25 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     for (const b of [againBtn, unsureBtn, goodBtn, rate]) b.hidden = !on;
   }
 
+  function settle(node) {
+    if (rateWord) rateWord.hidden = true;
+    if (showWithWord(node, prompt && prompt.querySelector('.stack'), bar, root)) return;
+    if (rateWord) rateWord.hidden = false;
+    showAboveBar(node, bar, root);
+  }
+
   const rec = recorderPanel({
     root, it, cx, pair, auto: true, done: listen.tip,
     onState(state) {
       saidBtn.hidden = !isOff(state) || said;
       ask(said && isOff(state));   // after a recording: when it has been heard (onHeard)
     },
-    onTake: () => showAboveBar(rec.plays, bar, root),
+    onTake: () => settle(rec.plays),
     onHeard() {
       if (!rate.hidden || answered) return;
       ask(true);
-      showAboveBar(rec.plays, bar, root);
+      if (rec.status.textContent === listen.tip) rec.status.textContent = '';   // the question says it now
+      settle(rec.plays);
     },
   });
 
@@ -439,7 +470,7 @@ export function render(exercise, el, onAnswer, ctx = {}) {
     saidBtn.hidden = true;
     ask(true);
     goodBtn.focus({ preventScroll: true });
-    showAboveBar(rec.status, bar, root);
+    settle(rec.status);
     if (hasModel(it) && soundOn(cx)) {
       root.dataset.played = 'model';
       audio.play(it, { voice: cx.settings.voice || 'f', slow: !!cx.settings.slow }).then(() => pair.ok(), () => pair.fail());

@@ -62,6 +62,11 @@ export const missingFiles = () => [...missing];
 export const loadIndex = () => load('index.json');
 export const loadUnit = (id) => load(`units/${encodeURIComponent(id)}.json`);
 export const loadLetters = () => load('letters.json');
+// S43 Y: the sound of a tile that is no item, letter or practice syllable: a syllable of a word, or a name.
+export const tileSound = te => loadLetters().then(L => {
+  const key = String(te || '').normalize('NFC'), audio = ((L && L.tiles) || {})[key];
+  return audio ? { te: key, audio } : null;
+}).catch(() => null);
 export const loadOnboard = () => load('onboard.json');
 // S16: optional. A missing or broken file means "no stroke data": callers catch and carry on.
 export const loadStrokes = () => load('strokes.json');

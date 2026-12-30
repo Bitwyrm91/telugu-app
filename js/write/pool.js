@@ -28,6 +28,7 @@ import { makeCtx } from '../ex/common.js';
 import { wordList } from './word.js';
 import { fromDoc, fromList, NEW_WORDS, wordCounts, listJoin } from './words.js';
 import * as prog from './progress.js';
+import { writeSecs } from '../today.js';
 import { myEntries } from './mywords.js';
 import { clusterParts } from './targets.js';
 
@@ -169,8 +170,7 @@ export function canWrite(P) {
 export function runCounts(ids) {
   const k = [0, 0, 0, 0];
   for (const id of ids) k[prog.kindOf(id)] += 1;
-  // about 35 seconds a letter, 60 a word (the critic's timings with a finger)
-  return { letters: k[0] + k[1], joined: k[2], words: k[3], n: ids.length, minutes: Math.max(1, Math.round((35 * (k[0] + k[1] + k[2]) + 60 * k[3]) / 60)) };
+  return { letters: k[0] + k[1], joined: k[2], words: k[3], n: ids.length, minutes: Math.max(1, Math.round(writeSecs(k[0] + k[1] + k[2], k[3]) / 60)) };
 }
 
 export function writeCounts(ids, now = Date.now()) {

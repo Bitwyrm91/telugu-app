@@ -1,8 +1,12 @@
 /* ex.css: exercise screens (task E6; DESIGN 7). Tokens only; no raw colours. */
 
-.ex { display: flex; flex-direction: column; gap: 20px; max-width: 720px; margin-inline: auto; padding-block: 8px 24px; }
+/* S43 U1: --gap is the step's own gap by window height; --now is the closer one of a full step. What --now takes away stands
+   under the title again, so the question starts at one height on every step. */
+.ex { --gap: 20px; display: flex; flex-direction: column; gap: var(--now, var(--gap)); max-width: 720px; margin-inline: auto; padding-block: 8px 24px; }
 .ex-title { font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; margin: 0; }
-.ex-title-small { font-size: var(--en-small); line-height: var(--en-small-lh); color: var(--ink-2); margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.ex > .ex-title, .ex > .ex-title-small, .ex > .ex-head { margin-bottom: calc(var(--gap) - var(--now, var(--gap))); }
+/* the line of a small title is as high as the other titles', so what follows starts at the same height */
+.ex-title-small { font-size: var(--en-small); line-height: calc(var(--en-h2) * var(--en-h2-lh)); color: var(--ink-2); margin: 0; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .ex .en { font-family: var(--font-ui); color: var(--ink); margin: 0; overflow-wrap: break-word; }
 .ex .en-lg, .ex .en-prompt { font-size: var(--en-h2); line-height: var(--en-h2-lh); }
 .ex .caption { font-size: var(--en-small); color: var(--ink-2); margin: 0; }
@@ -45,6 +49,11 @@
   .stack-row { flex-wrap: wrap; }
   .stack-row > .stack { flex-basis: 100%; }
 }
+
+/* S43 U4: a sign in a lesson grows with the words beside it, up to one and a half times */
+:where(.lesson) .icon { width: min(1.5rem, 36px); height: min(1.5rem, 36px); }
+.lesson .speak-rec .icon { width: min(2rem, 48px); height: min(2rem, 48px); }
+.lesson .speak-plays .btn .icon, .lesson .say-other .icon { width: min(1.25rem, 30px); height: min(1.25rem, 30px); }
 
 /* prompts */
 .ex-prompt { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
@@ -110,18 +119,20 @@
 /* S35 (UX-15): the one small mark for Telugu no native speaker has confirmed; its words open on a line of their own */
 .conf-mark-wrap { display: contents; }
 .conf-mark { flex: none; width: 44px; height: 44px; margin: 0 -10px 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer; }
-.conf-mark svg { width: 18px; height: 18px; }
+.conf-mark svg { width: min(1.125rem, 27px); height: min(1.125rem, 27px); }
 .conf-mark[aria-expanded="true"] { background: var(--surface-2); color: var(--ink); }
 .conf-mark-help { flex: 1 1 100%; text-align: start; }
 .stack-row:has(> .conf-mark-wrap) { flex-wrap: wrap; }
 /* S38 V9: the mark stands in the title row, its words open under that row */
-.ex-head { display: flex; flex-wrap: wrap; align-items: center; min-height: 28px; }
+.ex-head { display: flex; flex-wrap: wrap; align-items: center; }
 .ex-head > :first-child { flex: 1 1 0; min-width: 0; }
-.ex-head .conf-mark { margin-block: -8px; }
+.ex-head .conf-mark { margin-block: -12px; }   /* never higher than the title's line */
 .ex-head .conf-mark-help { padding-top: 8px; }
 
 /* intro card */
-.intro-card { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
+.intro-card { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+/* S43 U6: a card or a tappable row in a lesson has the thin quiet line it has on every other screen */
+.ex .letter-card, .ex .lookalike { border: 1px solid var(--line); }
 /* S38 V9: one axis per card: chip, Telugu, romanization, English and the buttons stand under each other */
 .card-main { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; width: 100%; }
 .card-main > .stack { gap: 0; max-width: 100%; }
@@ -145,24 +156,33 @@
 .choices { display: flex; flex-direction: column; gap: 12px; }
 .choice {
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; width: 100%;
-  border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink);
   font: inherit; text-align: start; cursor: pointer;
 }
 .choice-key {
-  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border);   /* rem (a11y phase 4): grows with text size so the digit stays inside */
+  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--border);   /* rem (a11y phase 4): grows with text size so the digit stays inside */
   display: grid; place-items: center; font-size: .75rem; color: var(--ink-2);
 }
 .choice-body { flex: 1; min-width: 0; }
-.choice-mark { flex: none; display: inline-grid; place-items: center; min-width: 24px; }
+.choice-mark { flex: none; display: inline-grid; place-items: center; min-width: min(1.5rem, 36px); }
+/* S43 U6: a state is a 2 px line; its second px is drawn inside, so nothing in the box moves */
+:is(.choice, .match-card, .tile):is(.is-selected, .is-right, .is-close, .is-wrong) { box-shadow: inset 0 0 0 1px var(--state); }
+.is-selected { --state: var(--primary); }
+.is-right { --state: var(--right); }
+.is-close { --state: var(--close); }
+.is-wrong { --state: var(--wrong); }
 .choice.is-selected { border-color: var(--primary); background: var(--primary-bg); }
 .choice.is-selected .choice-key { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
 .choice.is-right { border-color: var(--right); background: var(--right-bg); }
 .choice.is-right .choice-mark { color: var(--right); }
 .choice.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
 .choice.is-wrong .choice-mark { color: var(--wrong); }
-.choice.is-answer { border: 2px dashed var(--right); }
+:is(.choice, .tile).is-answer { border-color: transparent; outline: 2px dashed var(--right); outline-offset: -2px; }
 .choice.is-answer .choice-mark { color: var(--right); }
 .choice:disabled { cursor: default; color: var(--ink); }
+/* S43 U3: after Check every choice keeps its place; the ones that were neither picked nor right step back */
+.lesson-stage[data-answered] .choice:not(.is-selected):not(.is-right):not(.is-wrong):not(.is-answer) { background: transparent; }
+.lesson-stage[data-answered] .choice:not(.is-selected):not(.is-right):not(.is-wrong):not(.is-answer) * { color: var(--ink-2); }
 
 /* tile board */
 .board { display: flex; flex-direction: column; gap: 24px; }
@@ -173,7 +193,7 @@
 }
 .bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }   /* S38 V9: on the edge of the answer line */
 .tile, .tile-probe {
-  min-height: 48px; min-width: 48px; padding: 12px; border: 2px solid var(--border); border-bottom-width: 4px;
+  min-height: 48px; min-width: 48px; padding: 12px; border: 1px solid var(--line); border-bottom: 3px solid var(--border);
   border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; position: relative; max-width: 100%;
 }
@@ -182,15 +202,15 @@
    one tile row high, so placing the first tile moves nothing */
 .tile-probe { visibility: hidden; width: 0; min-width: 0; padding-inline: 0; border-inline-width: 0; margin-inline-end: -8px; overflow: hidden; pointer-events: none; }
 .tile-probe * { flex: none; flex-wrap: nowrap !important; white-space: nowrap; width: max-content; max-width: none; }   /* a <wbr> would break in the zero width */
-.tile.is-ghost { background: transparent; border: 2px dashed var(--line); cursor: default; }
+.tile.is-ghost { background: transparent; border-style: dashed; border-color: var(--line); cursor: default; }
 .tile.is-ghost > * { visibility: hidden; }
 .tile-space-face { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
 .tile-placed.is-right { border-color: var(--right); background: var(--right-bg); }
 .tile-placed.is-close { border-color: var(--close); background: var(--close-bg); }
 .tile-placed.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
 /* S38 V11: the off tile carries a cross as well as its red; the others stay as they are */
-.tile-mark { position: absolute; top: -10px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--wrong); color: var(--wrong-bg); box-shadow: 0 0 0 2px var(--stage, var(--bg)); }
-.tile-mark .icon { width: 16px; height: 16px; stroke-width: 3; }
+.tile-mark { position: absolute; top: -10px; right: -8px; width: min(1.5rem, 36px); height: min(1.5rem, 36px); display: grid; place-items: center; border-radius: 50%; background: var(--wrong); color: var(--wrong-bg); box-shadow: 0 0 0 2px var(--stage, var(--bg)); }
+.tile-mark .icon { width: min(1rem, 24px); height: min(1rem, 24px); stroke-width: 3; }
 .answer-line:has(.tile-mark) { row-gap: 14px; }
 .tile-gap { align-self: stretch; width: 36px; border: 2px dashed var(--right); border-radius: 12px; }   /* S42 R3: here something is left out */
 .tile:disabled { cursor: default; color: var(--ink); }
@@ -209,7 +229,7 @@
 .type-input[data-state="wrong"] { border-color: var(--wrong); background: var(--wrong-bg); }
 .howto-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .howto-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; }
-.howto { border: 2px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface); }
+.howto { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; background: var(--surface); }
 .howto p { margin: 0 0 8px; }
 .howto-table { border-collapse: collapse; }
 .howto-table th, .howto-table td { text-align: start; padding: 4px 16px 4px 0; }
@@ -222,7 +242,7 @@
 .match-col { display: contents; }
 .match-card { height: 100%; min-width: 0; }
 .match-card {
-  min-height: 56px; padding: 8px 12px; border: 2px solid var(--border); border-radius: 12px;
+  min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; display: flex;
   align-items: center; justify-content: center; gap: 8px; position: relative;
 }
@@ -234,10 +254,10 @@
 .match-mark { position: absolute; top: 4px; right: 4px; color: var(--right); display: inline-grid; }
 /* design 3 #8: the tick and the cross are big enough to carry the state */
 .match-mark:empty { display: none; }
-.match-mark .icon { width: 20px; height: 20px; stroke-width: 2.75; }
+.match-mark .icon { width: min(1.25rem, 30px); height: min(1.25rem, 30px); stroke-width: 2.75; }
 .match-card.is-wrong .match-mark { color: var(--wrong-bg); background: var(--wrong); }
 /* design 4 #8: the done mark is a 20 px tick on a filled success badge on the card's corner, plain in light and dark */
-.match-mark:not(:empty) { top: -8px; right: -8px; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--right); color: var(--right-bg); box-shadow: 0 0 0 2px var(--bg); }
+.match-mark:not(:empty) { top: -8px; right: -8px; width: min(1.75rem, 42px); height: min(1.75rem, 42px); place-items: center; border-radius: 50%; background: var(--right); color: var(--right-bg); box-shadow: 0 0 0 2px var(--bg); }
 .match-card.is-matched .match-mark .icon { stroke-width: 3; }
 @keyframes match-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .match-card.is-wrong { animation: none; } }
@@ -249,12 +269,11 @@
 .lesson .ex .match-grid.is-small .match-card .rom { font-size: max(13px, 0.8125rem); }
 /* S41 M3: the badge of a letter or a form, on the tile's corner like the one on a matched card */
 .ex-letter-build .lb-row .tile { position: relative; overflow: visible; }
-.tile-mark { position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--right); color: var(--right-bg); box-shadow: 0 0 0 2px var(--bg); }
-.tile-mark .icon { width: 16px; height: 16px; stroke-width: 3; }
+.tile-mark { position: absolute; top: -8px; right: -6px; width: min(1.5rem, 36px); height: min(1.5rem, 36px); display: inline-grid; place-items: center; border-radius: 50%; background: var(--right); color: var(--right-bg); box-shadow: 0 0 0 2px var(--bg); }
+.tile-mark .icon { width: min(1rem, 24px); height: min(1rem, 24px); stroke-width: 3; }
 .is-wrong > .tile-mark { background: var(--wrong); color: var(--wrong-bg); }
 .ex-letter-build .lb-cons.is-right { border-color: var(--right); background: var(--right-bg); }
 .ex-letter-build .lb-cons.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
-.ex-letter-build .lb-cons.is-answer { border: 2px dashed var(--right); }
 .lesson .ex.kiv-small .lb-board { gap: 8px; }
 .lesson .ex.kiv-small .lb-row .tile { min-height: 56px; height: auto; padding-block: 2px; }
 .lesson .ex.kiv-small .lb-row .tile .te { font-size: max(26px, 1.25rem); line-height: 1.5; padding-block: 0; }
@@ -263,15 +282,15 @@
 .match-grid.is-one .match-card { padding-inline: 16px 28px; grid-column: 1 !important; grid-row: auto !important; }   /* beats the inline row/column */
 .match-grid.is-one .te, .match-grid.is-one .rom, .match-grid.is-one .en { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 /* the finished board: a list, one pair in a row, all first lines on one baseline */
-.match-done { list-style: none; margin: 0 auto; padding: 4px 0; width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
-.match-done > li + li { border-top: 1px solid var(--border); }
+.match-done { list-style: none; margin: 0 auto; padding: 4px 0; width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.match-done > li + li { border-top: 1px solid var(--line); }
 .match-row { width: 100%; min-height: 48px; margin: 0; padding: 4px 12px 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; text-align: start;
   display: grid; grid-template-columns: 40px minmax(min-content, 1.2fr) minmax(0, 1fr); column-gap: 10px; align-items: baseline; align-content: center; }
 button.match-row { cursor: pointer; }
 /* S42 R5: the play sign as large as on every other row with a sound */
 .match-row-play { align-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--primary); }
 .match-row-play:not(:empty) { background: var(--primary-bg); }
-.match-row-play .icon { width: 24px; height: 24px; }
+.match-row-play .icon { width: min(1.5rem, 28px); height: min(1.5rem, 28px); }
 .ex .match-row .te.te-sm { line-height: 1.45; padding-block: 0; }
 .match-row .tew, .match-row .tew-word { gap: 0; }
 .match-row .tew-word > .rom { margin: 0; line-height: 1.25; }
@@ -301,7 +320,7 @@ button.match-row { cursor: pointer; }
 .ex-actions { display: flex; justify-content: flex-end; gap: 12px; position: sticky; bottom: 0; z-index: 1; padding-block: 12px; background: var(--stage, var(--bg)); margin-top: auto; }
 .ex-actions:has(> .more-below:not([hidden])) { flex-wrap: wrap; row-gap: 4px; padding-top: 0; }
 .ex-actions > .btn.more-below { flex: 1 1 100%; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--en-small); }
-.more-below .icon { width: 18px; height: 18px; }
+.more-below .icon { width: min(1.125rem, 27px); height: min(1.125rem, 27px); }
 /* round-1 #2: content passing under the actions fades out instead of a hard cut */
 .ex-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; background: linear-gradient(transparent, var(--stage, var(--bg))); pointer-events: none; }
 .ex-actions .btn { min-width: 160px; }
@@ -316,12 +335,12 @@ button.match-row { cursor: pointer; }
 /* design 3 #12: short windows (200 % zoom): the options come into the first screen */
 /* design 4 #4: a short phone fits a tile step above its Check bar, nothing under the bar's fade */
 @media (max-height: 760px) {
-  .ex { gap: 16px;   /* not below the bar's 16 px fade */ }
+  .ex { --gap: 16px;   /* not below the bar's 16 px fade */ }
   .board { gap: 16px; }
   .ex-prompt-listen { padding: 12px; gap: 8px; }
 }
 @media (max-height: 480px) {
-  .ex { gap: 12px; }
+  .ex { --gap: 12px; }
   .ex-actions::before { height: 12px; }   /* the fade stays inside the gap above the bar */
   .ex-title { font-size: var(--en-body); line-height: var(--en-body-lh); }
   .ex-prompt-listen { padding: 8px; flex-direction: row; justify-content: center; flex-wrap: wrap; }
@@ -365,6 +384,7 @@ button.match-row { cursor: pointer; }
 @container (max-width: 12rem) {
   .match-row { grid-template-columns: 28px minmax(0, 1fr); column-gap: 4px; padding-inline: 4px; padding-block: 8px; }
   .match-row-play { align-self: start; width: 28px; height: 28px; }
+  .match-row-play .icon { width: 24px; height: 24px; }
   .match-row-en { grid-column: 2; margin-top: 6px; }
   .match-row .te { overflow-wrap: anywhere; }
 }
@@ -390,7 +410,7 @@ button.match-row { cursor: pointer; }
 /* S32: the situation step, the pattern card and its question */
 .sit-prompt { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; }
 .sit-who { margin: 0; display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); }
-.sit-who .icon { flex: none; width: 24px; height: 24px; }
+.sit-who .icon { flex: none; width: min(1.5rem, 36px); height: min(1.5rem, 36px); }
 .sit-ask { margin: 0; }
 .pat-card { align-items: stretch; text-align: start; }
 .pat-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
@@ -442,3 +462,12 @@ button.match-row { cursor: pointer; }
 .two-missed { display: grid; gap: 12px; }
 .two-end .two-after { width: 100%; }
 .two-missed h3 { margin: 0; font-size: var(--en-body); }
+
+/* S43 U5: the letter card's two lines, as on the writing pad: the lower one at the foot of the letter, the upper one at
+   the top of its round body. The letter's line box stands in the middle of the well; the numbers are the font's own
+   (its baseline .193em under that middle, round letters .016em deeper and .5em high). */
+:is(.lesson, .letters) .lc-well { --glyph: var(--te-hero); }
+:is(.lesson, .letters) .lc-well > .lc-guide { font-size: var(--glyph); }
+:is(.lesson, .letters) .lc-well > .lc-guide-base { top: calc(50% + .2em); }
+:is(.lesson, .letters) .lc-well > .lc-guide-head { top: calc(50% - .307em); }
+@media (max-width: 18.74875em) { :is(.lesson, .letters) .lc-well:has(.lw-on-carrier) { --glyph: var(--te-xl); } }

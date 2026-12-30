@@ -11,6 +11,9 @@
 //   picksPerRun(d) -> number                      choices in one run (every line, once: part 2 + part 3)
 //   record(prev, right, of, at) -> {done, best, of, at, slip?}   slip: true = a miss in this run although an earlier one had none
 //   knowsIt(rec) -> bool                          the last run had every line right: the next one opens at From memory (S42 T3)
+//   plainEn(en) -> the meaning without its notes, "how are you? (polite)" -> "How are you?"
+//   meaningChoices(d, line, get, key) -> [{id, text}] three meanings, one right; null when there are not two clear wrong ones
+//   askLines(d, get) -> [line index]              the other side's lines a run asks about, two at most (S43 V7)
 //   mergeTalk(a, b), mergeTalkMap(a, b)           import merge: higher done, higher best, later at
 //   addMark(marks, itemId, ok), countFor(prev, now) -> 0 | 1                 after a run (S34 item 1)
 
@@ -85,6 +88,43 @@ export function choiceOrder(line, key) {
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
+}
+
+// ---- "What did she say?" (S43 V7): the meaning of a line of the other side, chosen from meanings the course has ----
+
+export function plainEn(en) {
+  const s = String(en || '').replace(/\s*\([^)]*\)/g, '').trim() || String(en || '').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+
+const wordsOf = s => ` ${plainEn(s).toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ')} `;
+const meanings = it => [it.en, ...(it.en_alt || [])].map(wordsOf).filter(w => w.trim());
+// A part of one in the other ("I'm fine, thanks" and "I'm fine, and you?") is half right, so the two never stand together.
+const partsOf = it => [it.en, ...(it.en_alt || [])].flatMap(s => plainEn(s).split(/[,.!?;]/)).map(wordsOf).filter(w => w.trim());
+const overlap = (a, b) => partsOf(a).some(x => meanings(b).some(y => y.includes(x))) || partsOf(b).some(x => meanings(a).some(y => y.includes(x)));
+
+export function meaningChoices(d, line, get, key) {
+  const it = get(line.item);
+  if (!it || !it.en) return null;
+  const pool = [...(line.wrong || []), ...d.lines.map(l => l.item), ...d.lines.flatMap(l => l.wrong || [])];
+  const wrong = [];
+  for (const id of pool) {
+    const w = get(id);
+    if (wrong.length < 2 && w && w.en && w.id !== it.id && ![it, ...wrong].some(x => x === w || overlap(x, w))) wrong.push(w);
+  }
+  if (wrong.length < 2) return null;
+  return choiceOrder({ item: it.id, wrong: wrong.map(w => w.id) }, key).map(id => ({ id, text: plainEn(get(id).en) }));
+}
+
+export function askLines(d, get) {
+  const seen = new Set();
+  return d.lines.map((l, i) => ({ l, i }))
+    .filter(({ l }) => l.who !== d.you && !seen.has(l.item) && seen.add(l.item) && meaningChoices(d, l, get, ''))
+    // the ones the learner answers first, then the ones with most to understand
+    .map(({ l, i }) => ({ i, reply: (d.lines[i + 1] || {}).who === d.you ? 1 : 0, len: String(get(l.item).te).trim().split(/\s+/).length }))
+    .sort((a, b) => b.reply - a.reply || b.len - a.len || a.i - b.i)
+    .slice(0, 2).map(x => x.i).sort((a, b) => a - b);
 }
 
 export function picksPerRun(d) {

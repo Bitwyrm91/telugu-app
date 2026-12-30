@@ -38,27 +38,24 @@
 .lesson-stage > .ex { flex: 1 0 auto; width: 100%; padding-bottom: 0; }
 /* design 3 #6: the action bar rests on the bottom edge on every step */
 .lesson-stage > .ex > .ex-actions { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-/* design 3 #17: from 720 px a short step sits centred between the header and the action bar
-   (auto margins collapse to 0 when the step is taller than the space, so nothing is pushed off) */
-@media (min-width: 720px) and (max-width: 767.98px) { .lesson-stage > .ex > :first-child { margin-top: auto; } }
-/* design 4 #5: from 720 px the step is centred in the space above a reserve for the sheet, so the sheet
-   opens under it without moving it; the reserve only takes free space, so it never adds a scroll */
-@media (min-width: 720px) and (max-width: 767.98px) {
-  .lesson-stage > .ex::after { content: ''; order: 1; flex: 1 1 0; min-height: 0; max-height: min(36vh, 420px); }
-  .lesson-stage > .ex > .ex-actions { order: 2; }
-  .lesson-stage[data-answered] > .ex::after { display: none; }
-  .lesson-stage[data-answered] > .ex { padding-bottom: 24px; }
+/* S43 U1: the title stands at one height on every step, whatever is under it. A short step's spare height goes between the
+   question and the answers (`--air`, liftStep in lesson.js) and under the answers. */
+.lesson-stage > .ex > .ex-air { margin-top: var(--air); }
+/* writing on a phone, where the ladder's own line is the title: the words first, on the title's line, the dots under them */
+@media (max-height: 800px) and (max-width: 699px) {
+  .lesson-stage .ex-draw .wl-top > .wl-ladder { min-height: 0; }
+  .lesson-stage .ex-draw .wl-stage-now { order: -1; line-height: calc(var(--en-h2) * var(--en-h2-lh)); }
 }
 .lesson-stage > .ex { scroll-margin-top: 64px; }
 /* S39 L4: once the sheet is open the title stays on its line (its `top` is set to where it stands) */
 .lesson-stage .ex-held { position: sticky; z-index: 1; background: var(--stage, var(--bg)); box-shadow: 0 -28px 0 var(--stage, var(--bg)); }
 .lesson-stage .ex-held::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: linear-gradient(var(--stage, var(--bg)), transparent); pointer-events: none; }
 /* S39 L4: a step with choices that is a little too long closes its gaps, then its rows */
-.lesson-stage[data-fit] > .ex { gap: 12px; }
+.lesson-stage[data-fit] > .ex { --now: 12px; }
 .lesson-stage[data-fit] .choices { gap: 8px; }
 .lesson-stage[data-fit] .choice { min-height: 52px; padding-block: 4px; }
 .lesson-stage[data-fit] .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
-.lesson-stage[data-fit="2"] > .ex { gap: 8px; }
+.lesson-stage[data-fit="2"] > .ex { --now: 8px; }
 .lesson-stage[data-fit="2"] .choice { min-height: 48px; padding-block: var(--fit-pad, 0px); }
 .lesson-stage[data-fit="2"] .choice .te { line-height: 1.5; padding-block: 0; }
 .lesson-stage[data-fit="2"] .choice .tew-word { row-gap: 0; }
@@ -96,8 +93,10 @@
 }
 .lesson-ack { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-ack[hidden] { display: none; }
-/* S41 M6: it lies over the progress line, so the step under the bar stays where it was; a line too long for that (large
-   text) stands above the step as before */
+/* S41 M6: it lies over the progress line, so the step under the bar stays where it was. S43 U1: a line too long for that (large
+   text) stands over the step's button, never over its title */
+.lesson-stage .ex-actions:has(> .lesson-ack:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
+.lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; }
 .lesson-progress { position: relative; }
 .lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); margin: 0; padding: 4px 12px; text-wrap: balance; }
 .lesson-ack.is-past { visibility: hidden; }
@@ -148,7 +147,7 @@
 .lesson-stage .kiv-cut { visibility: hidden; }
 .lesson-stage .kiv-fold { display: none; }
 /* S40: a short gap over the sheet: the question gets smaller before anything is put away */
-.lesson-stage > .ex.kiv-tight { gap: 10px; }
+.lesson-stage > .ex.kiv-tight { --now: 10px; }
 .lesson-stage .kiv-tight .choices { gap: 8px; }
 .lesson-stage .kiv-tight .ex-prompt-listen { flex-flow: row wrap; justify-content: center; padding: 8px; gap: 8px 12px; }
 .lesson-stage .kiv-tight .lx-say > .lc-well { min-width: 112px; min-height: 0; padding: 0 16px; }
@@ -197,7 +196,7 @@
 .fb-q-prompt { font-weight: 600; }
 .fb-q-prompt .te { font-size: var(--te-sm); line-height: 1.5; }
 .fb-state { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--en-h2); line-height: var(--en-h2-lh); outline: none; }
-.fb-state .fb-icon { width: 32px; height: 32px; }
+.fb-state .fb-icon { width: min(2rem, 48px); height: min(2rem, 48px); }
 .fb-right .fb-state { color: var(--right); }
 .fb-close .fb-state { color: var(--close); }
 .fb-wrong .fb-state { color: var(--wrong); }
@@ -212,7 +211,9 @@
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
-.fb.fb-brief:not([data-open]) :is(.why-mean, .why-next) { display: none; }
+/* S43 U2: short of room, the question said again and the romanization, also the one in brackets in the reason, fold first; "More" brings them back. The reason never does. */
+.fb.fb-noq:not([data-open]) .fb-question, .fb.fb-norom:not([data-open]) :is(.fb-answer, .fb-why[data-why]) .rom { display: none; }
+.fb-own { margin: 0; }
 /* a phone on its side: the reason and the answer side by side keep the sheet low */
 @media (max-height: 30em) and (min-width: 40em) {
   .fb:not([data-open]) > .fb-body:has(> .fb-why):has(> .fb-answer) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 24px; }
@@ -271,7 +272,7 @@
 .fb-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .fb-actions .fb-more { flex: 1 1 100%; }
 .fb .fb-actions .fb-open { flex: none; min-width: 0; min-height: 48px; padding-inline: 12px; margin-inline-end: auto; }
-.fb-open svg { width: 20px; height: 20px; transition: transform .15s ease; }
+.fb-open svg { width: min(1.25rem, 30px); height: min(1.25rem, 30px); transition: transform .15s ease; }
 .fb-open[aria-expanded="true"] svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .fb-open svg { transition: none; } }
 .fb-actions .btn { min-width: 160px; }
@@ -349,6 +350,7 @@
 .sum-mark { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 8px 16px; border-radius: 12px; background: var(--primary-bg); color: var(--ink); font-weight: 700; }
 .sum-hero:has(.sum-togo) { gap: 4px; }
 .sum-togo-sub { margin: 0; color: var(--ink-2); }
+.sum-unit-rest a { color: var(--primary); font-weight: 600; }
 .sum-togo { margin: 0; font-size: var(--en-h1); line-height: var(--en-h1-lh); font-weight: 700; }
 .sum-revisit { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .sum-h2 { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); }
@@ -396,21 +398,20 @@
 .sum-meet-syl:not(:has(.sum-meet-play)) { padding-inline-start: 12px; }
 .sum-meet-play { inline-size: 44px; block-size: 44px; min-inline-size: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; padding: 0; }
 .sum-meet-play:disabled { opacity: 0.4; cursor: default; }
-.sum-meet-play svg { inline-size: 20px; block-size: 20px; }
+.sum-meet-play svg { inline-size: min(1.25rem, 30px); block-size: min(1.25rem, 30px); }
 .sum-meet-go { min-height: 44px; }
 .lesson-summary .ww-read { width: 100%; align-items: center; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; }
 .lesson-summary .ww-read .ww-h2 { font-size: 1rem; font-weight: 600; }
 .lesson-summary .ww-write-this { gap: 8px; }
 
 /* design 2 A3: at 200 % on a small phone (under 240 px) the sheet spans the screen, Continue stays inside
-   it, the correct answer comes straight after "Not quite" and the body gets most of the height */
+   it, and the body gets most of the height */
 @media (max-width: 14.99875em) {
   .lesson-stage .fb, .fb { margin-inline: -16px; border-radius: 12px 12px 0 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 8px; max-height: 92vh; max-height: 92dvh; }
   .fb-actions .btn { min-width: 0; flex: 1; }
   .fb-state .fb-icon { display: none; }
-  .fb-body > .fb-answer { order: -1; }
-  .fb-body > .fb-head { order: -2; }
-  .fb-answer .stack-row { flex-wrap: wrap; }
+  .fb-answer .stack-row { flex-wrap: wrap; column-gap: 8px; }
+  .fb-answer .stack-row > .stack { flex: 1 1 min-content; }   /* beside its sound when the word fits there */
 }
 
 /* design 2 #2 / design 3 F5: the "More below" cue sits in the actions row, beside Continue, at every size;
@@ -418,7 +419,7 @@
 .fb > .fb-actions { align-items: center; gap: 8px; }
 .fb-actions .fb-more, .fb-more { position: static; order: -1; min-width: 44px; flex: none; width: auto; min-height: 44px; padding: 4px 14px; gap: 4px; border-radius: 999px;
   background: var(--surface); color: var(--ink); font-size: var(--en-small); border: 1px solid var(--border); }
-.fb-more .icon { width: 16px; height: 16px; }
+.fb-more .icon { width: min(1rem, 24px); height: min(1rem, 24px); }
 .fb-more[hidden] { display: none; }
 /* S38 V15: the cue and "More" stand side by side: "More" at the left edge, the cue after it, never one on the other */
 .fb > .fb-actions > .fb-open { order: -2; margin-inline-end: 0; }

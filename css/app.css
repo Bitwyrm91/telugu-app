@@ -297,15 +297,15 @@ body { min-height: 100vh; min-height: 100dvh; }
 @media (min-width: 820px) { .shell[data-layout="focus"] .main { max-width: calc(640px + 2 * 16px); } }
 
 /* S35: from 900 px every screen with the main navigation is one centred column of 720 px. The doubled
-   attribute outranks the widths single screens used to set. A lesson and Sky Shield keep their own. */
+   attribute outranks the widths single screens used to set. A lesson and a round of Sky Shield (layout focus) keep their own. */
 @media (min-width: 900px) {
-  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route][data-route] .main { max-width: calc(720px + 2 * 24px); margin-inline: auto; padding-inline: 24px; }
+  .shell:not([data-layout="focus"])[data-route][data-route][data-route] .main { max-width: calc(720px + 2 * 24px); margin-inline: auto; padding-inline: 24px; }
   .shell[data-route="letters"] .main .letters { max-width: none; }
 }
 /* S41 N4, S42 S2: from 1024 px the shell is 960 px, the same on every screen, so nothing moves from tab to tab. Most stand
    in two columns there (their own files say how). Counted in em too: at large text one column of 720 px stays. */
 @media (min-width: 1024px) and (min-width: 64em) {
-  .shell:not([data-layout="focus"]):not([data-route="game"])[data-route][data-route] .main { max-width: calc(960px + 2 * 24px); }
+  .shell:not([data-layout="focus"])[data-route][data-route][data-route] .main { max-width: calc(960px + 2 * 24px); }
 }
 /* S42 S2: a mouse's scroll bar keeps its place on a short page too, else the column jumps by half its width.
    Beside the rail only: under it the empty strip would cut the bottom bar short. */

@@ -479,6 +479,16 @@ const OLD_MAX = 4, OLD_MIN = 2;         // S32 rule 18
 const BOARD_MAX = 5;
 const LISTEN_GAP = 4;                   // a listening step comes at least this many steps after the choice
 
+/** S43 X3: the steps said aloud and the others take turns; the longer list begins. Among the
+ *  ones said, a practice sentence comes last: it was built in the middle of the lesson. */
+function takeTurns(list, practice) {
+  const made = e => practice.some(s => s.id === e.itemIds[0]);
+  const said = list.filter(e => e.type === 'say_recall').sort((x, y) => made(x) - made(y)), rest = list.filter(e => e.type !== 'say_recall');
+  const [a, b] = said.length > rest.length ? [said, rest] : [rest, said], out = [];
+  a.forEach((x, i) => { out.push(x); if (b[i]) out.push(b[i]); });
+  return out;
+}
+
 // S32. A new item is met four times, with growing gaps: its card, a choice 1 to 3 steps later, a listening
 // step at least 4 after that, and a last step near the end (typed, said, or built). The one match board
 // comes after the last block. The run is: blocks (cards, choices, early listening steps), the middle
@@ -569,13 +579,22 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   }
   const lateChoice = it => late.get(it.id).includes('choice_en_te');
 
+  // S43 X3: one more step said from memory at the end, in place of a pick: the word that would end with a choice is
+  // said at the end, and is the one repeated aloud when it is new (unless the lesson has a new phrase for that). A half-done run saved before
+  // that (session.thawCards) keeps the steps it had.
+  const talking = !!opts.speak && news.length > 0;
+  const sayMore = recall && !(cards && cards.sayMore === false);
+  const most = list => list.reduce((b, it) => (!b || unitCount(it) > unitCount(b) ? it : b), null);
+  const picks = news.filter(it => late.get(it.id)[0] === 'choice_en_te');
+  const aloud = sayMore && talking ? most(picks.filter(isPhrase)) || most(picks) : null;
+  if (aloud) late.set(aloud.id, saidTypes);
+
   // 2. The board, and how many listening and old-item steps fit. A new item off the board always has its
   // listening step (three graded steps each); the others and old items 3 and 4 come while there is room.
   const board = boardFor(news.slice(0, BOARD_MAX), priorItems);
   const onBoard = new Set(board.items.map(o => o.item.id));
   const old = oldItems(priorItems.filter(it => !mine.has(it.id)), cards);
   if (old.length < OLD_MIN) old.push(...priorItems.filter(it => mine.has(it.id)).slice(0, OLD_MIN - old.length));   // a replay of lesson 1
-  const talking = !!opts.speak && news.length > 0;
   // strictly after its `after` lesson; one from another unit only needs its words to be known
   const situation = opts.situations ? situationFor(ctx, Array.isArray(opts.situations) ? opts.situations : unit.situations,
     s => lessons.findIndex(l => l.id === s.after) < at) : null;
@@ -593,14 +612,24 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   if (room > 0) nOld += Math.min(room, OLD_MAX - nOld, old.length - nOld);
   while (nOld > 0 && base + listen.size + nOld > STEPS_MAX) nOld--;
   const speakStep = talking && base + listen.size + nOld <= STEPS_MAX;
+  // no word ends with a choice: a sentence built in the middle is said at the end, in place of the last word's
+  // listening choice (that word is on the board and ends with a step from memory all the same)
+  let again = null;
+  if (sayMore && !aloud) {
+    const extra = short(practice).find(s => s !== sentence);
+    const less = extra ? [...listen].reverse().find(id => onBoard.has(id)) : null;
+    if (less) { listen.delete(less); again = extra; }
+  }
 
   // 3. Blocks (S26 rule 12): two cards at a time, then their choices. A choice has at least 3 options
   // (S32 rule 16): with too few words shown so far it waits for the next card.
   const out = [];
   const askedAt = new Map();   // item id -> place of its first choice
   const push = ex => { out.push(ex); return ex; };
+  const phrases = news.filter(isPhrase), endsSaid = it => late.get(it.id)[0] === 'say_recall';
   const speakTarget = !speakStep ? null
-    : pick(news.filter(isPhrase)) || news.reduce((b, it) => (unitCount(it) > unitCount(b) ? it : b));
+    : (aloud && (isPhrase(aloud) || !phrases.length) ? aloud : null)   // a new phrase goes first (S5 step 6)
+    || pick(sayMore && phrases.some(endsSaid) ? phrases.filter(endsSaid) : phrases) || news.reduce((b, it) => (unitCount(it) > unitCount(b) ? it : b));
   const heard = [];            // items whose listening step is still to come, in order
   const choose = (it, force) => {
     const t = index.get(it.id) % 2 && !lateChoice(it) ? ['choice_en_te', 'choice_te_en'] : ['choice_te_en', 'choice_en_te'];
@@ -675,7 +704,9 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
   const ends = news.slice();
   const lateSteps = ends.map(it => () => make(it, [...late.get(it.id), ...LATE_ANY], true));
   if (sentence) lateSteps.splice(Math.ceil(lateSteps.length / 2), 0, () => make(sentence, [...said(sentence), 'listen_type'], true));
-  for (const f of lateSteps) { const ex = f(); if (ex) push(ex); }
+  if (again) lateSteps.push(() => make(again, said(again), true));
+  const lasts = lateSteps.map(f => f()).filter(Boolean);
+  for (const ex of sayMore ? takeTurns(lasts, practice) : lasts) push(ex);
 
   // the pattern the lesson's sentences follow, once they have been met
   if (opts.patterns) for (const p of (unit.patterns || []).filter(x => x && x.after === lessonId)) {

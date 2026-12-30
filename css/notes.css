@@ -38,6 +38,16 @@
 .notes-chip:hover { border-color: var(--primary); }
 .notes-chip[aria-expanded="true"] { border-color: var(--primary); background: var(--primary-bg); }
 
+/* S43 V3: as wide as the shell it stands in; its text keeps a readable line, the phrase cards stand two in a row */
+@media (min-width: 768px) {
+  .notes.notes { max-width: none; }
+  .notes :is(.notes-p, .notes-ul) { max-width: 44rem; }
+}
+@media (min-width: 1024px) and (min-width: 64em) {
+  .notes-in, .notes-part:not(.fold) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; }
+  .notes-in > :not(.notes-item), .notes-part:not(.fold) > :not(.notes-item) { grid-column: 1 / -1; }
+}
+
 /* item card (an `item` block, and the card a chip opens) */
 .notes-item {
   padding: 16px; border-radius: 16px; background: var(--surface);
