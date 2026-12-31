@@ -472,7 +472,7 @@ export async function render(el, route) {
       h('span', { class: 'ww-sum-move', text: nextTimeText(r.after) }))));
       const msg = h('div', { class: 'ww-done', tabindex: '-1', 'data-summary': '' },
         h('h2', { class: 'ww-h2', text: 'Practice done' }),
-        h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} will be easier next time.` : ''}`.trim() }),
+        h('p', { text: `${passed} step${passed === 1 ? '' : 's'} passed${skipped ? `, ${skipped} skipped` : ''}. ${moved.length ? `${moved.length} moved up a step: a little less help next time.` : ''}`.trim() }),
         sum,
         meet ? h('a', { class: 'btn btn-main', href: '#/', text: 'Back to Home' }) : h('a', { class: 'btn btn-main', href: '#/write', text: 'Back to writing' }));
       if (meet) { try { sessionStorage.removeItem('telugu.write-meet'); } catch { /* storage blocked */ } }

@@ -5,6 +5,7 @@
 //   edt(mask, w, h) -> Float32Array        exact distance (in cells) from each cell to the nearest set cell
 //   prepareTarget({mask, w, h, carrier}) -> target   centre-line, distance fields, cached by glyph.js
 //   gradeShape(target, strokes, stage, over) -> result
+//     a pass may carry note: what to mind next time (S45 F: a loop open or closed that should not be; one star then)
 //   skeletonPaths(target) -> [[x, y], ...][]   centre-line as polylines in box units (tests, demo ink)
 //
 // Box: 1000 x 1000 units; the masks are G x G cells over it. Strokes are arrays of [x, y] in box units.
@@ -31,6 +32,13 @@ export const SHAPE = {
   // tie: a look-alike ahead by more than this ends it; strokesOff: a stored stroke farther than this from the printed
   // letter (its mean distance) belongs to another drawing
   stretch: [0.52, 1.8], sizeMin: 0.12, small: 0.4, alike: 0.12, strokesOff: 48, again: { odd: 0.15, tie: -0.42, margin: { at: 0.2, one: true }, why: ['rival', 'missing', 'extra', 'stroke', 'recall', 'precision'] },
+  // S45 F: a letter refused as it stands gets one more look, turned by the angle (degrees) that fits best, when that fits
+  // better by `gain`; dirCov: a stored stroke needs ink along it (within 45 degrees) for this share of its free part (one of
+  // dirFree points at least);
+  // mirrorK / mirrorM: the ink against the letter turned left for right (quick cost ratio, then the margin of marginOf);
+  // loops: a closed loop of the letter (its size in cells), how near one must be, how much of its ring the other side has
+  tilt: { deg: [-12, -8, -4, 4, 8, 12], gain: 0.93, others: 1 }, dirCov: 0.1, dirFree: 6, dirCos: 0.7, mirrorK: 1.6, mirrorM: -0.6,
+  loops: { min: 200, max: 800, extra: 100, near: 100, twin: 0.8, curl: 0.58 },
   slants: [0, -6, 6, -12, 12], slantBias: 2, coarse: 4,   // S36: slants tried (degrees), what a slant must gain, points skipped in the first pass
   rivalK: 0.85, rivalD: 2,   // a look-alike wins when its fit cost < own cost x 0.85 - 2
   // look-alike difference regions (diffRegions): a part only the target has must be written (own share
@@ -61,7 +69,7 @@ export const SHAPE = {
   // S38, over.near (targets.js nearTexts: joined letters, syllables): how many are judged, points skipped in the quick look that
   // picks them, and the verdict: one wins when its fit cost < own cost x nearK. The right letter in a careful or a
   // phone-sized hand never got a ratio under 1.1 for a joined letter, so this can be stricter than rivalK
-  other: { from: 28, near: 4, k: 0.6 },
+  other: { from: 20, near: 4, k: 0.6 },
   nearMax: 5, nearBy: 4, nearK: 0.97,
   weights: [0.35, 0.35, 0.3],
   stars: [85, 70],
@@ -681,6 +689,7 @@ const PAIRS = [
   ['o', 'oo', 'ఓ is ఒ with one extra stroke on top.'],
   ['va', 'na', 'వ starts with a small closed loop at the lower left. న starts with a small open hook there.'],
   ['ra', 'na', 'ర is a plain round bowl. న has a small open hook at the lower left before the bowl.'],
+  ['ba', 'o', 'The right side of బ runs up to the top. In ఒ it stops halfway up.'],
   ['a', 'ma', 'మ has a tick over its left part. అ has no tick.'],
   ['sign-i', 'sign-ii', 'The long ī sign is the short i curl with a second small twist added.'],
   ['sign-u', 'sign-uu', 'Both add a hook on the right. The long ū sign also has a bar that runs on to the right and ends in a small hanging ring.'],
@@ -896,6 +905,14 @@ function sideMargin(a, b, fit, S) {
   const own = share(d.own), other = share(d.other);
   return (f ? Math.log(Math.max(1, f.costR) / Math.max(1, f.costT)) : 0) + (own ?? 1) - (other ?? 0);
 }
+// S45 F: the ink fits the letter turned left for right better, however its strokes were cut and in whatever order
+function mirrorWins(t, mine, fitOf, S) {
+  if (!S.mirrorK || !mine.f) return false;
+  const m = mirrorOf(t), quick = { ...S, slants: [0], sSteps: [1], quick: S.coarse };
+  if (fitOf(m, quick).cost > fitOf(t, quick).cost * S.mirrorK) return false;
+  const his = fitOf(m);
+  return !his.rough && marginOf(t, m, mine, his, null, { ...S, margin: { ...S.margin, one: false } }) < S.mirrorM;
+}
 // S44: seen from both letters. A look-alike with one part more, sized to the asked letter's box, loses its place there;
 // sized to its own box it is plainly itself
 function marginOf(t, r, mine, his, raw, S) {
@@ -907,6 +924,120 @@ function marginOf(t, r, mine, his, raw, S) {
   return m;
 }
 
+// ---- S45 F: which loops are closed, and on which side ---------------------------------------------------
+/** The letter turned left for right, as a letter to hold the ink against (kept per letter). */
+const mirrorCache = new WeakMap();
+export function mirrorOf(t) {
+  let m = mirrorCache.get(t);
+  if (!m) {
+    const { w, h, cell } = t, row = a => { const o = a.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[y * w + x] = a[y * w + w - 1 - x]; return o; };
+    const skel = t.skel.map(i => i - i % w + w - 1 - i % w);
+    m = { text: t.text, w, h, cell, len: t.len, mask: row(t.mask), sk: row(t.sk), graded: row(t.graded), dtM: row(t.dtM), dtK: row(t.dtK), skel,
+      skelPts: skel.map(i => [((i % w) + 0.5) * cell, (((i / w) | 0) + 0.5) * cell]), bbox: [BOX - t.bbox[2], t.bbox[1], BOX - t.bbox[0], t.bbox[3]], hasCarrier: false };
+    mirrorCache.set(t, m);
+  }
+  return m;
+}
+/** The closed areas a line of points makes, drawn with a pen r cells round (r 4 closes a gap of about 70 units): [{n: cells, c: middle}] */
+function closedAreas(pts, w, cell, r) {
+  const m = new Uint8Array(w * w), pen = [], out = [], stack = new Int32Array(w * w);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 0.5) pen.push([x, y]);
+  for (const p of pts) {
+    const X = (p[0] / cell) | 0, Y = (p[1] / cell) | 0;
+    for (const [x, y] of pen) { const a = X + x, b = Y + y; if (a >= 0 && b >= 0 && a < w && b < w) m[b * w + a] = 1; }
+  }
+  for (let i = 0; i < w * w; i++) {
+    if (m[i]) continue;
+    let k = 0, n = 0, sx = 0, sy = 0, edge = false;
+    stack[k++] = i; m[i] = 1;
+    while (k) {
+      const j = stack[--k], x = j % w, y = (j / w) | 0;
+      n++; sx += x; sy += y;
+      if (!x || !y || x === w - 1 || y === w - 1) edge = true;
+      if (x && !m[j - 1]) { m[j - 1] = 1; stack[k++] = j - 1; }
+      if (x < w - 1 && !m[j + 1]) { m[j + 1] = 1; stack[k++] = j + 1; }
+      if (y && !m[j - w]) { m[j - w] = 1; stack[k++] = j - w; }
+      if (y < w - 1 && !m[j + w]) { m[j + w] = 1; stack[k++] = j + w; }
+    }
+    if (!edge && n > 4) out.push({ n, c: [(sx / n + 0.5) * cell, (sy / n + 0.5) * cell] });
+  }
+  return out;
+}
+const areaAt = (list, c, d) => list.some(a => a.n < 1000 && gap(a.c, c) < d);
+// The small closed loops of the printed letter (its big round body is none): where, and whether the letter has a loop
+// much like it on the other side (twin), closed too (both) or open. spots: every place that may close
+const loopCache = new WeakMap();
+function loopsOf(t, list, S) {
+  let m = loopCache.get(t);
+  if (m) return m;
+  const O = S.loops, thin = closedAreas(t.skelPts, t.w, t.cell, 0), wide = closedAreas(list.flatMap(s => s.even).flatMap((p, i, a) => (i && gap(p, a[i - 1]) < 30 ? [[(p[0] + a[i - 1][0]) / 2, (p[1] + a[i - 1][1]) / 2], p] : [p])), t.w, t.cell, 4);
+  const [x0, , x1] = t.bbox, mid = (x0 + x1) / 2, all = thin.filter(a => a.n >= O.min && a.n < O.max);
+  const spots = [...thin, ...closedAreas(t.skelPts, t.w, t.cell, 4), ...closedAreas(t.skelPts, t.w, t.cell, 6)];
+  const eyes = all.filter(a => areaAt(wide, a.c, O.near)).map(a => {
+    const twin = [x0 + x1 - a.c[0], a.c[1]], rad = Math.sqrt(a.n / Math.PI) * t.cell * 1.5 + 10;
+    const ring = t.skelPts.filter(p => gap(p, a.c) < rad), like = ring.filter(p => look(t, t.dtK, [x0 + x1 - p[0], p[1]]) < 45).length / Math.max(1, ring.length);
+    const both = all.some(b => b !== a && gap(b.c, twin) < 90), lone = !both && spots.some(b => b.n > 60 && gap(b.c, twin) < 90);   // lone: that side closes in the right letter too
+    return { c: a.c, ring, side: a.c[0] < mid ? 'left' : 'right', other: a.c[0] < mid ? 'right' : 'left', twin: Math.abs(a.c[0] - mid) > 60 && like >= O.twin && !lone ? twin : null, both };
+  });
+  m = { any: all.length > 0, eyes, spots };
+  loopCache.set(t, m);
+  return m;
+}
+/** Ink (target space) whose loops are closed on the wrong side. -> {bad: a sentence that refuses it} | {note: what a pass says} | null */
+function loopCheck(t, list, runs, S) {
+  const L = loopsOf(t, list, S);
+  if (!L.any) return null;
+  const O = S.loops, pts = [], areas = {};
+  for (const r of runs) r.forEach((p, i) => { if (i) pts.push([(p[0] + r[i - 1][0]) / 2, (p[1] + r[i - 1][1]) / 2]); pts.push(p); });
+  const at = r => (areas[r] ||= closedAreas(pts, t.w, t.cell, r)), closed = c => areaAt(at(0), c, O.near) || areaAt(at(4), c, O.near);
+  let note = null;
+  for (const e of L.eyes) {
+    if (!e.twin) continue;
+    const here = closed(e.c), there = closed(e.twin);
+    if (!e.both && there && !here) return { bad: `The closed loop goes on the ${e.side}.` };
+    if (!e.both && there && areaAt(at(0), e.twin, O.near)) return { bad: `The loop on the ${e.other} stays open.` };
+    if (!e.both && there) note ||= `leave the loop on the ${e.other} open`;
+    if (!here && !areaAt(at(7), e.c, O.near)) {
+      // a curl stands there, only open the wrong way (a loop merely off its place is no reason to refuse)
+      if (e.both && there && e.ring.filter(q => pts.some(p => gap(p, q) < 40)).length > e.ring.length * O.curl) return { bad: `Close the loop on the ${e.side}.` };
+      note ||= `close the loop on the ${e.side}`;
+    }
+  }
+  const more = note ? null : at(0).find(a => a.n >= O.extra && a.n < O.max && !areaAt(L.spots, a.c, O.near + 10));
+  if (more) note = `leave the curl ${placePhrase(regionName(more.c, t.bbox))} open`;
+  return note ? { note } : null;
+}
+// S45 F: the share of a stored stroke's free part that has ink going its way: a short upright stroke whose tick stands
+// where the bar should be does not write the bar
+function alongShare(s, inkT, S) {
+  const way = (a, i) => { const p = a[Math.max(0, i - 2)], q = a[Math.min(a.length - 1, i + 2)], l = gap(p, q) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
+  const free = new Set(s.free);
+  let n = 0, hit = 0;
+  s.even.forEach((p, i) => {
+    if (!free.has(p)) return;
+    const d = way(s.even, i);
+    n++;
+    if (inkT.some(r => r.some((q, k) => { if (Math.abs(q[0] - p[0]) > S.strokeTol[1] || gap(q, p) > S.strokeTol[1]) return false; const e = way(r, k); return Math.abs(e[0] * d[0] + e[1] * d[1]) > S.dirCos; }))) hit++;
+  });
+  return n ? hit / n : 1;
+}
+// S45 F: ink turned about its own middle, and what a grade of it says in the ink as it was written
+const turnBy = (deg, m) => { const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180); return p => [m[0] + c * (p[0] - m[0]) - s * (p[1] - m[1]), m[1] + s * (p[0] - m[0]) + c * (p[1] - m[1])]; };
+function tilted(t, strokes, stage, over, S) {
+  const raw = strokes.filter(s => s && s.length), b = bboxOf(raw.flat()), m = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  const quick = { ...S, slants: [0], sSteps: [1], quick: S.coarse }, cost = q => fitInk(t, q, quick).cost;
+  const base = cost(raw);
+  let best = null;
+  for (const deg of S.tilt.deg) { const q = raw.map(s => s.map(turnBy(deg, m))), v = cost(q); if (!best || v < best.v) best = { deg, q, v }; }
+  if (!best || best.v > base * S.tilt.gain) return null;
+  const r = gradeOnce(t, best.q, stage, over);
+  if (!r.ok) return null;
+  // turning must not help the asked letter alone: no other letter may fit the ink as it stands as well as this one fits it turned
+  const few = [...new Set([...(over.rivals || []), ...(over.others || [])])].filter(x => x && x !== t && x.skel.length && x.text !== t.text).map(x => [x, fitInk(x, raw, quick).cost]).sort((a, b) => a[1] - b[1]).slice(0, S.other.near);
+  if (few.some(([x]) => fitInk(x, raw, S).cost < r.cost * S.tilt.others)) return null;
+  const fwd = turnBy(best.deg, m), back = turnBy(-best.deg, m);
+  return { ...r, tilt: best.deg, map: p => r.map(fwd(p)), inv: q => back(r.inv(q)), extra: r.extra.map(e => e.map(back)) };
+}
 // S44: the stored strokes lie on the printed letter, so they can say which stroke is missing
 export function strokesFit(t, entry, S = SHAPE) {
   const list = storedStrokes(t, entry, S);
@@ -923,7 +1054,13 @@ export function gradeShape(t, strokes, stage = 'copy', over = {}) {
     const b = gradeOnce(t, strokes, stage, { ...over, stretch: [1, 1] });
     return b.ok || b.small || k < SHAPE.sMin ? b : a;
   }
-  const r = gradeOnce(t, strokes, stage, over), own = { ...SHAPE, ...over };
+  const own = { ...SHAPE, ...over }, r = twoLooks(t, strokes, stage, over, own);
+  if (r.ok || r.small || !own.again || !own.tilt || r.odd == null || r.why.some(w => !own.again.why.includes(w) && !(w === 'mirror' && r.turned === 'side')) || (r.rival && !(r.margin != null && r.margin > own.again.tie))) return r;
+  const u = tilted(t, strokes, stage, over, own);
+  return u || r;
+}
+function twoLooks(t, strokes, stage, over, own) {
+  const r = gradeOnce(t, strokes, stage, over);
   // S44 A1: ink with about the letter's own proportions gets a second look as it is, sized by one scale only: stretching
   // a loosely drawn letter to the exact box can move a small part
   if (r.ok || r.small || !own.again || r.odd == null || r.odd > own.again.odd || r.why.some(w => !own.again.why.includes(w)) || (r.rival && !(r.margin != null && r.margin > own.again.tie))) return r;
@@ -1155,16 +1292,21 @@ function gradeOnce(t, strokes, stage, over) {
   }
 
   // S36: every stored stroke written, the letter the right way round
-  let gone = [], turned = null, so = null, list = null, away = null;
+  let gone = [], turned = null, so = null, list = null, away = null, loop = null;
   if (entry && S.strokeCov != null) {
     list = storedStrokes(t, entry, S);
-    const I = inv(c);
-    gone = list.filter(s => s.spots.filter(z => z.some(([p, r]) => look(t, dtI, I(p)) * c.s <= r)).length / s.spots.length < S.strokeCov);
+    const I = inv(c), along = runs.map(r => r.map(F));
+    gone = list.filter(s => s.spots.filter(z => z.some(([p, r]) => look(t, dtI, I(p)) * c.s <= r)).length / s.spots.length < S.strokeCov || (S.dirCov && !s.dot && s.free.length >= S.dirFree && alongShare(s, along, S) < S.dirCov));
     if (gone.length) why.push('stroke');
     const inkT = ink.map(s => s.map(F));
     // also when something else failed: "facing the other way" is what helps then, not "a part is missing"
     so = strokeOrder(list, inkT);
     if (S.flipK) turned = flipped(t, list, inkT, so, S);
+    if (!turned && !why.length && !rival && !part && size >= S.small) {   // S45 F: the letter by every rule so far
+      loop = loopCheck(t, list, along, S);
+      if (loop && loop.bad) turned = 'loops';
+      else if (mirrorWins(t, mine, fitOf, S)) turned = 'side';
+    }
     if (turned) why.push('mirror');
     // S44 A3: the first stroke the ink does not follow; not when one of the written strokes has its shape (then the
     // letter may only sit badly, and the stroke is there)
@@ -1223,7 +1365,7 @@ function gradeOnce(t, strokes, stage, over) {
       hint = plainHint = !m.phrase ? 'One stroke is missing.' : m.count > 1 ? `${m.count} strokes are missing. One goes ${m.phrase}.` : `${dot ? `The dot ${m.phrase} is missing` : `One stroke is missing ${m.phrase}`}.`;
       region = plainRegion = m.region;
     } else if (turned) {
-      hint = plainHint = turned === 'upside' ? 'This letter is upside down. Look at the model again.' : 'This letter faces the other way. Look at the model again.';
+      hint = plainHint = turned === 'loops' ? loop.bad : turned === 'upside' ? 'This letter is upside down. Look at the model again.' : 'This letter faces the other way. Look at the model again.';
     } else if (rival && diff && diff.ring && why.length === 1) {
       const rg = regionName([(diff.ring[0] + diff.ring[2]) / 2, (diff.ring[1] + diff.ring[3]) / 2], t.bbox);
       if (close) hint = `Is this ${t.text} or ${rival.t.text}? Look at the ring.`;
@@ -1259,13 +1401,14 @@ function gradeOnce(t, strokes, stage, over) {
     const m = [(t.bbox[0] + t.bbox[2]) / 2, (t.bbox[1] + t.bbox[3]) / 2], i = back(inv(c)(m));
     plain = p => [m[0] + one * (p[0] - i[0]), m[1] + one * (p[1] - i[1])];
   }
-  const stars = ok ? Math.min(order === 'other' ? 2 : 3, q >= S.stars[0] && C >= S.closeC ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
+  const note = ok && loop && loop.note ? loop.note : null;   // S45 F: it counts, with the loop to mind next time
+  const stars = ok ? Math.min(note ? 1 : 3, order === 'other' ? 2 : 3, q >= S.stars[0] && C >= S.closeC ? 3 : q >= S.stars[1] ? 2 : 1) : 0;
   return {
-    ok, q, stars, R, P, L, C, s: one, size, odd: mine.f && entry ? mine.f.odd : null, cost: bcost, margin: rival && rival.m != null ? rival.m : null, small, why, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
+    ok, q, stars, R, P, L, C, s: one, size, odd: mine.f && entry ? mine.f.odd : null, cost: bcost, margin: rival && rival.m != null ? rival.m : null, small, why, note, hint, region, plainHint, plainRegion, rival: rival ? rival.t.text : null, part: !!part,
     diff, missingStroke, firstOff: show && { index: show.index, pts: show.pts, of: list.filter(s => s.index >= 0).length }, place: ok ? null : placeOf(),
     missing: missing.filter(m => m.length * t.cell >= 30),
     extra: extra.filter(e => (e.length - 1) * S.sample >= 30).map(e => e.map(back)),
-    map: plain, inv: q => back(inv(c)(q)), slant: Math.atan((mine.f && mine.f.k) || c.k || 0) * 180 / Math.PI, order, first, mirrored: !!turned, close,
+    map: plain, inv: q => back(inv(c)(q)), slant: Math.atan((mine.f && mine.f.k) || c.k || 0) * 180 / Math.PI, order, first, mirrored: !!turned, turned, close,
   };
 }
 

@@ -98,7 +98,7 @@
 /* S41 M6: it lies in the bar, so the step under the bar stays where it was. S43 U1: a line too long for that (large
    text) stands over the step's button, never over its title */
 .lesson-stage .ex-actions:has(> .lesson-ack:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
-.lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; }
+.lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; background: none; color: var(--ink-2); }   /* S45: words, not a button */
 .lesson-progress { position: relative; }
 .lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 0; background: none; color: var(--ink-2); text-wrap: balance; }   /* S44 C6: under the line */
 .lesson-ack.is-past { visibility: hidden; }
@@ -212,6 +212,13 @@
 .fb-tight > .fb-body { gap: 4px; }
 .fb-tight .fb-body > .fb-answer .te { font-size: var(--te-md); }
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
+/* S45 E: large answers above, and the right one is marked there: the label is only read out, sound, letters and meaning share a line */
+.fb.fb-brief:not([data-open]) .fb-answer > .caption { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fb.fb-brief:not([data-open]) .fb-answer .stack { flex-flow: row wrap; align-items: baseline; column-gap: 10px; }
+.fb.fb-brief:not([data-open]) .fb-answer .stack > .en { margin-top: 0; }
+.fb.fb-brief:not([data-open]) .fb-why { line-height: 1.45; }
+.fb.fb-brief:not([data-open]) .fb-answer .te { line-height: 1.5; }
+.fb.fb-brief:not([data-open]) .fb-answer .tew-word { display: inline-flex; flex-flow: row wrap; align-items: baseline; column-gap: 10px; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
 /* S43 U2: short of room, the question said again and the romanization in brackets in the reason fold first (S44 C3: that of the answer never does); "More" brings them back. The reason never does. */

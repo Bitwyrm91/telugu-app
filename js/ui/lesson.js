@@ -646,7 +646,7 @@ export async function render(el, route) {
         record(k, answer);
         // S38 F5: the learner's own rating, in neutral words
         setAck(answer.skipped ? skipText(exercise.type, k)
-          : answer.correct ? 'You knew this one.' : comesBack(k) ? 'You will say this one again.' : answer.close ? 'You nearly knew this one.' : '');
+          : answer.correct ? 'Last one: you knew it.' : comesBack(k) ? 'Last one: you will say it again.' : answer.close ? 'Last one: you nearly knew it.' : '');
         next();
         return;
       }
@@ -811,6 +811,17 @@ export async function render(el, route) {
     sheet.classList.add('fb-tight');   // a closer sheet, then a few px with the title, before anything else moves
     S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
     if (calm()) return;
+    if (stage.dataset.room && (isChoice || isForms)) {   // S45 E: large answers: a still lower sheet, so that they stay where they are
+      const norom = sheet.classList.contains('fb-norom');
+      for (const cls of ['fb-brief', 'fb-norom']) {
+        sheet.classList.add(cls);
+        S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+        if (calm()) return;
+      }
+      sheet.classList.remove('fb-brief');
+      sheet.classList.toggle('fb-norom', norom);
+      S0 = Math.min(sheet.getBoundingClientRect().top, window.innerHeight);
+    }
     { const need = Math.ceil(ansRect().bottom - S0 + 4), above = held ? held.getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
       if (need > 0 && need <= Math.min(20, above - 2)) {
         held.classList.remove('ex-held'); held.style.top = '';
@@ -1096,9 +1107,62 @@ export async function render(el, route) {
   // S39 L4: every choice stands above the bar when the step opens, where the window can hold them: closer lines
   // (data-fit 1), then low rows (2). A step that is too long either way keeps its normal spacing.
   function fitStep() {
-    fitChoices();
-    fitLow();
+    if (!fitRoom()) {
+      fitChoices();
+      fitLow();
+    }
     liftStep();
+  }
+
+  // S45 E: large where there is room. --room (1 to 0) sets the size of the Telugu answers, of the letter being taught and
+  // of the letter tiles (ex.css); the largest one that fits without a scroll and stays clear of the answer sheet is
+  // taken, with the closer gaps (data-fit, data-low) where they are needed. No size fits: the sizes of S39 L4 and S44 C1.
+  // The same step in the same width never grows again: nothing changes under the finger.
+  const ROOMS = [1, .8, .6, .4, .2];
+  const LOW_SHEET = { choice_te_en: 250, choice_en_te: 230, listen_choice: 230, pattern_ask: 230, situation: 230, letter_sound: 250, letter_name: 212, letter_build: 250 };   // with .fb-brief
+  let roomed = null;
+  function fitRoom() {
+    if (stage.hasAttribute('data-answered')) return !!stage.dataset.room;
+    delete stage.dataset.room;
+    const step = stage.querySelector(':scope > .ex'), type = pos < queue.length ? stepNow().type : '';
+    if (!step || type === 'letter_draw') return false;
+    for (const e of step.querySelectorAll('.ex-air')) e.classList.remove('ex-air');   // liftStep gives it anew
+    fitPair(step);
+    const large = window.matchMedia('(min-width: 48em) and (min-height: 43.75em)').matches;
+    if (!large && !step.querySelector('.choice-te, .lx-say, .lb-row')) return false;
+    const last = LIFT[type] && [...step.querySelectorAll('.choice, .lb-row')].pop();
+    const sheet = wide() && rootFont() < 19.2 ? 176 : rootFont() < 19.2 && LOW_SHEET[type] || sheetHigh(type);
+    const fits = () => {
+      if (document.scrollingElement.scrollHeight - innerHeight > 1) return false;
+      if (!last) return true;
+      const rows = type === 'letter_build' && !step.querySelector('.lb-forms .lb-row') ? step.querySelector('.lb-row .tile').offsetHeight + 36 : 0;
+      return last.getBoundingClientRect().bottom + scrollY + rows <= innerHeight - sheet - 4;
+    };
+    const tight = type === 'letter_build' ? ['low', '1', '2'] : step.querySelector('.choices') ? ['fit', '1', ...(step.querySelector('.choice-te') ? [] : ['2'])] : ['fit'];
+    const from = roomed && roomed.step === step && roomed.width === innerWidth ? roomed.k : 1;
+    stage.style.setProperty('--fit-pad', '2px');
+    for (const k of ROOMS.filter(n => n <= from)) {
+      stage.dataset.room = String(k);
+      stage.style.setProperty('--room', String(k));
+      for (const n of ['', ...tight.slice(1)]) {
+        delete stage.dataset.fit;
+        delete stage.dataset.low;
+        if (n) stage.dataset[tight[0]] = n;
+        if (fits()) { roomed = { step, width: innerWidth, k }; return true; }
+      }
+    }
+    delete stage.dataset.room;
+    roomed = { step, width: innerWidth, k: 0 };
+    return false;
+  }
+
+  // S45 E: "Easy to mix up": both letters in one size, as large as the wider one may be in its box
+  function fitPair(step) {
+    const two = [...step.querySelectorAll('.la-glyph')];
+    for (const g of two) g.style.fontSize = '';
+    const by = Math.min(1, ...two.map(g => { const r = document.createRange(); r.selectNodeContents(g); const c = getComputedStyle(g.parentElement);
+      return (g.parentElement.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)) / (r.getBoundingClientRect().width || 1); }));
+    if (by < 1) for (const g of two) g.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(g).fontSize) * by)}px`;
   }
 
   // S44 C1: how high the answer sheet will be, by kind of step (LIFT, at normal text); from 768 px it has two columns

@@ -6,7 +6,7 @@ export const LOOK = [['na', 'sa'], ['ma', 'ya'], ['ra', 'ttha'], ['pa', 'va'], [
   ['ba', 'bha'], ['ba', 'ja'], ['tha', 'dha'], ['cha', 'chha'], ['da', 'dda'], ['dda', 'ddha'], ['a', 'aa'], ['i', 'ii'],
   ['u', 'uu'], ['e', 'ee'], ['o', 'oo'], ['ka', 'pha'], ['ga', 'gha'], ['ta', 'tta'], ['tta', 'ttha'], ['la', 'lla'],
   ['ha', 'ma'], ['nga', 'ya'], ['sha', 'ssa'], ['ja', 'jha'], ['nya', 'ma'], ['sign-i', 'sign-ii'], ['sign-u', 'sign-uu'],
-  ['sign-e', 'sign-ee'], ['sign-o', 'sign-oo'], ['sa', 'ha'], ['va', 'na'], ['ra', 'na'], ['a', 'ma']];
+  ['sign-e', 'sign-ee'], ['sign-o', 'sign-oo'], ['sa', 'ha'], ['va', 'na'], ['ra', 'na'], ['a', 'ma'], ['ba', 'o']];
 
 // S36 WRT-04: letter -> the letters whose shape a check took for it, measured with simulated hands (every letter
 // written for every other). One way: da written for cha passed, cha written for da did not need a pair, and so on.

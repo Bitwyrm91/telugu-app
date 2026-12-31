@@ -164,7 +164,7 @@
 }
 .side-node[data-state="done"] .side-badge { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .side-badge .icon { width: 14px; height: 14px; }
-.side-label { align-items: center; text-align: center; max-width: 96px; }
+.side-label { align-items: center; text-align: center; max-width: 6rem; }   /* S45: grows with the text: "Letters 4" stays on one line */
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .unit-card { box-shadow: none; }

@@ -4,7 +4,8 @@
 //   fetchInto(cache, file)  one clip from the network into the cache; its older recordings go
 //   removeGroup(files)      every saved clip of this unit's folder, listed or not
 //   refreshSaved()          after an update: newer recordings replace saved ones, dropped clips go
-//   prepare()               the clips of the next two lessons, before the learner needs them
+//   prepare()               the clips of the next two lessons, before the learner needs them; the five of
+//                           "At their house" from the first visit (S45)
 //   keepLesson(id)          the clips of the lesson that is open now
 //
 // The build writes a clip's address as x.f.mp3?v=<first 8 digits of its SHA-256>. The file name comes
@@ -119,6 +120,11 @@ const voices = () => {
 
 async function clipsOf(id) {
   const vs = voices();
+  if (id === 'house') {
+    const { HOUSE, houseItems } = await import('./phrases.js');
+    const us = await Promise.all([...new Set(HOUSE.map(x => x.split('.')[0]))].map(u => content.loadUnit(u)));
+    return [...new Set(houseItems(us).flatMap(({ audio: a }) => vs.map(v => a && (a[v] || a.f || a.m))))].filter(Boolean).map(f => content.audioUrl(f));
+  }
   const out = new Set();
   const add = a => { for (const v of vs) { const f = a && (a[v] || a.f || a.m); if (f) out.add(content.audioUrl(f)); } };
   if (/\.a\d+$/.test(id)) {
@@ -155,16 +161,16 @@ async function keep(ids) {
 
 export const keepLesson = id => keep([id]).catch(() => 0);
 
-/** The next two word lessons and the next letter lesson not done yet, once one lesson is finished. */
+/** "At their house"; the next two word lessons and the next letter lesson not done yet, once one lesson is finished. */
 export async function prepare() {
   try {
     if (!quiet() || !freeToFetch()) return 0;
     const lessons = ((JSON.parse(localStorage.getItem('telugu.progress') || 'null') || {}).lessons) || {};
     const done = id => !!(lessons[id] && lessons[id].done);
-    if (!Object.keys(lessons).some(done)) return 0;
+    if (!Object.keys(lessons).some(done)) return await keep(['house']);
     const index = await content.loadIndex();
     const words = (index.units || []).flatMap(u => u.lessons || []).map(l => l.id || l).filter(id => !done(id));
     const letters = (index.units || []).flatMap(u => u.letter_lessons || []).filter(id => !done(id));
-    return await keep([...words.slice(0, 2), ...letters.slice(0, 1)]);
+    return await keep(['house', ...words.slice(0, 2), ...letters.slice(0, 1)]);
   } catch { return 0; }
 }

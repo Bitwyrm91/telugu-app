@@ -200,7 +200,17 @@ export async function render(el, route) {
         if (!ok || !slot.isConnected) return;
         let reduce = false;
         try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ }
-        try { slot.scrollIntoView({ block: 'nearest', behavior: reduce ? 'instant' : 'smooth' }); } catch { /* ignore */ }
+        const show = () => { try { slot.scrollIntoView({ block: 'nearest', behavior: reduce ? 'instant' : 'smooth' }); } catch { /* ignore */ } };
+        show();
+        // S45: opened right after it was closed, the browser may put the page back where it was before (the step back in
+        // the history) and stop this scroll: once more then, unless the learner has moved on themself
+        let own = false;
+        const mine = () => { own = true; }, on = ['pointerdown', 'wheel', 'touchmove', 'keydown'];
+        for (const t of on) window.addEventListener(t, mine, { passive: true, capture: true });
+        setTimeout(() => {
+          for (const t of on) window.removeEventListener(t, mine, { capture: true });
+          if (!own && slot.isConnected && slot.querySelector('[data-waiting]')) show();
+        }, 700);
       });
     });
     const row = card.querySelector('.lc-row');

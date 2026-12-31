@@ -377,7 +377,7 @@ const TALK_GAPS = [3, 7, 14, 30];
 export function talkPicks(index, progress, today = localDate(new Date())) {
   const all = ((index && index.units) || []).flatMap(u => u.dialogues || []);
   const rec = d => ((progress && progress.talk) || {})[d.id];
-  const row = d => d && { id: d.id, title: d.title, href: '#/talk/' + encodeURIComponent(d.id), best: (rec(d) || {}).best || 0, of: (rec(d) || {}).of || 0, isNew: !isDone(progress, d.id) };
+  const row = d => d && { id: d.id, title: d.title, href: '#/talk/' + encodeURIComponent(d.id), best: (rec(d) || {}).best || 0, of: (rec(d) || {}).of || 0, times: Number((rec(d) || {}).done) || 0, isNew: !isDone(progress, d.id) };
   const done = all.filter(d => isDone(progress, d.id));
   const at = d => String(rec(d).at || '');
   const share = d => (rec(d).of ? rec(d).best / rec(d).of : 0);

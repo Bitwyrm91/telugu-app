@@ -244,7 +244,11 @@ function wish(f, due, reviewed, day) {
   const review = (title, n, note) => ({ key: 'review', title, href: `#/review?go=1&n=${n}`, go: 'Start', secs: n * CARD_SECS, n, note });
   const more = () => review('One more review', inReview, pileNote(due, inReview, f.partial));
   const todo = [];
-  if (comeback && f.talk.last && !(f.talk.today || []).length) todo.push(knows(f.talk.last) ? talkRow(f.talk.last, 'A conversation you know') : chatRow(f, f.talk.last));
+  if (comeback && f.talk.last && !(f.talk.today || []).length) {
+    // S45: a known one opens the first comeback; heard twice already, it makes room for a new one
+    const d = f.talk.fresh && num(f.talk.last.times) >= 2 ? f.talk.fresh : f.talk.last;
+    todo.push(d !== f.talk.fresh && knows(d) ? talkRow(d, 'A conversation you know') : chatRow(f, d));
+  }
   if (f.run && f.run.href) todo.push(runRow(f.run));
   if (talkFirst) todo.push(chatRow(f, chat));
   // one full review a day is enough: the rest waits for tomorrow, so the lesson comes next
@@ -377,7 +381,9 @@ export function plan(facts = {}) {
     if (after && !left.some(r => r.key === 'review')) left.splice(left[0] && left[0].go === 'Continue' ? 1 : 0, 0, lessonRow(after, f[after]));
     // all of it is done: one thing more, for who wants it
     if (!left.some(r => r.key !== 'game')) {
-      const next = w.todo.find(r => !(r.key === 'write' && old.items.some(x => x.k === 'write')) && !(r.key === 'letters' && old.held) && !(r.key === 'review' && (!r.n || (r.over && old.items.some(x => x.k === 'over')))));
+      // S45: the very first conversation stays on offer, also when the words of the first lesson fall due meanwhile
+      const first = !f.talk.last && w.todo[0] && w.todo[0].key === 'review' && w.todo.find(r => r.key === 'talk');
+      const next = first || w.todo.find(r => !(r.key === 'write' && old.items.some(x => x.k === 'write')) && !(r.key === 'letters' && old.held) && !(r.key === 'review' && (!r.n || (r.over && old.items.some(x => x.k === 'over')))));
       extra = old.items.some(x => x.k !== 'game');
       left = [next || gameRow()];
     }
@@ -411,10 +417,10 @@ export function plan(facts = {}) {
   const pile = f.partial ? null : first ? `${due.total} to review. Start with ${first.n}.` : `${due.total} to review.`;
   if (comeback) {
     if (first && due.total > first.n) lead = pile;
-    else if (f.talk.last && left[0].key === 'talk') lead = knows(f.talk.last) ? 'Start with something you know.' : 'Start with a short conversation.';
+    else if (f.talk.last && left[0].key === 'talk') lead = left[0].note === 'A conversation you know' ? 'Start with something you know.' : 'Start with a short conversation.';
   } else if (!old && due.total > PILE && !w.reviewedToday && !left.some(r => r.key === 'review')) lead = pile;   // else its row says it
   // S44 B6: the path beside it has the lesson open already, so the line says that too
-  if (after === 'lesson' && toReview) lead = [lead, f.beside ? `${f.beside} comes after the reviews. You can also start it now.` : 'A new lesson comes after the reviews.'].filter(Boolean).join(' ');
+  if (after === 'lesson' && toReview) lead = [lead, f.beside ? `Next lesson: “${f.beside}”. Reviews come first, but you can start it now.` : 'A new lesson comes after the reviews.'].filter(Boolean).join(' ');
   if (catchUp) lead = (f.doneToday || []).length ? null : withTalk(old, f) ? 'Nothing new today: two short reviews and a conversation you know.' : 'Nothing new today: two short reviews.';
   else if (after === 'letters' && !comeback && toReview) lead = [lead, (old ? toReview : lettersAfter) > 1 ? 'New letters come after the reviews.' : 'New letters come after the review.'].filter(Boolean).join(' ');
   else if (none === 'letters' && !comeback) lead = [lead, 'No new letters today: first review the ones you have met.'].filter(Boolean).join(' ');

@@ -453,13 +453,13 @@ li > .notes-said { margin-top: 8px; }
 
 .state-loading-shapes { display: grid; gap: 16px; padding-block: 16px; }
 .skeleton {
-  background: var(--surface-2);
+  background: var(--line); opacity: .7;   /* S45: a step darker, so it is seen that something is loading */
   border-radius: 16px;
   animation: shimmer 1.6s cubic-bezier(.2, .8, .2, 1) infinite alternate;
 }
 .skeleton-title { height: 32px; width: 60%; border-radius: 12px; }
 .skeleton-card { min-height: 120px; }
-@keyframes shimmer { from { opacity: 1; } to { opacity: .55; } }
+@keyframes shimmer { from { opacity: .8; } to { opacity: .45; } }
 
 /* design 4 #8: the muggu (kolam) base rules live here so every screen draws it as lines, not a filled
    shape (the missing-lesson page loads no home.css). Screen styles may override colour and stroke. */

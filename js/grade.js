@@ -404,10 +404,17 @@ export function nearMiss(expRom, text) {
   if (!expRom || !text || TELUGU.test(text)) return [];
   const W = Array.from(nospace(clean(expRom)));              // the word's own letters, one for one with E
   const E = Array.from(nospace(canonical(clean(expRom))));
-  const held = (e, i) => !VOWEL.test(e) && e !== 'h' && W[i] === e && W[i - 1] === e;
+  const held = (e, i) => !VOWEL.test(e) && e !== 'h' && W[i] === e && (W[i - 1] === e || W[i + 1] === e);   // S45: either of the two can be the one left out
   const words = clean(text).split(' ').filter(Boolean).map(w => ({ text: w, rom: false }));
   const G = Array.from(nospace(canonical(read(words, false))));
   const { ops } = align(E, G);
+  // S45: of two readings that cost the same, the one that sets a vowel beside a vowel (nnā typed na: the n is missing, the ā short)
+  ops.forEach((o, k) => {
+    const p = ops[k + 1], v = x => VOWEL.test(x);
+    if (o.op === 'wrong' && p && p.op === 'missing' && v(E[o.i]) !== v(G[o.j]) && v(E[p.i]) === v(G[o.j])) {
+      p.op = E[p.i] === G[o.j] ? 'ok' : 'wrong'; p.j = o.j; o.op = 'missing';
+    }
+  });
   const out = [], seen = new Set();
   const add = (kind, exp, key) => { const k = kind + exp; if (!seen.has(k)) { seen.add(k); out.push({ kind, exp, key }); } };
   for (const o of ops) {

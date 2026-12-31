@@ -235,7 +235,14 @@ function tilesFor(ctx, it, accept) {
       used.add(k); extra.push(W(u));
     }
   }
-  return shuffle([...tiles, ...shuffle(extra, ctx.rng).slice(0, 3)], ctx.rng);
+  // S45: a tile is a wrong answer somebody could give. A joined letter only where the answer has one (else it gives itself
+  // away), and first a tile that begins with a letter of the answer, or has a vowel sign of it
+  const joined = t => /\u0C4D[\u0C15-\u0C39]/.test(t), mine = answer.map(u => nfc(u.te)), some = mine.some(joined);
+  const near = t => mine.some(m => m[0] === t[0] || (t.length > 1 && m.slice(1) === t.slice(1)));
+  const mixed = shuffle(extra, ctx.rng), plain = mixed.filter(u => some || !joined(nfc(u.te)));
+  const first = plain.filter(u => near(nfc(u.te))).slice(0, 2);
+  const picked = [...first, ...plain.filter(u => !first.includes(u)), ...mixed.filter(u => !plain.includes(u))].slice(0, 3);
+  return shuffle([...tiles, ...picked], ctx.rng);
 }
 
 function typeEx(ctx, it, type, mode, isNew) {

@@ -52,7 +52,8 @@ export async function wayOut(home) {
 
 /** `title`: the screen's name as its h1 (leave it out inside a screen that has one). home: false = this is Learn itself. */
 export function loadFailed(retry, { title = '', home = true } = {}) {
-  const text = el('p', {}, 'Could not load this. Check your connection.');
+  const text = el('p', {}, navigator.onLine === false
+    ? 'You are offline, and this is not saved on this device yet.' : 'Could not load this. Check your connection.');
   // S41 N3: a whole screen that failed shows the main navigation, a lesson too; a new try has the screen's own layout
   const shell = document.querySelector('.shell[data-layout]'), own = shell && shell.dataset.layout;
   const tabs = on => {

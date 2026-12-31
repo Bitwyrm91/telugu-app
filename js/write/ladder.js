@@ -203,6 +203,7 @@ const PRAISE = {
 /** What a pass says, from the grade: the weakest of fit, coverage and size. */
 function praise(res) {
   if (!res || !res.stars) return PRAISE[1];
+  if (res.note) return `It counts. Next time ${res.note}.`;   // S45 F: a loop closed or open that should not be
   if (res.stars === 3) return PRAISE[3];
   const tips = [];
   if (res.R < 0.92) tips.push('reach every part of the letter');
@@ -1284,14 +1285,14 @@ export function mountLadder(root, item, opts = {}) {
       let all = res;
       if (seq) {
         seq.res.push(res);
-        all = { ...res, q: Math.round(seq.res.reduce((a, r) => a + r.q, 0) / seq.res.length), stars: Math.min(...seq.res.map(r => r.stars || 1)) };
+        all = { ...res, q: Math.round(seq.res.reduce((a, r) => a + r.q, 0) / seq.res.length), stars: Math.min(...seq.res.map(r => r.stars || 1)), note: null };
       }
       const firstTry = fails === 0;
       if (res.borderline && !own) diag.log({ id: item.id, stage: key, kind: 'borderline', text: item.text, scores: all, ...diagInk(res) });
       if (fails >= 2 && !own) diag.log({ id: item.id, stage: key, kind: 'tries', tries: fails + 1, text: item.text, scores: all, ...diagInk(res) });
       stageDone('pass', all, firstTry);
       // right shape, another order: say where the usual writing starts, once, with a dot there
-      const odd = !seq && res.order === 'other' && res.first && res.first.phrase;
+      const odd = !seq && !res.note && res.order === 'other' && res.first && res.first.phrase;
       showPass(all, odd ? `Right shape. Usual order: start ${res.first.phrase}.` : praise(all));
       if (odd && res.padFirst && pad) pad.setHint(res.padFirst);
       return;

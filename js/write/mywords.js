@@ -7,7 +7,7 @@
 //   addMyWord(te, en, now?) -> {ok, id} | {ok: false, field, error}
 //   removeMyWord(id)
 //   myWords() -> [{id, te, en, at}]        oldest first; a damaged record is left out
-//   myEntries(ctx) -> [pool entry]         as write/words.js, plus {my: true, unmet: [glyph shown to the learner]}
+//   myEntries(ctx) -> [pool entry]         as write/words.js, plus {my: true, unmet: [syllable of the word with a letter not met yet]}
 //       ctx {letters: letters.json letters, taught: Set}
 //
 // Kept inside the writing record: writing.items['W:my-<hash>'] = {...stage, due..., my: {te, en, at}}, so a word and
@@ -15,7 +15,7 @@
 // and no Telugu is ever made from English letters.
 
 import * as store from '../store.js';
-import { split, shownLetter } from '../aksharas.js';
+import { split } from '../aksharas.js';
 import { baseLetters } from './words.js';
 
 export const MY_MAX = 10, MY_UNITS = 8, LABEL_MAX = 30;
@@ -123,11 +123,12 @@ export function lettersIn(te, letters = []) {
 }
 
 export function myEntries({ letters = [], taught = new Set() } = {}) {
-  const byId = new Map(letters.map(l => [l.id, l]));
   return myWords().map(w => {
     const { ids, unknown } = lettersIn(w.te, letters);
     const base = baseLetters(ids, letters);
-    const unmet = [...ids.filter(id => !taught.has(id)).map(id => shownLetter(byId.get(id))), ...unknown.filter(ch => LETTER.test(ch))].filter(Boolean);
+    // S45: the word's own syllables, as they stand in it: a sign alone would be named by a syllable that the word does not have (ని for ి)
+    const isNew = te => { const p = lettersIn(te, letters); return p.ids.some(id => !taught.has(id)) || p.unknown.some(ch => LETTER.test(ch)); };
+    const unmet = [...new Set(split(w.te).filter(u => u.trim() && isNew(u)))];
     return { id: w.id, item: { id: w.id.slice(2), te: w.te, rom: '', en: w.en, audio: null }, units: w.units, base, needs: base, letters: ids,
       lesson: null, unit: 'my', also: [], source: 'my', my: true, lessonDone: true, need: [], unlocked: true, reason: null, unmet };
   });

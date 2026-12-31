@@ -413,7 +413,8 @@ button.match-row { cursor: pointer; }
   .choice { gap: 8px; padding-inline: 12px; }
   .choice-key { display: none; }
   .choice-mark:empty { display: none; }
-  .tile, .tile-probe { padding: 8px; }
+  .tile { padding: 8px; }
+  .tile-probe { padding-block: 8px; }   /* S45: no width of its own, else the first row is indented */
   .ex .intro-card, .ex .speak-prompt, .ex .letter-card, .ex .lookalike { padding: 12px; }
 }
 
@@ -481,3 +482,47 @@ button.match-row { cursor: pointer; }
 :is(.lesson, .letters) .lc-well > .lc-guide-base { top: calc(50% + .2em); }
 :is(.lesson, .letters) .lc-well > .lc-guide-head { top: calc(50% - .307em); }
 @media (max-width: 18.74875em) { :is(.lesson, .letters) .lc-well:has(.lw-on-carrier) { --glyph: var(--te-xl); } }
+
+/* ---- S45 E: large where there is room. lesson.js (fitRoom) sets data-room and --room (1 to 0.2): the largest size that
+   fits the window without a scroll. Without data-room every size is the one above. ---- */
+/* a Telugu answer: 72 px and more, as much air over the letters as under the romanization */
+.lesson-stage[data-room] .choices:not(.lx-grid) > .choice-te { min-height: calc(60px + 12px * var(--room)); padding-block: calc(1px + 5px * var(--room)); }
+.lesson-stage[data-room] .choices:not(.lx-grid) > .choice-te .te { line-height: 1.5; padding-block: 0; }
+.lesson-stage[data-room] .choices:not(.lx-grid) > .choice-te .tew-word { row-gap: 0; }
+/* a full step: the sound's box closes up before the answers do */
+.lesson-stage[data-room][data-fit="1"] > .ex { --now: 8px; }
+.lesson-stage[data-room][data-fit="1"] .ex-prompt-listen { padding-block: 4px; }
+/* "How is this said?": the font's own height is 1.35, so no sign or under-letter leaves the line */
+.lesson-stage[data-room] .lx-say > .lc-well { min-width: 144px; min-height: 0; padding: 4px 24px; }
+.lesson-stage[data-room] .lx-say .te.te-hero { font-size: calc(min(3.5rem, 84px) + min(2.5rem, 60px) * var(--room)); line-height: 1.35; padding-block: 0; position: relative; top: .06em; }
+/* "Build what you hear": four tiles stand in one row */
+.lesson-stage[data-room] > .ex .lb-row .tile { --tile: min(calc(56px + 24px * var(--room)), calc((100cqw - 36px) / 4)); min-width: var(--tile); min-height: var(--tile); height: auto; padding: 4px; }
+.lesson-stage[data-room] > .ex .lb-row .tile .te { font-size: calc(max(26px, 1.25rem) + 8px * var(--room)); line-height: 1.5; padding-block: 0; }
+/* "Easy to mix up": as large as the box is wide (fitPair in lesson.js) */
+.ex .lookalike .la-well .te.la-glyph { font-size: min(6rem, 144px); line-height: 1.4; padding-block: 0; white-space: nowrap; }
+.ex .lookalike .lc-well.la-well { min-height: 0; padding: 4px; }
+@media (max-width: 599.98px) {
+  .ex .lookalike { padding-inline: 12px; }
+  .ex .lookalike .la-wells { gap: 6px; }
+  .ex .lookalike .la-side { padding-inline: 4px; }
+  .ex .lookalike .lc-well.la-well { padding-inline: 2px; }
+  .ex .lookalike .la-ne { font-size: var(--en-h2); }
+}
+/* "Which of the two?" (ui/two.js) has room of its own from this height */
+@media (min-height: 43.75em) {
+  .two-body .two-choice .te.te-xl { font-size: min(6rem, 26cqw); line-height: 1.4; padding-block: 0; }
+}
+/* from 768 px the type of a step is a quarter larger; its title in every step, the rest where it fits */
+@media (min-width: 48em) and (min-height: 43.75em) {
+  .lesson-stage > .ex > :is(.ex-title, .ex-head, .ex-title-small) { --en-h2: 1.5625rem; }
+  .lesson-stage[data-room] > .ex, .lesson-stage > .two-body {
+    --q: calc(1 + .25 * var(--room, 1));
+    --en-h2: calc(1.25rem * var(--q)); --en-body: calc(1rem * var(--q)); --en-small: calc(.875rem * var(--q));
+    --te-lg: calc(2rem * var(--q)); --te-md: calc(1.375rem * var(--q)); --te-sm: calc(1.3125rem * var(--q));
+    --rom: calc(.9375rem * var(--q)); --rom-lg: calc(1rem * var(--q)); --rom-xl: calc(1.125rem * var(--q));
+    font-size: var(--en-body);
+  }
+  .lesson-stage[data-room] .choices:not(.lx-grid) > .choice-te { min-height: 72px; }
+  .lesson-stage[data-room] .choice-key { width: 1.75rem; height: 1.75rem; font-size: .875rem; }
+  .lesson .lesson-stage[data-room] .ex-prompt-te .te.te-xl { line-height: 1.4; padding-block: 0; }
+}
