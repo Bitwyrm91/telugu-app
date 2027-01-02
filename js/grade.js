@@ -184,6 +184,28 @@ function looseReadings(words) {
   return out.map(ws => loose(canonical(read(ws, false))));
 }
 
+// S46: more ways people write a word, all "close": y before a first e (yevaru), sh for kṣ, and one vowel left out or put
+// in inside a word. A word's first and last letter stay: there a vowel makes another word or another form.
+const noY = s => s.replace(/(^| )y(?=[eē])/g, '$1');
+const kshAsSh = s => s.replace(/kś/g, 'ś');
+const softWords = s => s.split(' ').map(fold);
+function vowelApart(a, b) {   // the same but for one vowel inside the longer one
+  const [x, y] = a.length > b.length ? [a, b] : [b, a];
+  if (x.length !== y.length + 1 || x.length < 5) return false;
+  for (let i = 1; i < x.length - 1; i++) if (VOWELS.has(x[i]) && x.slice(0, i) + x.slice(i + 1) === y) return true;
+  return false;
+}
+function softMatch(readings, acc) {
+  const mine = [acc.can, kshAsSh(acc.can)].map(softWords), want = new Set([...mine.map(w => w.join('')), ...variants(kshAsSh(acc.can)).map(v => fold(nospace(v)))]);
+  const early = /(^| )[eē]/.test(acc.can);
+  return readings.flatMap(x => { const c = canonical(x); return early ? [c, noY(c)] : [c]; }).some(c => {
+    if (want.has(fold(nospace(c)))) return true;
+    const got = softWords(c);
+    return mine.some(w => w.length === got.length && w.filter((x, i) => x !== got[i]).length === 1
+      && w.every((x, i) => x === got[i] || vowelApart(x, got[i])));
+  });
+}
+
 // Step 3-5 for one reading against one accepted answer: 2 correct, 1 close, 0 wrong.
 function gradeReading(reading, habitReading, acc, looser) {
   const inCan = canonical(reading);
@@ -193,6 +215,7 @@ function gradeReading(reading, habitReading, acc, looser) {
   const hCan = nospace(canonical(habitReading));
   if (hCan === nospace(acc.can) || acc.folds.has(fold(hCan))) return { grade: 1, message: null };
   if (looser().some(x => acc.loose.has(x))) return { grade: 1, message: null, loose: true };
+  if (softMatch([reading, habitReading], acc)) return { grade: 1, message: null, loose: true, soft: true };
   return { grade: 0, message: null };
 }
 
@@ -265,7 +288,7 @@ function latinDiff(acc, reading) {
  * for sārī "sorry", typed saree). exgen puts them in a typed step as `rivals`; typed exactly, they are the other word.
  */
 export function rivals(accept, items) {
-  const bones = rom => fold(canonical(clean(rom))).replace(/[aeiou ]/g, '').replace(/(ch|.)\1+/g, '$1');
+  const bones = rom => fold(kshAsSh(noY(canonical(clean(rom))))).replace(/[aeiou ]/g, '').replace(/(ch|.)\1+/g, '$1');
   const own = new Set(accept.map(a => canonical(clean(a.rom)))), keys = new Set(accept.map(a => bones(a.rom)));
   const out = new Set();
   for (const it of items) {
@@ -324,6 +347,9 @@ function checkLatin(ex, text, settings) {
   if (best.g.grade === 1 && (ex.rivals || []).length) {
     const other = new Set(ex.rivals.map(r => canonical(clean(r))));
     if (versions.some(v => other.has(canonical(read(v.map(w => ({ text: w, rom: false })), false))))) best.g = { grade: 0, message: null };
+    // S46: as near to another taught word as these ways of writing go: not this one
+    const near = new Set(ex.rivals.flatMap(r => [fold(nospace(canonical(clean(r)))), loose(canonical(clean(r)))]));
+    if (best.g.soft && versions.some(v => [false, true].some(h => { const c = canonical(read(v.map(w => ({ text: w, rom: false })), h)); return near.has(fold(nospace(c))) || near.has(loose(c)); }))) best.g = { grade: 0, message: null };
   }
 
   let grade = best.g.grade;

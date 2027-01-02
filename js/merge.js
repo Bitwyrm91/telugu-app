@@ -213,6 +213,15 @@ const byId = (list) => Object.fromEntries((Array.isArray(list) ? list : []).filt
 // Nothing changed on the disk since it was read (a clock that was put back, for one): then mine is the first.
 const day3 = (b, m, d) => (JSON.stringify(b) !== JSON.stringify(d) && isObj(d) && typeof d.date === 'string' && (!isObj(m) || !(m.date > d.date)) ? d : m);
 
+// S46 "Say it tonight": progress.tonight = {id, day, a}, the last answer: the phrase, its day, and 'later' ("Not yet"),
+// 'closed' or 'yes'. The newer answer holds; of one day the later one in this list. Never mixed.
+const TONIGHT = ['later', 'closed', 'yes'];
+export const validTonight = (v) => isObj(v) && typeof v.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.day) && TONIGHT.includes(v.a);
+export function mergeTonight(a, b) {
+  if (!validTonight(a) || !validTonight(b)) return validTonight(b) ? b : validTonight(a) ? a : null;
+  return b.day > a.day || (b.day === a.day && TONIGHT.indexOf(b.a) > TONIGHT.indexOf(a.a)) ? b : a;
+}
+
 const RULES = {
   day: day3,
   progress: table({
@@ -220,6 +229,7 @@ const RULES = {
     letters: (b, m, d) => map3(b, m, d, (x, y, z) => mergeLetter(y, z)),
     talk: (b, m, d) => map3(b, m, d, one(mergeTalkMap)),
     stars: (b, m, d) => map3(b, m, d, one(mergeStars)),
+    tonight: (b, m, d) => mergeTonight(m, d) || undefined,
   }),
   cards: (b, m, d) => map3(b, m, d, (x, y, z) => mergeCard(y, z)),
   streak: table({ days: days3, xp: counts3, count: counts3, secs: counts3, cards: counts3 }),
@@ -246,6 +256,7 @@ export function onlyNew(key, base, mine) {
   const out = {};
   for (const [k, v] of Object.entries(mine)) {
     const was = base[k];
+    if (key === 'progress' && k === 'tonight') { if (!same(v, was)) out[k] = v; continue; }   // one answer, never a part of it
     if (deepOnes && isObj(v)) {
       out[k] = {};
       for (const [id, x] of Object.entries(v)) {

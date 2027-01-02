@@ -128,6 +128,7 @@ function worse(map, id, g) {
  * say_recall: Not yet -> again, Nearly -> hard, Got it -> good. situation: nothing (it asks about
  * politeness, not about the word).
  * A match pair with `fill: true` grades nothing.
+ * S46: a word asked for a letter in it (ex.letters): right -> that letter good too; else the letter gets nothing, it stays due.
  */
 export function gradesFor(exercises, results, opts = {}) {
   const only = opts.only || (() => true);
@@ -147,6 +148,7 @@ export function gradesFor(exercises, results, opts = {}) {
     const letter = ex.type.startsWith('letter_');
     const g = r.state === 'wrong' && !r.other ? 'again' : (r.state === 'close' && !letter) ? 'hard' : 'good';
     for (const id of ex.itemIds || []) worse(out, id, g);
+    if (r.state === 'right') for (const id of ex.letters || []) worse(out, id, 'good');   // S46: the letter a word was asked for
   }
   return out;
 }
@@ -171,6 +173,7 @@ export function evidenceFor(exercises, results, opts = {}) {
       if (r.state === 'right' && overTiles(ex)) e.built = (e.built || 0) + 1;
       if (ex.read) e.read = true;   // S41 P3: "Read this word"
     }
+    if (r.state === 'right') for (const id of ex.letters || []) if (!out[id]) out[id] = { type: 'letter_word', produced: false };
   }
   return out;
 }
@@ -436,12 +439,13 @@ export function saveResume(lessonId, seed, results, opts = null, extra = null) {
 }
 
 const SAY_MORE = '#say';   // not the id of any card
+const MIX = '#mix';        // S46: more by ear in a lesson, fewer steps that only name a letter in a review; a run saved before has none
 
 /** The part of the cards that the steps depend on, small enough to keep with a half-done run (about 6 KB for 180 cards):
  *  {id: [stability, lapses, last (ms, base 36), last kind of step, last read]}. kind: 'lesson' (words), 'letters' and 'review' (both). */
 export function freezeCards(kind, cards, ids) {
   // S43 X3: made with one more step to say; a run saved before has no such mark (thawCards) and keeps the steps it had
-  const out = kind === 'lesson' ? { [SAY_MORE]: [1] } : {};
+  const out = { ...(kind === 'lesson' ? { [SAY_MORE]: [1] } : {}), [MIX]: [1] };
   for (const [id, c] of Object.entries(cards || {})) {
     // S41 P3: a letter lesson ends with a taught word to read, so it keeps the words too
     if (!c || !ids.has(id) || (kind === 'lesson' && id.startsWith('L:'))) continue;
@@ -453,18 +457,19 @@ export function freezeCards(kind, cards, ids) {
     // S42 T2, T6: a letter that is asked from memory, a word whose listening step may ask its meaning. A run saved
     // before has no such mark and keeps the steps it had.
     if (kind !== 'lesson' && (!id.startsWith('L:') || srs.recallReady(c))) row[5] = 1;
+    if (srs.owed(c)) row[6] = 1;   // S46: asked from memory
     out[id] = row;
   }
   return out;
 }
 
-/** The cards again. `sayMore` (hidden, so it is no card) says which steps a lesson of these cards has. */
+/** The cards again. `sayMore` (hidden, so it is no card) says which steps a lesson of these cards has, `mix` (S46) the same for any run. */
 export function thawCards(frozen) {
-  const { [SAY_MORE]: more, ...rows } = frozen || {};
-  const out = Object.fromEntries(Object.entries(rows).map(([id, [stability, lapses, last, lt, rd, ready]]) => [id,
+  const { [SAY_MORE]: more, [MIX]: mix, ...rows } = frozen || {};
+  const out = Object.fromEntries(Object.entries(rows).map(([id, [stability, lapses, last, lt, rd, ready, owed]]) => [id,
     { fsrs: { stability, ...(ready ? { state: 2 } : {}) }, lapses, last: last ? new Date(parseInt(last, 36)).toISOString() : null, lt: lt || null,
-      ...(ready ? {} : { old: true }), ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}) }]));
-  return Object.defineProperty(out, 'sayMore', { value: !!more });
+      ...(ready ? {} : { old: true }), ...(rd ? { rd: new Date(parseInt(rd, 36)).toISOString() } : {}), ...(owed ? { owed: true } : {}) }]));
+  return Object.defineProperties(out, { sayMore: { value: !!more }, mix: { value: !!mix } });
 }
 
 export function loadResume(lessonId, opts = null) {

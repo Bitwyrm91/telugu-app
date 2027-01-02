@@ -29,6 +29,11 @@
 /* look-alike card */
 .lookalike { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
 .la-title { margin: 0; font-size: var(--en-h2); line-height: var(--en-h2-lh); font-weight: 600; }
+/* S46 A: "Compare" stands at the end of the title's row */
+.la-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.cmp-open { flex: none; padding-inline: 14px; }
+.fb-extra > .cmp-open { align-self: flex-start; }
+.two-after > .cmp-open { grid-column: 1 / -1; justify-self: center; }
 .la-wells { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .la-side { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; border: 2px solid transparent; }
 .la-side.is-new { border-color: var(--primary); }

@@ -570,13 +570,15 @@ export function endAtRest(box, bar) {
     if (scrollY > 2) touched = true;   // on the move: nothing shifts under the reader any more
     if (touched) { cue(); return; }
     let best = null;
+    // S46 B: the first card (or list) of the page stands clear above the buttons when it can: the drawing gives way first
+    const first = [...box.children].find(c => c.matches('[data-card], .sum-revisit, .talk-retry'));
     const set = (step, push) => {
       box.dataset.rest = String(step);
       blocks().forEach((b, i) => { b.style.marginTop = push && i && i <= push.n ? `${push.px}px` : ''; });
       cue();
     };
     // last try: a card may go on under the bar, its rows still whole, rather than wide holes above it
-    for (const [step, share] of [[0, 0.75], [1, 0.75], [2, 0.75], [0, 0], [2, 0]]) {
+    for (const [step, share] of [[0, 0.75], [1, 0.75], [2, 0.75], [3, 0.75], [0, 0], [2, 0]]) {
       if (!share && best.px <= 36) break;
       let px = 0, n = 0;
       // what is pushed down can bring the piece above it to the edge: measured again until the edge is clear
@@ -591,8 +593,9 @@ export function endAtRest(box, bar) {
         n = cut.i;
         px += Math.ceil((edge - cut.top) / n);
       }
-      if (!best || px < best.px) best = { step, px, n };
-      if (px <= 12) break;
+      const hidden = !!first && first.getBoundingClientRect().bottom > (pill.isConnected ? pill : bar).getBoundingClientRect().top + 0.5;
+      if (!best || (best.hidden && !hidden) || (best.hidden === hidden && px < best.px)) best = { step, px, n, hidden };
+      if (px <= 12 && !hidden) break;
     }
     set(best.step, best.px ? best : null);
   };

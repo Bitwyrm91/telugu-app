@@ -9,6 +9,7 @@ import * as content from '../content.js';
 import { soundPartners } from '../exgen.js';
 import { h, icon, ensureStyles, makeCtx, audioButtons, hasAudio, soundOn, autoplay, numberKeys } from '../ex/common.js';
 import { teNode } from './te.js';
+import { compareButton } from './compare-button.js';   // S46 A
 import { kolamMargin } from './kolam.js';
 import { endArt, endFacts } from './end-art.js';
 
@@ -123,7 +124,7 @@ export async function render(el) {
         });
         name.hidden = true;
         status.replaceChildren(ok ? 'Yes, it was ' : 'Not this one. It was ', h('span', { class: 'rom', text: target.rom }), '.');
-        after.replaceChildren(...pair.map(l => both(l)));
+        after.replaceChildren(...pair.map(l => both(l)), ...[compareButton(...pair, cx)].filter(Boolean));   // S46 A: never before the answer
         bar(k + 1, run.length);
         next.disabled = false;
         focus(next);
@@ -138,15 +139,15 @@ export async function render(el) {
 
     function end() {
       off();
-      const clean = right === run.length;
+      const clean = right === run.length, weak = right < run.length * 0.6;   // S46 B: what went right comes first
       const h2 = h('h2', { class: 'screen-title sum-title', tabindex: '-1',
-        text: clean ? 'Nothing missed' : right < run.length * 0.6 ? 'Finished, worth another round' : 'This round is done' });
+        text: clean ? 'Nothing missed' : weak ? (right ? `${right} answer${right === 1 ? '' : 's'} right` : 'You heard them all') : 'This round is done' });
       const again = h('button', { type: 'button', class: 'btn btn-quiet two-again', text: 'Again' });
       again.addEventListener('click', begin);
       const list = [...missed.values()].slice(0, 3);
       page.dataset.part = 'end';
       stage.replaceChildren(h('div', { class: 'lesson-summary two-end' },
-        h('header', { class: 'sum-head' }, h2, endArt({ share: { right, of: run.length, clean } })),
+        h('header', { class: 'sum-head' }, h2, weak ? h('p', { class: 'sum-round', text: `${right ? 'The others are' : 'They are'} worth one more round.` }) : null, endArt({ share: { right, of: run.length, clean } })),
         endFacts([['sum-fraction', `${right} of ${run.length} right`]]),
         list.length ? h('div', { class: 'sum-hero two-missed', 'data-card': '' }, h('h3', { text: list.length > 1 ? 'Hear these pairs again' : 'Hear this pair again' }),
           list.map(p => h('div', { class: 'two-after' }, p.map(l => both(l, true))))) : null,

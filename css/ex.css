@@ -13,7 +13,7 @@
 .ex [hidden] { display: none !important; }
 
 /* Telugu sizes (DESIGN 4) */
-.ex .te.te-xl { font-size: var(--te-xl); line-height: var(--te-xl-lh); font-weight: 600; }
+.ex .te.te-xl { font-size: var(--te-xl); line-height: var(--te-xl-lh); font-weight: 400; }   /* S46 B: one weight for Telugu in prompts and tiles */
 .ex .te.te-lg { font-size: var(--te-lg); line-height: var(--te-lg-lh); }
 .ex .te.te-md { font-size: var(--te-md); line-height: var(--te-md-lh); }
 .ex .te.te-sm { font-size: var(--te-sm); line-height: var(--te-sm-lh); }
@@ -465,9 +465,9 @@ button.match-row { cursor: pointer; }
 .two-body > :not(.ex-actions) { margin-block: 0; }
 .two-prompt { min-height: 96px; justify-content: center; }
 .two-name { margin: 0; font-size: var(--en-h2); }
-.two-choices, .two-after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.two-choices, .two-body .two-after, .two-end .two-after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .two-choice .te { font-size: 2rem; }
-.two-after { min-height: 48px; }
+.two-body .two-after, .two-end .two-after { min-height: 48px; }
 .two-both { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .two-said { min-height: 1.5em; text-align: center; }
 .two-missed { display: grid; gap: 12px; }
@@ -491,7 +491,9 @@ button.match-row { cursor: pointer; }
 .lesson-stage[data-room] .choices:not(.lx-grid) > .choice-te .tew-word { row-gap: 0; }
 /* a full step: the sound's box closes up before the answers do */
 .lesson-stage[data-room][data-fit="1"] > .ex { --now: 8px; }
-.lesson-stage[data-room][data-fit="1"] .ex-prompt-listen { padding-block: 4px; }
+.lesson-stage[data-room][data-fit="1"] .ex-prompt-listen { padding-block: 0; }
+.lesson-stage[data-room][data-fit="1"] .pat-ask { gap: 6px; }   /* S46 B: the answer sheet under them is one form, a little higher */
+.lesson-stage[data-room][data-fit="1"] .choices { gap: 6px; }
 /* "How is this said?": the font's own height is 1.35, so no sign or under-letter leaves the line */
 .lesson-stage[data-room] .lx-say > .lc-well { min-width: 144px; min-height: 0; padding: 4px 24px; }
 .lesson-stage[data-room] .lx-say .te.te-hero { font-size: calc(min(3.5rem, 84px) + min(2.5rem, 60px) * var(--room)); line-height: 1.35; padding-block: 0; position: relative; top: .06em; }
@@ -508,9 +510,18 @@ button.match-row { cursor: pointer; }
   .ex .lookalike .lc-well.la-well { padding-inline: 2px; }
   .ex .lookalike .la-ne { font-size: var(--en-h2); }
 }
-/* "Which of the two?" (ui/two.js) has room of its own from this height */
+/* "Which of the two?" (ui/two.js) has room of its own from this height. S46 B: with larger text never smaller than at the
+   normal size */
+@media (min-height: 700px) {
+  .two-body .two-choice .te.te-xl { font-size: max(min(96px, 26cqw), var(--te-lg)); line-height: 1.4; padding-block: 0; }
+}
 @media (min-height: 43.75em) {
   .two-body .two-choice .te.te-xl { font-size: min(6rem, 26cqw); line-height: 1.4; padding-block: 0; }
+}
+/* a wide, low window: closer rows, so that "Compare" under the two sounds still fits */
+@media (min-width: 48em) and (max-height: 47.99em) {
+  .two-body { gap: 10px; }
+  .two-body .two-after { gap: 8px; }
 }
 /* from 768 px the type of a step is a quarter larger; its title in every step, the rest where it fits */
 @media (min-width: 48em) and (min-height: 43.75em) {

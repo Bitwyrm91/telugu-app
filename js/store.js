@@ -23,7 +23,7 @@
 // "Progress can’t be saved in this browser" and carries on in memory.
 
 import { merge3, onlyNew, mergeMap, mergeLesson, mergeLetter, mergeCard, mergeStreak, mergeReports, mergeGame,
-  mergeWriting, mergeMistakes, settledMistakes } from './merge.js';
+  mergeWriting, mergeMistakes, settledMistakes, mergeTonight } from './merge.js';
 import { mergeTalkMap } from './talk.js';   // S23: progress.talk import merge (pure, no imports)
 import { mergeStars } from './phrases.js';   // S24: progress.stars import merge (pure, no imports)
 import { validCard, repairCard } from './srs.js';
@@ -456,6 +456,8 @@ function incoming(obj) {
   };
   const mine = get('progress');
   if (isObj(out.progress)) for (const k of ['lessons', 'letters', 'talk', 'stars']) fix(out.progress[k], mine[k]);
+  // S46: an answer from a day still to come would stand in the way of every later one
+  if (isObj(out.progress) && isObj(out.progress.tonight) && out.progress.tonight.day > addDays(localDate(at), 1)) delete out.progress.tonight;
   const cards = get('cards');
   fix(out.cards, cards);
   if (isObj(out.cards)) {
@@ -482,13 +484,14 @@ function incoming(obj) {
 function mergedWith(obj, opts = {}) {
   const next = {
     progress: (() => {
-      const a = get('progress'), b = isObj(obj.progress) ? obj.progress : {};
+      const a = get('progress'), b = isObj(obj.progress) ? obj.progress : {}, tonight = mergeTonight(a.tonight, b.tonight);
       return {
         ...a,
         lessons: mergeMap(a.lessons, b.lessons, mergeLesson),
         letters: mergeMap(a.letters, b.letters, mergeLetter),
         ...(isObj(a.talk) || isObj(b.talk) ? { talk: mergeTalkMap(a.talk, b.talk) } : {}),   // S23
         ...(isObj(a.stars) || isObj(b.stars) ? { stars: mergeStars(a.stars, b.stars) } : {}),   // S24 phrasebook stars
+        ...(tonight ? { tonight } : {}),   // S46: the last answer on "Say it tonight"
       };
     })(),
     cards: mergeMap(get('cards'), obj.cards, mergeCard),

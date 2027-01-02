@@ -65,16 +65,16 @@ const SWITCHES = {
   strict: ['Strict spelling', 'Nearly right counts as wrong.'],
   speak: ['Speaking exercises', null],
   leftHanded: ['Left-handed', null],
-  writeSounds: ['Writing sounds', null],
+  writeSounds: ['Answer sounds', null],   // the writing pad's sounds; S46: also the chime of a right answer in lessons
   writeInReviews: ['Writing in reviews', 'When you go through a finished lesson again, write up to two of its letters from memory at the end. Not scored.'],
   classic: ['Classic Sky Shield', 'The game starts in its older, plainer mode.'],
 };
 
 const GROUPS = [
   ['Reading', ['reads', 'rom']],
-  ['Listening', ['voice', 'slow']],
+  ['Listening', ['voice', 'slow', 'writeSounds']],
   ['Answering', ['typing', 'strict', 'speak']],
-  ['Writing', ['leftHanded', 'writeSounds']],
+  ['Writing', ['leftHanded']],
   ['Every day', ['goal'], reminderRow],
   ['Display', ['theme']],
 ];

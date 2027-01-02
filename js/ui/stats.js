@@ -15,6 +15,7 @@ import { lessonEarned } from '../earned.js';
 import { backLink } from './back.js';
 import { meaning } from './meaning.js';   // S44 D6: how a meaning looks in a list
 import { emptyKolam } from './kolam.js';
+import { dataStyles } from './data-views.js';   // S46: data.css has the sign of a rest day
 import { partMissing, retryPart } from './load-failed.js';
 import { h, ensureStyles, icon, makeCtx, teWords, audioButtons } from '../ex/common.js';
 
@@ -23,6 +24,7 @@ const SAY_FIRST = 3;   // how many "can say" lines show before "Show all"
 let styled = false;
 function statsStyles() {
   ensureStyles();
+  dataStyles();
   if (styled || typeof document === 'undefined') return;
   styled = true;
   const href = new URL('../../css/review.css', import.meta.url).href;
@@ -31,6 +33,13 @@ function statsStyles() {
   link.rel = 'stylesheet';
   link.href = href;
   document.head.append(link);
+}
+
+/** S46: the sign of a rest day: a crescent, filled, so it is neither the tick nor the empty ring */
+function moon() {
+  const s = icon('', 'st-moon');
+  s.innerHTML = '<path d="M19.5 14.6A8.2 8.2 0 0 1 9.4 4.5a8.2 8.2 0 1 0 10.1 10.1z" fill="currentColor"/>';
+  return s;
 }
 
 /** "0 min", "12 min", "1 h 5 min" */
@@ -166,14 +175,15 @@ export async function render(el) {
   const { say, again } = canSay(units, progress, store.get('cards') || {});
   if (say.length || again.length) page.append(saySection(say, again));
 
-  // last 14 days: a mark per day (a tick when done, an empty ring when not), date as text
+  // last 14 days: a mark per day (a tick when done, an empty ring when not, a moon on a rest day), date as text
+  const rests = new Set(streak.restDays(store.get('streak'), today)), rested = d => !d.done && rests.has(d.date);
   const marks = st.days.map(d => {
     const dt = dateOf(d.date);
     const said = dt.toLocaleDateString('en-GB', DAY_FMT);
-    return h('li', { class: 'st-day', 'data-date': d.date, 'data-done': String(d.done), ...(d.date === today ? { 'data-today': '' } : {}) },
-      h('span', { class: 'st-mark', 'aria-hidden': 'true' }, d.done ? icon('tick') : null),
+    return h('li', { class: 'st-day', 'data-date': d.date, 'data-done': String(d.done), 'data-rest': rested(d) ? '' : null, ...(d.date === today ? { 'data-today': '' } : {}) },
+      h('span', { class: rested(d) ? 'st-mark st-rest-mark' : 'st-mark', 'aria-hidden': 'true' }, d.done ? icon('tick') : rested(d) ? moon() : null),
       h('span', { class: 'st-day-label', 'aria-hidden': 'true', text: String(dt.getDate()) }),
-      h('span', { class: 'visually-hidden', text: `${said}${d.date === today ? ' (today)' : ''}: ${d.done ? 'done' : 'not done'}` }));
+      h('span', { class: 'visually-hidden', text: `${said}${d.date === today ? ' (today)' : ''}: ${d.done ? 'done' : rested(d) ? 'rest day' : 'not done'}` }));
   });
   const goal = goalText(st.goal);
   // S38: the run may start again, the days practised never fall. S42 S5: each fact once: the same number of days is not
@@ -192,6 +202,7 @@ export async function render(el) {
       h('p', { class: 'st-goal', 'data-met': st.goal.done >= st.goal.goal ? '' : null, text: goal })),
     more ? h('p', { class: 'st-goal-more', text: more }) : null,
     h('ol', { class: 'st-days' }, marks),
+    st.days.some(rested) ? h('p', { class: 'st-rest' }, moon(), h('span', { text: 'One rest day in any 7 days does not break the streak.' })) : null,
     h('ul', { class: 'st-grid', 'aria-label': 'Totals', 'data-n': String(totals.length) }, totals)));
 
   if (!whole) return;

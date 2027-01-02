@@ -9,8 +9,9 @@
 // Reads content only; writes nothing.
 
 import { getTarget, frameRivals } from './glyph.js';
-import { gradeShape, strokesFit, SHAPE } from './shape.js';
-import { checkTargets, pairTargets, letterTargets, wholeLetters } from './targets.js';
+import { gradeShape } from './shape.js';
+import { judgeInk } from './judge.js';
+import { checkTargets } from './targets.js';
 import { rivalIds, syllableRivals } from './rivals.js';
 import { describe } from './ladder.js';
 import { wordUnits, gradeWord } from './word.js';
@@ -70,28 +71,19 @@ export async function gradeSilently(it, strokes, layout, L) {
       const c = Number.isInteger(r.bad) && r.cells ? r.cells[r.bad] : null;
       return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why) || `cell${r.bad ?? '?'}:${whyOf(c && c.why) || '?'}`, q: r.q, rival: null };
     }
-    const t = await getTarget(it.text, { carrier: it.carrier });
-    let rivals = [], parts = [], over = {};
-    if (it.kind === 'letter' && it.entry && !it.carrier && strokesFit(t, it.entry)) {   // S44 A1: as ladder.js gradeLetter
-      const list = rivalIds(it.id, letters).map(id => describe(id, L, null)).filter(d => d && !d.carrier);
-      const o = { entry: it.entry, parts, rivals: await pairTargets(t, list) };
-      let r = gradeShape(t, strokes, 'copy', o);
-      if (r.ok && r.cost > SHAPE.other.from) r = gradeShape(t, strokes, 'copy', { ...o, others: await letterTargets(wholeLetters(letters)) });
+    if (!it.carrier) {   // S46 D: the pad's own function
+      const { r } = await judgeInk({ ...(it.kind === 'syllable' ? { syllable: true, letters } : describe(it.id, L, null)), id: it.id, text: it.text, entry: it.entry || null }, strokes, 'copy', { letters });
       return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why), q: r.q, rival: r.rival || null };
     }
-    if (it.kind === 'letter') {
-      for (const id of rivalIds(it.id, letters)) {
-        const d = describe(id, L, null);
-        if (d) { try { rivals.push(await getTarget(d.text, { carrier: d.carrier })); } catch { /* skip */ } }
-      }
-    } else {
-      const { rivals: xr, parts: xp, ...xo } = await checkTargets(it.kind === 'joined' ? 'cluster' : 'syllable', it.text, { id: it.id, letters });
-      rivals = xr; parts = xp; over = { ...xo, rivalQ: null };
+    // a sign written without its consonant: against the other signs alone
+    const t = await getTarget(it.text, { carrier: it.carrier }), rivals = [];
+    for (const id of rivalIds(it.id, letters)) {
+      const d = describe(id, L, null);
+      if (d) { try { rivals.push(await getTarget(d.text, { carrier: d.carrier })); } catch { /* skip */ } }
     }
     await frameRivals(t, rivals);
-    const r = gradeShape(t, strokes, 'copy', { entry: it.kind === 'letter' ? it.entry || null : null, ...over, rivals, parts });
-    const rv = typeof r.rival === 'string' ? r.rival : r.rival ? (r.rival.t && r.rival.t.text) || r.rival.text || null : null;
-    return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why), q: r.q, rival: rv };
+    const r = gradeShape(t, strokes, 'copy', { entry: it.entry || null, rivals, parts: [] });
+    return { ok: !!r.ok, why: r.ok ? null : whyOf(r.why), q: r.q, rival: r.rival || null };
   } catch {
     return { ok: false, why: 'error', q: null, rival: null };
   }

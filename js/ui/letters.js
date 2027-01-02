@@ -27,6 +27,7 @@ import { letterCard, shownGlyph, letterStyles } from '../ex/letter.js';
 import { mountDraw, drawStyles } from './draw.js';
 import { strokeEntryOk } from '../exgen.js';
 import { fold, sheetReady } from './one-play.js';
+import { compareButton, partnerOf } from './compare-button.js';   // S46 A
 
 // lessonHeading lives in home.js (S28) so lesson.js can name a letters lesson without loading this
 // screen, whose stroke panel (draw.js) pulls in the writing modules; re-exported here unchanged.
@@ -270,6 +271,9 @@ export async function render(el, route) {
         });
         const shown = withExample(l);
         const card = letterCard(shown, cx);
+        // S46 A: beside its sound, with a letter that is taught too
+        const cmp = on ? compareButton(l, byId.get(partnerOf(l.id, taught)), cx) : null;
+        if (cmp) card.querySelector('.lc-row').append(cmp);
         if (shown.example && shown.example.course) {
           const cap = card.querySelector('.lc-example .caption');
           if (cap) cap.textContent = 'From your lessons';

@@ -54,6 +54,26 @@
   .pr-chev { position: absolute; inset-block-start: 29px; inset-inline-end: 16px; }
 }
 
+/* S46: the two sides share their rows, so cards that stand beside each other end on one line. The heading "Fun" stands
+   between the cards on the left: the card beside it on the right takes that height too */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 768px) and (min-width: 48em) and (max-width: 1099.98px), (min-width: 1024px) and (min-width: 64em) {
+    .pr-list:not(:has(> .pr-group:only-child)) { row-gap: 12px; }
+    .pr-list > .pr-group.pr-group[data-group]:not(:only-child) { grid-template-rows: subgrid; grid-auto-rows: auto; align-self: stretch; align-content: stretch; container-type: normal; }
+    .pr-list:has(> [data-group="today"] > .pr-row + .pr-row):has(> [data-group="fun"]) > [data-group="talk"]:has(> .pr-row + .pr-row + .pr-row) { grid-template-rows: subgrid; }
+    .pr-list > .pr-group[data-group="today"]:not(:only-child) { grid-row: 1 / span 2; }
+    .pr-list > .pr-group[data-group="today"]:has(> .pr-row + .pr-row) { grid-row: 1 / span 3; }
+    .pr-list > .pr-group[data-group="fun"]:not(:only-child) { grid-row: 1 / span 2; }
+    .pr-list > [data-group="today"] ~ .pr-group[data-group="fun"] { grid-row: 3 / span 2; }
+    .pr-list > [data-group="today"]:has(> .pr-row + .pr-row) ~ .pr-group[data-group="fun"] { grid-row: 4 / span 2; }
+    .pr-list > [data-group="today"] ~ [data-group="fun"] > .pr-h2 { padding-top: 12px; }
+    .pr-list > .pr-group[data-group="talk"]:not(:only-child) { grid-row: 1 / span 5; }
+    .pr-list:has(> [data-group="today"]):has(> [data-group="fun"]) > [data-group="talk"] > .pr-row:nth-of-type(2) { grid-row: 3 / span 2; }
+    .pr-list:has(> [data-group="today"] > .pr-row + .pr-row):has(> [data-group="fun"]) > [data-group="talk"] > .pr-row:nth-of-type(2) { grid-row: 3; }
+    .pr-list:has(> [data-group="today"] > .pr-row + .pr-row):has(> [data-group="fun"]) > [data-group="talk"] > .pr-row:nth-of-type(3) { grid-row: 4 / span 2; }
+  }
+}
+
 /* 200 % zoom on a phone: icon off, the text gets the width */
 @media (max-width: 21.24875em) {
   .pr-row { gap: 8px; padding: 10px; }

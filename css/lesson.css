@@ -98,9 +98,9 @@
 /* S41 M6: it lies in the bar, so the step under the bar stays where it was. S43 U1: a line too long for that (large
    text) stands over the step's button, never over its title */
 .lesson-stage .ex-actions:has(> .lesson-ack:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
-.lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; background: none; color: var(--ink-2); }   /* S45: words, not a button */
+.lesson-stage .ex-actions > .lesson-ack { flex: 1 1 100%; margin: 0; background: none; color: var(--ink-2); font-size: .9375rem; }   /* S45: words, not a button */
 .lesson-progress { position: relative; }
-.lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 0; background: none; color: var(--ink-2); text-wrap: balance; }   /* S44 C6: under the line */
+.lesson-progress > .lesson-ack { position: absolute; left: 0; right: 0; top: calc(100% + 8px); margin: 0; padding: 0; background: none; color: var(--ink-2); font-size: .9375rem; line-height: 1.05; text-wrap: balance; }   /* S44 C6: under the line; S46 B: 8 px of air */
 .lesson-ack.is-past { visibility: hidden; }
 .lesson-notice { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: var(--en-small); line-height: var(--en-small-lh); text-align: center; }
 .lesson-stage[data-answered] .ex-actions { display: none; }
@@ -123,17 +123,17 @@
 
 /* feedback sheet (DESIGN 7) */
 .fb {
-  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 12px;
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px;
   /* S38 V8: one even line that follows the rounded corners (a line on the top side alone thins out into two horns) */
-  padding: 12px 16px; border: 2px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--surface-2);
+  padding: 6px 16px 8px; border: 2px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--surface-2);
   /* S35 (UX-03): under half of the screen until "More" is opened; larger text may take more */
   max-height: max(45vh, 18rem); max-height: max(45dvh, 18rem); overflow: visible;
   /* design 1 #1: the sheet always ends at the bottom of the screen */
-  margin-top: auto; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  margin-top: auto; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 }
 /* S3: Continue is a footer that always shows; long feedback scrolls above it. */
 .fb > .fb-body {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: -4px;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 4px 4px; margin: -8px -4px -4px;   /* S46 B: the "?" and its ring are not cut */
 }
 .fb[data-open] { max-height: 80vh; max-height: 80dvh; }
 .fb:not([data-open]) > .fb-body { padding-bottom: 6px; margin-bottom: -6px; }   /* the 44 px mark reaches just under a one-line sheet: no scroll for that */
@@ -143,8 +143,8 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
 }
-.fb-extra { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
-.fb-extra[hidden] { display: none; }
+.fb .fb-extra { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.fb .fb-extra[hidden] { display: none; }
 .fb > .fb-actions { flex: none; }
 .lesson-stage .kiv-cut { visibility: hidden; }
 .lesson-stage .kiv-fold { display: none; }
@@ -181,13 +181,12 @@
 .fb-right { background: var(--right-bg); border-color: var(--right); }
 .fb-close { background: var(--close-bg); border-color: var(--close); }
 .fb-wrong { background: var(--wrong-bg); border-color: var(--wrong); }
-.fb-body { display: flex; flex-direction: column; gap: 8px; }
+.fb-body { display: flex; flex-direction: column; gap: 4px; }
 .fb-head { display: flex; flex-wrap: wrap; align-items: center; }
 .fb-head > .fb-state { flex: 1 1 0; }
-.fb-head > .conf-mark-wrap > .conf-mark { margin-block: -6px; }
+.fb-head > .conf-mark-wrap > .conf-mark { margin-block: -8px; }
 .fb-head > .conf-mark-wrap > .conf-help { padding-top: 4px; }
 .fb-head > .fb-again { flex: none; margin-block: -6px; }   /* S40: beside "Correct": no row of its own */
-.fb > .fb-body:has(> .fb-head > .fb-again) { padding-top: 6px; margin-top: -6px; }   /* its ring is not cut */
 .fb-body > * { flex: none; }
 /* S39 L5: a sound button is a button on every sheet colour */
 .fb .audio-btn { border: 2px solid var(--primary); background: var(--surface); color: var(--primary); }
@@ -198,7 +197,7 @@
 .fb-q-prompt { font-weight: 600; }
 .fb-q-prompt .te { font-size: var(--te-sm); line-height: 1.5; }
 .fb-state { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--en-h2); line-height: var(--en-h2-lh); outline: none; }
-.fb-state .fb-icon { width: min(2rem, 48px); height: min(2rem, 48px); }
+.fb-state .fb-icon { width: min(1.75rem, 42px); height: min(1.75rem, 42px); }
 @media (max-width: 239.98px) { .fb-state { gap: 6px; font-size: 1.0625rem; } .fb-state .fb-icon { width: 20px; height: 20px; } }   /* a phone zoomed in: the verdict on one line, so the answer is in sight */
 .fb-right .fb-state { color: var(--right); }
 .fb-close .fb-state { color: var(--close); }
@@ -208,17 +207,12 @@
 .fb-answer .stack-row { align-items: flex-start; flex-wrap: nowrap; }
 .fb-answer .stack-row > .stack { min-width: 0; }
 /* S35 (UX-03): a long answer closes up before the sheet may grow */
-.fb-tight { gap: 8px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-.fb-tight > .fb-body { gap: 4px; }
-.fb-tight .fb-body > .fb-answer .te { font-size: var(--te-md); }
+/* S46: a phone with room: the answer does not stick to the verdict (a right sheet stays within 30 % of the screen) */
+@media (min-height: 45em) and (max-width: 47.99em) { .fb:not(.fb-tight, .fb-right, [data-open]) > .fb-body { gap: 8px; } }
+@media (min-height: 48em) and (max-width: 47.99em) { .fb-right:not(.fb-tight, [data-open]) > .fb-body { gap: 9px; } }
+.fb-tight > .fb-body { gap: 2px; }
+.fb-tight .fb-body > .fb-answer .te:not(.te-xl) { font-size: max(28px, var(--te-md)); }   /* S46 B: large text gives way, never under the normal size */
 .fb.fb-tall:not([data-open]) { max-height: 60vh; max-height: 60dvh; }
-/* S45 E: large answers above, and the right one is marked there: the label is only read out, sound, letters and meaning share a line */
-.fb.fb-brief:not([data-open]) .fb-answer > .caption { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fb.fb-brief:not([data-open]) .fb-answer .stack { flex-flow: row wrap; align-items: baseline; column-gap: 10px; }
-.fb.fb-brief:not([data-open]) .fb-answer .stack > .en { margin-top: 0; }
-.fb.fb-brief:not([data-open]) .fb-why { line-height: 1.45; }
-.fb.fb-brief:not([data-open]) .fb-answer .te { line-height: 1.5; }
-.fb.fb-brief:not([data-open]) .fb-answer .tew-word { display: inline-flex; flex-flow: row wrap; align-items: baseline; column-gap: 10px; }
 /* text at 200 % on a small phone: the right answer still shows without a scroll */
 .fb.fb-max:not([data-open]) { max-height: 85vh; max-height: 85dvh; }
 /* S43 U2: short of room, the question said again and the romanization in brackets in the reason fold first (S44 C3: that of the answer never does); "More" brings them back. The reason never does. */
@@ -242,17 +236,28 @@
 /* design 2 #12, S41 M5: Telugu and its romanization read as one block, nearer to each other than to the next line; the play
    button stands in the middle of the Telugu line (--tl), also where that line is lower than the button */
 .fb-line .te, .fb-answer .te, .fb-part .te { line-height: 1.35; padding-block: 0; }
-.fb-answer .stack-row { --tl: calc(1.35 * var(--te-md)); }
+.fb-answer .stack-row { --tl: calc(1.35 * max(28px, var(--te-md))); }
 .fb-answer .stack-row:has(.te-lg) { --tl: calc(1.35 * var(--te-lg)); }
-.fb-answer .stack-row:has(.te-xl) { --tl: calc(1.35 * var(--te-xl)); }
+.fb-tight .fb-body > .fb-answer .stack-row:has(.te-lg) { --tl: calc(1.35 * max(28px, var(--te-md))); }
+/* S46 B: one form for every answer: label, sound and script in one row, the romanization under the script, the meaning under
+   that. Words are 28 px, a letter 48 px, larger with larger text. */
+.fb-body > .fb-answer .te.te-md { font-size: max(28px, var(--te-md)); }
+.lesson .fb-answer .te.te-xl { font-size: max(48px, var(--te-xl)); font-weight: 400; }
+.fb-answer .stack-row:has(.te-xl) { --tl: calc(1.2 * max(48px, var(--te-xl))); }
+.fb-answer .stack-row:has(.te-xl) > :not(.stack) { margin-top: max(0px, calc((var(--tl) - 48px) / 2)); }
 .fb-answer .stack-row:has(> .audio-pair) > .stack { padding-top: max(0px, calc((48px - var(--tl)) / 2)); }
-.fb-answer .stack > .en { margin-top: 4px; }
+/* the button stands out of its line, above and below: the label then starts over the script, clear of it */
+.fb-body > .fb-answer > .stack-row > .audio-one { margin-top: calc((var(--tl) - 48px) / 2); }
+.fb-body > .fb-answer > .stack-row:has(> .audio-one) > .stack { padding-top: 0; }
+.fb-body > .fb-answer:has(> .stack-row > .audio-one) > .caption { margin-inline-start: 60px; }
+.fb-body > .fb-answer > .caption, .fb-body > .fb-answer .stack :is(.rom, .en) { line-height: 1.3; }
+.fb-answer .stack > .en { margin-top: 0; }
 /* a Telugu word in a sentence does not push its lines apart */
-.fb-why { line-height: 1.6; }
+.fb-why { line-height: 1.45; }
 .lesson .fb-why .te { line-height: 1; padding-block: 0; }
-.fb-answer .stack, .fb-wrote .stack { gap: 2px; }
-.lesson .fb-answer .te.te-xl, .lesson .fb-answer .te.te-lg, .lesson .fb-answer .te.te-md, .lesson .fb-answer .te.te-sm { line-height: 1.35; padding-block: 0; }   /* the sound sits right under its glyph */
-.fb-answer[data-of="letter"] .stack-row { align-items: center; }
+.fb-answer .stack, .fb-wrote .stack { gap: 0; }
+.lesson .fb-answer .te.te-lg, .lesson .fb-answer .te.te-md, .lesson .fb-answer .te.te-sm { line-height: 1.35; padding-block: 0; }   /* the sound sits right under its glyph */
+.lesson .fb-answer .te.te-xl { line-height: 1.2; padding-block: 0; }
 .fb-answer .rom, .fb-line .rom { margin-top: 0; }
 .fb-mark { border-radius: 0; border-bottom: 3px solid currentColor; position: relative; padding-inline: 0; }
 .fb-mark::after { content: "▲"; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); font-family: var(--font-ui); font-size: .625rem; line-height: 1; }
@@ -271,7 +276,7 @@
 .fb-line:not(:has(.fb-mark)) { padding-bottom: 0; }
 .fb-built .fb-line { display: inline-block; max-width: 100%; vertical-align: baseline; }   /* S39 L11: in the sentence */
 .fb-typed { margin: 0; }
-.fb-note { margin: 0; color: var(--ink); }
+.fb-note, .fb-shape { margin: 0; color: var(--ink); }
 /* S26 rule 2: the one sentence that says what was wrong */
 .fb-why { margin: 0; color: var(--ink); }
 .fb-why .rom { color: var(--ink-2); }
@@ -301,6 +306,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .fb-right .fb-icon { animation: fb-tick .18s cubic-bezier(.2, .8, .3, 1.3); }
   .fb-right .fb-answer { animation: fb-drop .18s ease-out; }
+  .fb-right.fb-five .fb-icon { animation: fb-tick-five .32s cubic-bezier(.2, .8, .3, 1.6); }   /* S46 B: five right in a row */
+  @keyframes fb-tick-five { from { transform: scale(.2); } 60% { transform: scale(1.25); } }
   @keyframes fb-tick { from { transform: scale(.5); } }
   @keyframes fb-drop { from { transform: translateY(-4px); } }
 }
@@ -333,10 +340,13 @@
 /* S39 L7: a short screen: the drawing gives way before anything is cut by the bar (endAtRest in ex/common.js) */
 [data-rest="1"] .end-art { width: 96px; height: 96px; }
 [data-rest="2"] .end-art { width: 64px; height: 64px; }
-[data-rest="2"] .sum-head { gap: 4px; }
-[data-rest="2"] .sum-hero { gap: 8px; padding-block: 12px; }
+[data-rest="3"] .end-art { width: 44px; height: 44px; }
+[data-rest="3"].lesson-summary { gap: 8px; }
+:is([data-rest="2"], [data-rest="3"]) .sum-head { gap: 4px; }
+:is([data-rest="2"], [data-rest="3"]) .sum-hero { gap: 8px; padding-block: 12px; }
 [data-rest="2"] .sum-can + .sum-tonight { padding-top: 8px; }
-.sum-title { margin: 0; text-wrap: balance; }
+.sum-title, .sum-round { margin: 0; text-wrap: balance; }
+.sum-round { color: var(--ink-2); }
 .sum-title:focus { outline: none; }
 .two[data-part="end"] > .lesson-top { display: none; }
 .sum-hero { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
@@ -387,10 +397,12 @@
 .sum-letter .stack { gap: 0; }
 .lesson-summary .sum-letter .te.te-lg { line-height: 1.5; padding-block: 0; }
 /* design 3 #7: Continue stays reachable without scrolling (a sticky bar at the bottom of the screen) */
-.sum-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; position: sticky; bottom: 0; z-index: 2;
+.sum-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; position: sticky; bottom: 0; z-index: 2;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
 .sum-actions .btn { width: 100%; max-width: 360px; }
-.sum-actions .btn-quiet, .sum-ways .btn { min-height: 48px; text-decoration: underline; text-underline-offset: 3px; }
+/* S46 B: the second button is outlined and as tall as the first (a conversation's too); a third way on is a link */
+.sum-actions .btn-quiet { min-height: 52px; padding-inline: 16px; background: var(--surface); color: var(--ink); border-color: var(--border); }
+.sum-ways .btn { min-height: 48px; text-decoration: underline; text-underline-offset: 3px; }
 .sum-ways { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .sum-ways:empty { display: none; }
 .sum-ways .btn { width: auto; border-color: transparent; background: none; color: var(--primary); padding-inline: 8px; }
@@ -430,6 +442,11 @@
   .fb-actions .btn { min-width: 0; flex: 1; }
   .fb-answer .stack-row { flex-wrap: wrap; column-gap: 8px; }
   .fb-answer .stack-row > .stack { flex: 1 1 min-content; }   /* beside its sound when the word fits there */
+  /* S46 B: a phone zoomed in to 200 %: the word as large as before, so it stands in sight beside its sound */
+  .fb-body > .fb-answer:has(> .stack-row > .audio-one) > .caption { margin-inline-start: 0; }
+  .lesson .fb .fb-body > .fb-answer .te:not(.te-xl) { font-size: var(--te-md); }
+  .lesson .fb .fb-body > .fb-answer .stack-row:not(:has(.te-xl)) { --tl: calc(1.35 * var(--te-md)); }
+  .lesson .fb .fb-body > .fb-answer > .stack-row > .audio-one { margin-top: 0; }
 }
 
 /* design 2 #2 / design 3 F5: the "More below" cue sits in the actions row, beside Continue, at every size;

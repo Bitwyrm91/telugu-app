@@ -32,3 +32,9 @@
 .unsent { margin: 0 0 16px; color: var(--ink-2); }
 .set-import-status:has(.data-confirm) { align-self: stretch; justify-self: stretch; width: 100%; box-sizing: border-box; }
 .import-text { margin: 0; }
+
+/* S46: Progress, the rest day in the row of the last 14 days, and the line that says what the sign means */
+span.st-rest-mark { border-color: var(--ink-2); background: var(--surface-2); color: var(--ink); }
+.st-rest { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-2); font-size: var(--en-small); line-height: var(--en-small-lh); }
+.st-rest .icon { flex: none; width: 1.125rem; height: 1.125rem; color: var(--ink); }
+.st-rest > span { min-width: 0; overflow-wrap: break-word; }

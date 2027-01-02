@@ -299,3 +299,31 @@ a.more-node { border: 2px solid var(--primary); }
 .today { container-type: inline-size; }
 @container (max-width: 19.5rem) { .today .today-save .today-save-btn { margin-inline-start: 48px; } }
 @container (max-width: 12rem) { .today .today-save .today-save-btn { margin-inline-start: -4px; } }
+
+/* S46: the unit's small kolam */
+.unit-mark { display: block; }
+.unit-mark path, .unit-mark circle { fill: none; stroke: var(--ink-2); stroke-width: 1.25; }
+.unit-mark [data-lit] { fill: var(--primary); stroke: var(--primary); }
+
+/* S46: the phrase to say tonight: quieter than the card above it */
+.tonight { margin: 0 0 8px; padding: 4px 4px 4px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.tonight-head { display: flex; align-items: center; gap: 4px; }
+.tonight-h { flex: 1 1 0; min-width: 0; margin: 0; font-size: var(--en-body, 1rem); line-height: 1.4; font-weight: 600; overflow-wrap: break-word; }
+.tonight-h:focus, .tonight-said:focus { outline: none; }
+.tonight-fold, .tonight-close { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; background: none; border: 0; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; }
+.tonight-fold { justify-content: space-between; gap: 8px; width: 100%; text-align: start; }
+.tonight-fold > span { min-width: 0; overflow-wrap: break-word; }
+.tonight-chev { flex: none; width: 1.125rem; height: 1.125rem; color: var(--ink-2); }
+.tonight-fold[aria-expanded="true"] .tonight-chev { transform: rotate(180deg); }
+.tonight-close { flex: none; justify-content: center; width: 44px; color: var(--ink-2); }
+.tonight-close .icon { width: 1.125rem; height: 1.125rem; }
+.tonight-fold:focus-visible, .tonight-close:focus-visible { outline: 3px solid var(--primary); outline-offset: -2px; }
+.tonight-body { padding: 0 12px 12px 0; }
+.tonight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tonight-words { flex: 1 1 9rem; min-width: 0; display: grid; gap: 2px; }
+.tonight-words > * { margin: 0; min-width: 0; overflow-wrap: break-word; }
+.tonight-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tonight-ask .btn { flex: 1 1 7rem; min-height: 44px; }
+.tonight-said { margin: 0 0 8px; padding: 10px 16px; color: var(--ink-2); }
+@media (min-width: 720px) { .tonight { padding-inline-start: 24px; } .tonight-ask .btn { flex: 0 1 9rem; } .tonight-said { padding-inline: 24px; } }
+@media (max-width: 14.99875em) { .tonight { padding-inline-start: 10px; } }

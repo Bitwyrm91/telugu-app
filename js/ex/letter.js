@@ -17,6 +17,7 @@
 import { teNode } from '../ui/te.js';
 import * as audio from '../audio.js';
 import * as content from '../content.js';
+import { compareButton } from '../ui/compare-button.js';   // S46 A
 import {
   h, ensureStyles, makeCtx, audioButtons, autoplay, confidenceMark, title, actionBar, moreBelow, showVerdict,
   numberKeys, radioKeys, showOrder, icon, shortcutOk, hasAudio, NO_AUDIO_HINT, builtClip,
@@ -149,7 +150,7 @@ export function lookalikeCard(l, other, cx) {
     h('p', { class: 'lc-rom', text: x.rom || '' }),
     audioButtons(x, cx, { label: `Play ${x.rom || 'letter'}`, one: true }));
   return h('div', { class: 'lookalike', 'data-card': '', 'data-group': l.confusable },
-    h('h3', { class: 'la-title', text: 'Easy to mix up' }),
+    h('div', { class: 'la-head' }, h('h3', { class: 'la-title', text: 'Easy to mix up' }), compareButton(other, l, cx)),
     h('div', { class: 'la-wells' },
       side(other, false),
       h('span', { class: 'la-ne', 'aria-hidden': 'true', text: '≠' }),

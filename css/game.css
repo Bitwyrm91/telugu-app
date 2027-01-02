@@ -118,8 +118,14 @@
   will-change: transform; text-align: center;
 }
 .game-chip .te { color: var(--ink); padding-block: 0; }
-.game-chip-te { font-size: calc(min(var(--te-lg), 11vw) * var(--fs-c, 1)); line-height: 1.5; }
-.game-chip-te.is-letter { font-size: calc(min(2rem, 14vw) * var(--fs-c, 1)); line-height: 1.5; }
+/* S46 B: with larger text --fs-c brings the words back, but never under their size at 100 % (the
+   middle value is 0 at the normal text size: there they give way a little as before) */
+.game-chip-te { font-size: max(min(28px, 11vw, (1rem - 16px) * 99), calc(min(var(--te-lg), 11vw) * var(--fs-c, 1))); line-height: 1.5; }
+@media (min-width: 820px) { .game-chip-te { font-size: max(min(32px, (1rem - 16px) * 99), calc(var(--te-lg) * var(--fs-c, 1))); } }
+.game-chip:not(.is-boss):has(> .game-chip-te) {   /* ... so two that meet give way at their sides instead */
+  padding-inline: max(4px, 12px - (1 - var(--fs-c, 1)) * 18px); border-radius: max(16px, 30px - (1 - var(--fs-c, 1)) * 32px);
+}
+.game-chip-te.is-letter { font-size: max(min(32px, 14vw, (1rem - 16px) * 99), calc(min(2rem, 14vw) * var(--fs-c, 1))); line-height: 1.5; }
 .game-chip-en { font-size: calc(min(1.375rem, 8vw) * var(--fs-c, 1)); line-height: 1.25; font-weight: 600; }
 .game-chip.is-tap { pointer-events: auto; cursor: pointer; font: inherit; opacity: 0.72; }
 .game-chip.is-tap.is-aim { opacity: 1; outline: 3px solid var(--ink); outline-offset: 3px; }

@@ -12,6 +12,7 @@
 //                                        does not end the run
 //   longest(streak)                      the longest run, by the same rule
 //   practised(streak, today)             every day ever practised, up to today: it never falls (S38)
+//   restDays(streak, today)              the dates of all its rest days, also in earlier runs (S46)
 //   restUsed(streak, today)              true when the live run used its rest day in the last 7 days
 //   goalToday(streak, progress, goal, today) -> {done, goal}   done = streak.count[today]
 //   record(streak, now, {xp, secs, count = 1, cards = 0, clear = false})   a new streak with one finished
@@ -88,6 +89,22 @@ export const practised = (streak, today) => days(streak).filter(d => d <= today)
 export function restUsed(streak, today) {
   const w = walk(days(streak).filter(d => d <= today), today, true);
   return w.run > 0 && w.rest !== null && w.rest > addDays(today, -REST_WINDOW);
+}
+
+/**
+ * S46: the dates of the rest days, for the row of days on Progress: a missed day that the run went over. The rule is
+ * walk()'s own, one in any 7 days. A missed day with the run broken right after it was no rest day.
+ */
+export function restDays(streak, today) {
+  const list = days(streak).filter(d => d <= today), set = new Set(list), out = [];
+  let run = 0, rest = null, waits = null;
+  for (let d = list[0]; d && d <= today; d = addDays(d, 1)) {
+    if (set.has(d)) { run++; if (waits) out.push(waits); waits = null; continue; }
+    if (!run || d === today) continue;
+    if (rest === null || addDays(rest, REST_WINDOW) <= d) { rest = d; waits = d; }
+    else { run = 0; rest = null; waits = null; }
+  }
+  return waits ? [...out, waits] : out;
 }
 
 /** {done, goal}: sessions finished today (lessons + letter lessons + reviews) against settings.goal. */

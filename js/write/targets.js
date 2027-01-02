@@ -90,6 +90,26 @@ export function nearTexts(kind, text, letters = []) {
   out.delete(text);
   return [...out];
 }
+/** S46 D: every other thing the ink of one item may be, for whichLetter (match.js) -> [text]
+ *    a letter: itself and each of its look-alikes with every sign, and every consonant with the mark that `mark` names (ం)
+ *    a consonant with a sign: the same sign on every consonant, the same consonant with every sign and bare, every letter
+ *    a joined letter: every other joined letter, and each of its two letters alone */
+export function heldTexts(text, letters = [], alike = []) {
+  const cps = [...String(text || '')], one = (...type) => letters.filter(l => l && type.includes(l.type) && l.glyph).map(l => l.glyph.replace('◌', '')).filter(g => [...g].length === 1);
+  const cons = one('consonant'), signs = one('sign', 'mark', 'final'), out = new Set();
+  if (cps.length === 1) {
+    for (const c of [text, ...alike]) if (cons.includes(c)) for (const g of signs) out.add(c + g);
+    for (const c of cons) out.add(c + 'ం');
+  } else if (cps.length === 2 && cons.includes(cps[0])) {
+    for (const g of cons) out.add(g + cps[1]);
+    for (const g of signs) out.add(cps[0] + g);
+    for (const x of [...nearTexts('syllable', text, letters), cps[0], ...wholeLetters(letters)]) out.add(x);
+  } else if (cps.length === 3 && cps[1] === VIRAMA) {
+    for (const x of [...nearTexts('cluster', text, letters), cps[0], cps[2]]) out.add(x);
+  }
+  out.delete(text);
+  return [...out];
+}
 /** The targets of nearTexts, made once (getTarget keeps them), a few milliseconds at a time: the screen can draw and
  *  take a touch in between. t: the asked item's target; a near look-alike is not drawn again in its frame. */
 const pause = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });

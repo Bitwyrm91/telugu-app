@@ -25,16 +25,16 @@ import * as store from '../store.js';
 import * as content from '../content.js';
 import { teNode } from './te.js';
 import { shownLetter } from '../aksharas.js';   // design 2 A1: a sign is shown on its carrier
-import { h } from '../ex/common.js';
+import { h, ensureStyles, makeCtx, teWords, audioButtons, hasAudio } from '../ex/common.js';
 import { localDate, savedRuns, loadResume } from '../session.js';
 import * as streaks from '../streak.js';
 import * as pick from '../reviewpick.js';
-import { plan, learnFacts, daysAway, writeTurn, talkTurn, dayOf, writeLeft, AWAY_DAYS, PILE } from '../today.js'; // S33 1-4
+import { plan, learnFacts, daysAway, writeTurn, talkTurn, dayOf, writeLeft, weakToday, tonightOf, AWAY_DAYS, PILE } from '../today.js'; // S33 1-4
 import { nextGain, ownWords } from '../reading.js';   // S44 B4, B5
 import { isDone, lessonDone } from '../talk.js';
-import { WEAK_BELOW } from '../earned.js';
+import { WEAK_BELOW, lessonEarned } from '../earned.js';
 import { partMissing, retryPart } from './load-failed.js'; // S37: "Unit 2 could not load."
-import { endArt } from './end-art.js';
+import { meaning } from './meaning.js';
 import { emptyKolam } from './kolam.js';
 import { homeExtras } from './home-notices.js'; // F5/F7: update line, save reminder
 import { dataStyles } from './data-views.js';
@@ -78,6 +78,8 @@ const ICONS = {
   letters: `<rect x="4" y="4" width="16" height="16" rx="4" ${S}/><path d="M9 15.5l3-7.5 3 7.5M10 13h4" ${S}/>`,
   shield: `<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z" ${S}/>`,
   house: `<path d="M4 11.5L12 5l8 6.5" ${S}/><path d="M6.5 10v9h11v-9M10.5 19v-5h3v5" ${S}/>`,
+  cross: `<path d="M6 6l12 12M18 6L6 18" ${S}/>`,
+  down: `<path d="M6 9.5l6 6 6-6" ${S}/>`,
   stats: `<path d="M5 20V12M10 20V6M15 20v-9M20 20V9" ${S}/>`,
 };
 function icon(name, cls = '') {
@@ -292,11 +294,33 @@ function sideNode(n, isNext, cont) {
   return row;
 }
 
+/**
+ * S46: the unit's kolam at the size of a header. The big one (ui/end-art.js) is drawn with crossing lines, which run
+ * together this small: here one petal round a dot for each lesson, whole when it is finished, a thin line when not.
+ */
+const MARK_PETALS = 10;
+function unitMark(done, total) {
+  const n = Math.max(3, Math.min(MARK_PETALS, total)), full = done >= total;
+  const lit = full ? n : Math.min(n - 1, Math.max(done ? 1 : 0, Math.floor(n * done / total)));
+  const w = Math.min(6.4, 13 * Math.tan(Math.PI / n));   // half as wide as its place allows, so two never touch
+  const node = (tag, attrs) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) if (v !== null) e.setAttribute(k, v);
+    return e;
+  };
+  const s = node('svg', { viewBox: '0 0 44 44', width: 44, height: 44, class: 'unit-mark', 'aria-hidden': 'true', focusable: 'false', 'data-lit': lit, 'data-of': n });
+  const f = x => Number(x.toFixed(2));
+  const petal = `M22 ${22 - 6.5} C${f(22 - w * 0.5)} ${22 - 9} ${f(22 - w)} ${22 - 11.5} ${f(22 - w)} ${22 - 14.5} A${f(w)} ${f(Math.min(w, 5.5))} 0 0 1 ${f(22 + w)} ${22 - 14.5} C${f(22 + w)} ${22 - 11.5} ${f(22 + w * 0.5)} ${22 - 9} 22 ${22 - 6.5}Z`;
+  for (let i = 0; i < n; i++) s.append(node('path', { d: petal, transform: `rotate(${f(i * 360 / n)} 22 22)`, 'data-lit': i < lit ? '' : null }));
+  s.append(node('circle', { cx: 22, cy: 22, r: 3, 'data-lit': full ? '' : null }));
+  return s;
+}
+
 function unitHeader(u) {
   const title = `Unit ${u.n ?? ''}`.trim();
   return h('div', { class: 'unit-card', 'data-unit': u.id, 'data-open': String(u.open) },
     // S38: the unit's own kolam, one loop per finished lesson; the line beside it says the same in words
-    u.open && u.total ? h('span', { class: 'unit-art' }, endArt({ done: u.done, total: u.total, size: 'small' })) : null,
+    u.open && u.total ? h('span', { class: 'unit-art' }, unitMark(u.done, u.total)) : null,
     h('div', { class: 'unit-text' },
       h('h2', { class: 'unit-kicker', text: title }),
       h('p', { class: 'unit-title', text: u.title || '' }),
@@ -395,14 +419,19 @@ export function talkPicks(index, progress, today = localDate(new Date())) {
   };
 }
 
+const isoDay = iso => localDate(new Date(/T/.test(iso) ? iso : `${iso}T12:00`));   // the learner's own date of a finish
+const lessonAny = (id, units, letters) => lessonOf(id, units) || letterLessonList(letters).find(l => l.id === id) || null;
+// S46: "Greetings, once more"
+const againFacts = (o, units, letters) => o && { ...o, steps: stepsOf(o.id, letters, units) };
+
 async function todayPlan({ index, letters, units, model, run, st, ids }) {
   const settings = store.get('settings') || {};
   const progress = store.get('progress') || {};
   const s = store.get('streak') || {};
   const today = localDate(new Date());
   const words = model.units.flatMap(u => u.nodes).filter(n => n.kind === 'lesson');
-  const order = [...words.map(n => ({ id: n.id, key: 'lesson', title: n.title })),
-    ...model.letterLessons.map(n => ({ id: n.id, key: 'letters', title: lettersName(n.num) }))];
+  const order = [...words.map(n => ({ id: n.id, key: 'lesson', title: n.title, href: n.href })),
+    ...model.letterLessons.map(n => ({ id: n.id, key: 'letters', title: lettersName(n.num), href: n.href }))];
   const nextWord = words.find(n => n.state === 'open') || null;
   const nextLetters = model.letterLessons.find(n => n.state === 'open') || null;
   const w = nextWord && lessonOf(nextWord.id, units);
@@ -419,7 +448,7 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
   const facts = {
     run, today, day, anyway,
     lessonWaits: !day && !!(stored && Array.isArray(stored.items) && stored.items.some(x => x && x.k === 'lesson')),
-    beside: nextWord ? nextWord.title : null,
+    again: againFacts(weakToday(progress, order, today, isoDay, id => lessonEarned(lessonAny(id, units, letters), { progress, cards })), units, letters),
     gain: nextWord || partial ? null : gainOf(`l${model.letterLessons.filter(n => n.state === 'done').length}`, nextGain(items, { cards, letters: progress.letters, lessons: letterLessonList(letters), done: progress.lessons, reads: settings.reads })),
     due: { total: review.due, words: review.words, letters: review.letters, now: pick.dueIds(cards, ids).length },
     piled: pick.pileDays(cards, ids, s.cards, new Date(), PILE),
@@ -427,7 +456,7 @@ async function todayPlan({ index, letters, units, model, run, st, ids }) {
     lesson: nextWord && { title: nextWord.title, href: nextWord.href, steps: w && w.steps, can: w && w.can },
     letters: nextLetters && { title: lettersName(nextLetters.num), href: nextLetters.href,
       te: glyphsOf(nextLetters, letters) || null, steps: stepsOf(nextLetters.id, letters, units) },
-    ...learnFacts(progress, order, today, iso => localDate(new Date(/T/.test(iso) ? iso : `${iso}T12:00`)), s.days || []),
+    ...learnFacts(progress, order, today, isoDay, s.days || []),
     reviewed: (s.cards && s.cards[today]) || 0,
     reads: !!settings.reads,
     allDone: !nextWord,
@@ -529,6 +558,69 @@ function todayCard(plan) {
         g.met ? null : h('span', { class: 'home-goal-bar', 'aria-hidden': 'true' }, fill)),
       g.more ? h('p', { class: 'home-goal-more', text: g.more }) : null,
       p.streak.rest ? h('p', { class: 'home-rest', text: '1 rest day used this week' }) : null));
+}
+
+// ---- "Say it tonight" (S46) ----------------------------------------------------------------------
+// The phrase from the end of today's lesson comes back here: that day as it was, the two days after as a question.
+// No count, no reward. Kept: the phrase, the day and the answer (progress.tonight).
+
+function tonightNow(units, today) {
+  const all = units.filter(Boolean), items = new Map(all.flatMap(u => (u.items || []).map(it => [it.id, it])));
+  // the end screen shows it with its sound: one that has none, or is not sure, does not come back
+  const fits = it => !!it && hasAudio(it) && it.confidence !== 'low';
+  const lessons = all.flatMap(u => (u.lessons || []).map(l => ({ id: l.id, tonight: fits(items.get(l.tonight)) ? l.tonight : null })));
+  const t = tonightOf(store.get('progress'), lessons, today, isoDay);
+  return t && { ...t, it: items.get(t.id) };
+}
+
+/** Puts the card under Today. Folded to its one line when it would push the next lesson out of the first screen. */
+function placeTonight(el, t, today) {
+  const after = el.querySelector('.today');
+  if (!t || !after) return;
+  let state = t, fold = false, open = true;
+  const card = h('section', { class: 'tonight', 'aria-labelledby': 'tonight-h', 'data-tonight': t.id });
+  const answer = a => {
+    const p = store.get('progress') || {};
+    store.set('progress', { ...p, tonight: { id: t.id, day: today, a } });
+    if (a === 'later') { state = { ...t, ask: false, later: true }; draw(); card.querySelector('#tonight-h').focus(); return; }
+    if (a === 'yes') {
+      const said = h('p', { class: 'tonight-said', tabindex: '-1', text: 'You said it.' });
+      card.replaceWith(said); said.focus({ preventScroll: true });
+      return;
+    }
+    card.remove();
+    const title = el.querySelector('.screen-title');
+    if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+  };
+  const words = () => state.ask ? 'Did you say it?' : state.later ? 'Say this tonight' : t.weak ? 'Say this together with your partner tonight' : 'Say this to your partner tonight';
+  function draw() {
+    const cx = makeCtx({}), it = t.it;
+    const head = h('h2', { class: 'tonight-h', id: 'tonight-h', tabindex: '-1' });
+    if (fold) {
+      const b = h('button', { type: 'button', class: 'tonight-fold', 'aria-expanded': String(open), 'aria-controls': 'tonight-body' }, h('span', { text: words() }), icon('down', 'tonight-chev'));
+      b.addEventListener('click', () => { open = !open; b.setAttribute('aria-expanded', String(open)); body.hidden = !open; });
+      head.append(b);
+    } else head.textContent = words();
+    const close = h('button', { type: 'button', class: 'tonight-close', 'aria-label': 'Close this phrase' }, icon('cross'));
+    close.addEventListener('click', () => answer('closed'));
+    const pick = (text, a) => { const b = h('button', { type: 'button', class: 'btn btn-secondary', text }); b.addEventListener('click', () => answer(a)); return b; };
+    const body = h('div', { class: 'tonight-body', id: 'tonight-body' },
+      h('div', { class: 'tonight-row' }, audioButtons(it, cx, { one: true, label: `Play ${it.en}` }),
+        h('div', { class: 'tonight-words' }, teWords(it, cx, 'te-md'), h('p', { class: 'en', text: meaning(it) }))),
+      state.ask ? h('div', { class: 'tonight-ask' }, pick('Yes', 'yes'), pick('Not yet', 'later')) : null);
+    body.hidden = !open;
+    card.replaceChildren(h('div', { class: 'tonight-head' }, head, close), body);
+  }
+  draw();
+  const next = el.querySelector('.home-path .is-next') || el.querySelector('.home-path .path-row');
+  const bar = document.getElementById('nav');
+  const room = innerHeight - (bar && bar.getBoundingClientRect().top > innerHeight / 2 ? innerHeight - bar.getBoundingClientRect().top : 0);
+  // the loading picture still stands above the screen here: its height does not count
+  const load = el.parentElement && el.parentElement.querySelector(':scope > .state-loading');
+  const above = load ? el.querySelector('.home-head').getBoundingClientRect().top - load.getBoundingClientRect().top : 0;
+  const seen = () => !!next && next.getBoundingClientRect().bottom + scrollY - above <= room, before = seen();
+  after.after(card);
+  if (before && !seen()) { fold = true; open = false; draw(); }
 }
 
 function glyphsOf(ll, letters) {
@@ -668,6 +760,8 @@ export async function render(el) {
     if (half && await canGoOn(r, half.key, ids)) { run = half; break; }
   }
   const today = await todayPlan({ index, letters, units, model, run, st, ids });
+  const now = localDate(new Date()), tonight = tonightNow(units, now);
+  if (tonight) await ensureStyles();   // ex.css: the Play button and the Telugu line, before the card is measured
 
   const builtIds = new Set(model.units.map(u => u.id));
   const path = h('div', { class: 'home-path', id: 'home-path', 'data-reads': String(!!settings.reads) });
@@ -701,6 +795,8 @@ export async function render(el) {
     async () => { el.replaceChildren(); await render(el); }));
   if (pm) el.querySelector('.today').after(pm);
   homeExtras(el, model.units); // F5/F7 (S12), S37: the update line under Today, the save reminder as its last row
+
+  placeTonight(el, tonight, now);
 
   if (tried) {
     const node = el.querySelector(`[data-kind][data-id="${CSS.escape(tried)}"][data-state="locked"]`);

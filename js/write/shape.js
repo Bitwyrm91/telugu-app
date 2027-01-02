@@ -206,7 +206,7 @@ export function prepareTarget({ mask, w, h, carrier = null }) {
   const th = thin(mask, w, h);
   const sk = prune(Uint8Array.from(th), w, h, SHAPE.spur);
   keepSmallParts(mask, th, sk, w, h);
-  const dtM = edt(mask, w, h), dtK = edt(sk, w, h);
+  let dtM = null, dtK = null;   // S46 D: made when asked for; a letter held against the ink by match.js needs only its centre-line
   const dtC = carrier ? edt(carrier, w, h) : null;
   const skel = [];                 // graded centre-line cells
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -232,7 +232,9 @@ export function prepareTarget({ mask, w, h, carrier = null }) {
   len = Math.max(len, skel.length * cell * 0.9);
   const skelPts = skel.map(i => [((i % w) + 0.5) * cell, (((i / w) | 0) + 0.5) * cell]);
   return {
-    w, h, cell, mask, sk, graded, skel, skelPts, dtM, dtK, len,
+    w, h, cell, mask, sk, graded, skel, skelPts, len,
+    get dtM() { return (dtM ||= edt(mask, w, h)); },
+    get dtK() { return (dtK ||= edt(sk, w, h)); },
     bbox: skel.length ? [x0, y0, x1, y1] : [0, 0, BOX, BOX],
     hasCarrier: !!carrier,
   };

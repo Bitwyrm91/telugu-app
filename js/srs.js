@@ -1,11 +1,13 @@
 // Spaced repetition (SPECS S10 "srs.js"): a thin wrapper over the vendored
 // ts-fsrs 5.2.3 file (app/js/vendor/ts-fsrs.js, unchanged).
 //
-// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?, rd?, bt?}
+// Stored card (SPECS S3 `cards`): {fsrs: <ts-fsrs card>, lapses: n, last: <ISO time>, prod?, lt?, rd?, bt?, pw?}
 // S32: `prod` = ISO time of the last success from memory, `lt` = type of the last graded step.
 // S41: `rd` = ISO time the word was last asked for reading (optional; an older version drops it, nothing else changes).
 // S43: `bt` = how often it was built right from Telugu tiles, 1 or 2 (2 is enough; optional like `rd`). From 2 on its
 //      tiles come without the sound in Latin letters (ex/board.js).
+// S46: `pw` = days of waiting that the last answer from memory earned, 0 after a miss (optional; a card without it gets by
+//      with the days since `prod`).
 // The ts-fsrs card is kept JSON-safe: its dates (`due`, `last_review`) are ISO strings.
 import { fsrs, createEmptyCard, Rating, State } from './vendor/ts-fsrs.js';
 
@@ -18,6 +20,10 @@ const RATINGS = { again: Rating.Again, hard: Rating.Hard, good: Rating.Good };
 // S32 rule 2: a word never produced from memory comes back within this many days. Only the due date
 // is cut: the stability stays, so one success from memory gives the full interval.
 export const UNPRODUCED_MAX_DAYS = 10;
+// S46: a word that was produced once may be picked right as often as you like: until it is produced again each wait
+// is at most the one that answer earned, and all of them together twice that (always at least the days above). A date
+// that stood already is never brought forward by a right answer.
+const FROM_MEMORY = new Set(['typein', 'listen_type', 'bank_en_te', 'say_recall']);
 const DAY = 864e5;
 
 function toDate(now) {
@@ -143,11 +149,25 @@ export function grade(card, rating, now, { type, produced = false, read = false,
   if (rd) out.rd = rd;
   const bt = Math.min(BUILT_ENOUGH, builtTimes(card) + built);
   if (bt) out.bt = bt;
-  const cap = t.getTime() + UNPRODUCED_MAX_DAYS * DAY;
-  if (type && !String(type).startsWith('letter_') && !prod && new Date(out.fsrs.due).getTime() > cap) {
-    out.fsrs.due = new Date(cap).toISOString();
+  const due = Date.parse(out.fsrs.due), soon = t.getTime() + UNPRODUCED_MAX_DAYS * DAY;
+  if (r === Rating.Again) { if (card.prod) out.pw = 0; }
+  else if (produced) out.pw = Math.round(Math.max(0, due - t.getTime()) / DAY * 100) / 100;
+  else if (amount(card.pw) !== null) out.pw = card.pw;
+  if (type && !String(type).startsWith('letter_') && !produced && r !== Rating.Again) {
+    const at = Date.parse(prod), had = Date.parse(card.fsrs.due), earned = amount(card.pw) !== null ? card.pw * DAY : t.getTime() - at;
+    const cap = !prod ? soon : Math.max(soon, Math.min(t.getTime(), at + earned) + earned,
+      card.fsrs.state === State.Review ? had : 0);
+    if (due > cap) out.fsrs.due = new Date(cap).toISOString();
   }
   return out;
+}
+
+/** S46: its wait was cut because it was only picked: it is asked from memory when it comes back. */
+export function owed(card) {
+  const f = card && card.fsrs;
+  if (!f || f.state !== State.Review || !card.lt || FROM_MEMORY.has(card.lt) || String(card.lt).startsWith('letter_')) return false;
+  const wait = amount(f.scheduled_days) || 0, full = Date.parse(f.last_review) + wait * DAY;
+  return wait > UNPRODUCED_MAX_DAYS && full - Date.parse(f.due) > DAY / 2;
 }
 
 /** Days of stability; 0 for no card or one never graded. */

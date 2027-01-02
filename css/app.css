@@ -101,7 +101,7 @@
   --font-ui: 'Noto Sans';
 
   --te-hero: 4.5rem;     --te-hero-lh: 1.5;   /* weight 400 */
-  --te-xl: 2.25rem;      --te-xl-lh: 1.7;     /* weight 600 (400 in the letter grid) */
+  --te-xl: 2.25rem;      --te-xl-lh: 1.7;     /* weight 400 (S46) */
   --te-lg: 1.75rem;      --te-lg-lh: 1.7;
   --te-md: 1.375rem;     --te-md-lh: 1.7;
   --te-sm: 1.3125rem;    --te-sm-lh: 1.65;    /* smallest Telugu allowed */

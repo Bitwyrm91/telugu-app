@@ -2,12 +2,14 @@
 //
 //   render(exercise, el, onAnswer, ctx) -> controller {root, showResult(result), destroy()}
 //   sayStep(el, opts) -> the step itself, for a screen of its own (ui/talk.js)
+//   headStep(el, {item, cx, onDone}) -> the same phrase without speaking (S46): the English, "Show answer", then the Telugu
+//     with its sound. No microphone, no rating; the caller records it as skipped, never as said aloud.
 //
 // The learner sees the English, says it in Telugu (recording it when there is a microphone), taps
 // "Show answer", hears the model once and rates the try. Nothing is graded by machine, so onAnswer
 // gets the finished result and not an answer for grade.js:
 //   Not yet {correct: false, close: false}   Nearly {correct: false, close: true}   Got it {correct: true}
-//   "Can’t speak now" {skipped: true, quiet: true}: the caller leaves out the later speaking steps too.
+//   "Can’t speak now" {skipped: true, quiet: true}: the caller shows the later speaking steps as headStep.
 // All of them have self: true. The recording lives in memory until the step is left.
 //
 // For tests: root.dataset.part = ask | rate | done; .mic, .bytes and .played as in ex/speak.js.
@@ -26,6 +28,45 @@ const RATES = [
 
 const hasBoth = it => !!(it && it.audio && it.audio.f && it.audio.m);
 let altNext = 'f';
+
+/** S46: in place of a speaking step while the learner can't speak. */
+export function headStep(el, { item: it, cx, onDone }) {
+  ensureStyles();
+  speakStyles();
+  const root = h('section', { class: 'ex ex-say ex-say-head', 'data-type': 'say_head', 'data-part': 'ask' });
+  const pair = audioButtons(it, cx);
+  const answer = h('div', { class: 'say-answer', role: 'group', 'aria-label': 'Answer', tabindex: '-1', 'aria-hidden': 'true', inert: '' },
+    h('div', { class: 'stack' }, teWords(it, cx, String(it.te).trim().includes(' ') ? 'lg' : 'xl')), h('div', { class: 'stack-row say-sound' }, pair));
+  answer.style.visibility = 'hidden';
+  const wait = h('p', { class: 'say-wait', text: 'The answer shows here.' });
+  const btn = h('button', { type: 'button', class: 'btn btn-main say-show', text: 'Show answer' });
+  const bar = h('div', { class: 'ex-actions say-actions' }, btn);
+  let shownAt = 0;
+  btn.addEventListener('click', () => {
+    if (root.dataset.part === 'done') return;
+    if (root.dataset.part === 'rate') {
+      if (performance.now() - shownAt < 400) return;   // a double tap on "Show answer"
+      root.dataset.part = 'done'; audio.stop(); onDone(); return;
+    }
+    shownAt = performance.now();
+    root.dataset.part = 'rate';
+    wait.remove();
+    answer.style.visibility = '';
+    answer.removeAttribute('inert');
+    answer.removeAttribute('aria-hidden');
+    btn.textContent = 'Continue';
+    btn.classList.replace('say-show', 'say-next');
+    answer.focus({ preventScroll: true });
+    showAboveBar(answer, bar, root);
+    if (hasAudio(it) && soundOn(cx)) audio.play(it, { voice: cx.settings.voice || 'f', slow: !!cx.settings.slow }).then(() => pair.ok(), () => pair.fail());
+  });
+  root.append(h('h2', { class: 'ex-title', text: 'Say it in your head' }),
+    h('div', { class: 'ex-prompt speak-prompt say-card', 'data-card': '' },
+      h('div', { class: 'say-ask' }, politenessChip(it.register, { cx, answer: it.te, en: it.en }), h('p', { class: 'en en-prompt', text: it.en })),
+      h('div', { class: 'say-slot' }, wait, answer)), bar);
+  el.replaceChildren(root);
+  return { root, showResult() {}, destroy() { audio.stop(); } };
+}
 
 /**
  * opts: item, cx (makeCtx), title (null: none), voice and slow (one speaker's line; without them the

@@ -20,7 +20,7 @@
 
 import { rivals } from './grade.js';
 import { readableWords, readAt } from './reading.js';
-import { recallReady } from './srs.js';
+import { recallReady, owed } from './srs.js';
 
 const CHOICE_ROT = ['choice_te_en', 'choice_en_te', 'listen_choice'];
 const BANK_ROT = ['bank_te_en', 'bank_en_te', 'listen_bank'];
@@ -166,6 +166,9 @@ const byGap = (list, gap) => list.map(x => [gap(x), x]).sort((a, b) => a[0] - b[
 
 // "this (thing)" and "this (before a noun)" read the same without the note
 const bareEn = s => low(String(s ?? '').replace(/\([^)]*\)/g, ' ')).replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim();
+
+// S46: a word whose wait was cut because it was only picked is asked from memory (srs.owed; a kept run has the mark itself)
+const owes = c => !!c && (c.owed === true || owed(c));
 
 // ---- item exercises ------------------------------------------------------------------
 
@@ -393,6 +396,12 @@ function withAgain(list, ctx, seed, find) {   // a missed "Read this word" comes
  * as it was; a half-done one from before (`old`, session.thawCards) keeps the types it had. Only for an item met with its
  * meaning twice: an old one, or a new one after two of its steps. Never two right meanings.
  */
+function meaningEx(ctx, it, isNew, later) {
+  const said = new Set([it.te, ...(it.te_alt || [])].map(s => nfc(s).trim()));
+  const own = { ...ctx, cands: () => ctx.cands().filter(c => !later(c) && !sharesEn(it, c) && ![c.te, ...(c.te_alt || [])].some(s => said.has(nfc(s).trim()))) };
+  const ex = choiceEx(own, it, 'listen_choice', false, isNew);
+  return ex && { ...ex, meaning: true };
+}
 const HEARS = new Set(['listen_choice', 'listen_bank', 'listen_type']);
 const SHOWS_MEANING = new Set(['intro', 'choice_te_en', 'choice_en_te', 'bank_te_en', 'bank_en_te', 'typein', 'match', 'say_recall']);
 function withMeanings(list, ctx, seed, find, cards = null) {
@@ -403,7 +412,7 @@ function withMeanings(list, ctx, seed, find, cards = null) {
   list.forEach((ex, k) => {
     const id = (ex.itemIds || [])[0];
     if (ex.type === 'intro') shownAt.set(id, k);
-    if (cards && (cards[id] || {}).lt === 'listen_choice') return;   // never the last kind again (S32 rule 20)
+    if (ex.letters || cards && ((cards[id] || {}).lt === 'listen_choice' || owes(cards[id]))) return;   // never the last kind again (S32 rule 20)
     if ((ex.type === 'listen_choice' || (cards && HEARS.has(ex.type) && !(cards[id] || {}).old)) && find(id) && (ex.isNew === false || (met.get(id) || 0) >= 2)) able.push(k);
     if (ex.type === 'match') for (const p of ex.pairs || []) { if (p && p.t) saw(p.t.itemId); }
     else if (SHOWS_MEANING.has(ex.type)) saw(id);
@@ -415,13 +424,51 @@ function withMeanings(list, ctx, seed, find, cards = null) {
   for (const k of shuffle(able, rng).sort((a, b) => mind(list[a]) - mind(list[b]))) {
     if (left <= 0) break;
     if (mind(list[k]) && spare <= 0) break;
-    const it = find(list[k].itemIds[0]);
-    const said = new Set([it.te, ...(it.te_alt || [])].map(s => nfc(s).trim()));
-    const own = { ...ctx, rng, cands: () => ctx.cands().filter(c => !(shownAt.get(c.id) > k) && !sharesEn(it, c) && ![c.te, ...(c.te_alt || [])].some(s => said.has(nfc(s).trim()))) };
-    const ex = choiceEx(own, it, 'listen_choice', false, list[k].isNew);
+    const ex = meaningEx({ ...ctx, rng }, find(list[k].itemIds[0]), list[k].isNew, c => shownAt.get(c.id) > k);
     if (!ex) continue;
     if (mind(list[k])) spare--;
-    out[k] = { id: list[k].id, ...ex, meaning: true };
+    out[k] = { id: list[k].id, ...ex };
+    left--;
+  }
+  return out;
+}
+
+/**
+ * S46: from the third lesson on about one checked step in four is by ear. What is missing is made from steps the lesson
+ * has: known words first (their meaning by ear), then known words spelled from the sound and practice sentences built
+ * from it, then new words met twice with their text. As many steps as before, no kind twice for one item, and one step typed from
+ * its meaning stays. A random stream of its own, and a half-done lesson from before (cards.mix false) keeps its steps.
+ */
+const EAR_SHARE = 0.25;
+const BY_EAR = { choice_te_en: 'listen_choice', choice_en_te: 'listen_choice', bank_te_en: 'listen_bank', bank_en_te: 'listen_bank', typein: 'listen_type' };
+function withEar(list, ctx, seed, find) {
+  const checked = list.filter(ex => !['intro', 'pattern', 'say_recall', 'speak'].includes(ex.type)).length;
+  let left = Math.round(checked * EAR_SHARE) - list.filter(ex => HEARS.has(ex.type)).length;
+  if (left <= 0) return list;
+  const rng = mulberry32((Math.trunc(Number(seed) || 0) ^ 0x2545f491) >>> 0);
+  const met = new Map(), shownAt = new Map(), able = [], had = new Set(list.map(ex => `${(ex.itemIds || [])[0]}|${ex.type}`));
+  const saw = id => met.set(id, (met.get(id) || 0) + 1);
+  list.forEach((ex, k) => {
+    const id = (ex.itemIds || [])[0], it = find(id);
+    if (ex.type === 'intro') shownAt.set(id, k);
+    if (it && BY_EAR[ex.type]) {
+      const sentence = it.kind === 'sentence', bank = ex.type.startsWith('bank_');
+      const rank = ex.isNew === false ? (bank && !sentence ? 3 : ex.type === 'typein' ? 1 : 0) : sentence ? (ex.type === 'bank_te_en' ? 1 : 3) : (met.get(id) || 0) >= 2 && !bank ? 2 : null;
+      if (rank !== null) able.push({ k, it, rank });
+    }
+    if (ex.type === 'match') for (const p of ex.pairs || []) { if (p && p.t) saw(p.t.itemId); }
+    else if (SHOWS_MEANING.has(ex.type)) saw(id);
+  });
+  const out = list.slice(), own = { ...ctx, rng, say: false };
+  for (const { k, it } of shuffle(able, rng).sort((a, b) => a.rank - b.rank)) {
+    if (left <= 0) break;
+    const was = list[k], type = BY_EAR[was.type];
+    if (had.has(`${it.id}|${type}`) || (was.type === 'typein' && out.filter(ex => ex.type === 'typein').length < 2)) continue;
+    const ex = type === 'listen_choice' ? meaningEx(own, it, was.isNew, c => shownAt.get(c.id) > k)
+      : firstStep({ ...own, used: new Set() }, it, [type], was.isNew, true);
+    if (!ex || ex.type !== type) continue;
+    out[k] = { id: was.id, ...ex };
+    had.add(`${it.id}|${type}`);
     left--;
   }
   return out;
@@ -682,7 +729,7 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
     return () => (s === sentence && !recall && type === 'bank_en_te' ? make(s, ['listen_bank', 'bank_te_en'], true)
       : make(s, [type, ...BANK_ROT.filter(t => t !== type)], true));
   });
-  const oldSteps = oldPlan(old.slice(0, nOld)).map(({ item, types }) => () => make(item, types, false, true)
+  const oldSteps = oldPlan(old.slice(0, nOld), it => !!cards && owes(cards[it.id])).map(({ item, types }) => () => make(item, types, false, true)
     || make(item, OLD_ANY, false, true));
   const boardStep = board.board ? () => ({ type: 'match', itemIds: board.items.map(o => o.item.id), isNew: true,
     pairs: board.items.map(o => ({ t: T(o.item), en: o.item.en, fill: o.fill })) }) : null;
@@ -724,7 +771,9 @@ export function forLesson(unit, lessonId, prior = [], opts = {}) {
       out.push({ type: 'pattern_ask', pattern: p.id, itemIds: [], isNew: false, from: a.from, en: a.choices[0].en, choices, answer: choices.indexOf(a.choices[0]) });
     }
   }
-  return withAgain(withMeanings(numbered(out, lessonId), ctx, opts.seed, get), ctx, opts.seed, get);
+  const steps = withMeanings(numbered(out, lessonId), ctx, opts.seed, get);
+  const third = at >= 2 || priorItems.some(it => !unitItem.has(it.id));   // the third lesson, or a later unit's
+  return withAgain(third && !(cards && cards.mix === false) ? withEar(steps, ctx, opts.seed, get) : steps, ctx, opts.seed, get);
 }
 
 const LATE_ANY = ['listen_type', 'typein', 'bank_en_te', 'choice_en_te', 'listen_choice', 'choice_te_en'];
@@ -738,15 +787,16 @@ function oldItems(items, cards) {
   return [items[0], ...items.slice(1).sort((a, b) => (key(a) < key(b) ? -1 : 1))];
 }
 
-/** Two from memory (not the weakest when there are three or more), the others recognised or heard. */
-function oldPlan(items) {
+/** Two from memory (not the weakest when there are three or more; S46: first the ones that owe it), the others recognised or heard. */
+function oldPlan(items, due = () => false) {
   const memory = it => (it.kind === 'sentence' ? ['bank_en_te', 'listen_type']
     : tokenTexts(it).length > 1 ? ['bank_en_te', 'typein', 'listen_type'] : ['typein', 'listen_type']);
   const easy = (it, k) => (it.kind === 'sentence' ? (k ? ['listen_bank', 'bank_te_en'] : ['bank_te_en', 'listen_bank'])
     : (k ? ['listen_choice', 'choice_en_te'] : ['choice_en_te', 'listen_choice']));
   const from = items.length > 2 ? 1 : 0;
+  const mind = new Set([...items.filter(due), ...items.slice(from), ...items].slice(0, 2));
   let k = 0;
-  return items.map((item, i) => ({ item, types: i >= from && i < from + 2 ? memory(item) : easy(item, k++) }));
+  return items.map(item => ({ item, types: mind.has(item) ? memory(item) : easy(item, k++) }));
 }
 
 // ---- letters --------------------------------------------------------------------------
@@ -1008,6 +1058,7 @@ const RECALL_PER = 5, RECALL_MAX = 3;    // S32 rule 21
 const MEMORY_SHARE = 0.25;               // S38 F2
 const WAY_MEMORY = 4;                    // S41 P2: with 8 words or more, 4 of them are said or built from memory
 const READ_TWO = 8;                      // S41 P3: words to read in a review: 1, or 2 from this many words on
+const NAME_MOST = 4;                     // S46: steps in one review that only name a letter
 const TRICKY_GAP = 3;                    // the card, two other steps, its question
 
 // S32 rule 20: the step comes from how firm the card is. A single word has no word tiles: its tile step is
@@ -1103,6 +1154,11 @@ export function forReview(items, pool = [], opts = {}) {
   const wordStep = it => {
     if (said.has(it.id)) return firstStep(ctx, it, ['say_recall'], false);
     const tier = tierOf(stab(it)), types = reviewTypes(it, tier), last = lt(it);
+    if (owes(cardOf(it))) {
+      const mem = it.kind === 'sentence' || tokenTexts(it).length > 1 ? ['bank_en_te', 'listen_type'] : ['typein', 'listen_type'];
+      const ex = firstStep(ctx, it, [...(ctx.recall && oneTile(it, 'tiles') ? ['say_recall'] : []), ...least(mem)], false, true, tier === 3 ? mode : 'tiles');
+      if (ex) return ex;
+    }
     let order = least(types.filter(t => t !== last));
     // from memory every other time as soon as the tier allows it (never the last kind again, so it alternates)
     if (tier === 2 && !MEMORY.has(last)) order = [...order.filter(t => MEMORY.has(t)), ...order.filter(t => !MEMORY.has(t))];
@@ -1145,7 +1201,7 @@ export function forReview(items, pool = [], opts = {}) {
     // P3: words to read instead of their usual step, never read yet first; not twice in a row for the same word
     const { words } = readableWords(own.map(s => s.it), { cards, met: letters.map(l => l.id), reads: opts.reads });
     let left = own.length >= READ_TWO ? 2 : 1, given = 0;
-    const ask = [...words.filter(it => !readAt(cardOf(it)) || lt(it) !== 'choice_te_en')].map(it => own.find(s => s.it === it));
+    const ask = [...words.filter(it => !owes(cardOf(it)) && (!readAt(cardOf(it)) || lt(it) !== 'choice_te_en'))].map(it => own.find(s => s.it === it));
     const easy = ask.filter(s => !MEMORY.has(s.ex.type));
     // a step from memory is given up only when there is no other word to read, and never one of the 4
     for (const s of [...easy, ...ask.filter(x => !easy.includes(x))]) {
@@ -1154,10 +1210,43 @@ export function forReview(items, pool = [], opts = {}) {
       if (ex) { s.ex = ex; left--; given++; }
     }
   }
+  // S46: at most four steps only name a letter. The others become a step with a known word that has the letter in it: to
+  // read, or to spell by the meaning or by ear. `letters` = the letter such a step is there for: right, and that card is
+  // done too (session.js). A letter asked in a word last time is named this time. No such word: a syllable to build. The
+  // name stays only when there is neither. A review saved before has `mix` false and keeps its steps.
+  if (opts.way >= 2 && cards.mix !== false) {
+    const naming = steps.filter(s => isLetterObj(s.it) && s.ex.type !== 'letter_build');
+    let over = naming.length - NAME_MOST;
+    if (over > 0) {
+      const own = { ...ctx, rng: mulberry32((Math.trunc(Number(opts.seed) || 0) ^ 0x1f83d9ab) >>> 0) };
+      const taken = new Set(steps.map(s => s.it.id));
+      const { words } = readableWords([...itemMap.values()].filter(it => !taken.has(it.id)), { cards, met: letters.map(l => l.id), reads: opts.reads });
+      const has = (it, l) => (it.units || []).some(u => (u.needs || []).includes(l.id));
+      const given = { read: 0, typein: 0, listen_type: 0 };
+      const lapsed = s => ((Number((cardOf(s.it) || {}).lapses) || 0) >= TRICKY_LAPSES ? 1 : 0);
+      const inWord = s => (lt(s.it) === 'letter_word' ? 1 : 0);
+      for (const s of shuffle(naming, own.rng).sort((a, b) => lapsed(a) - lapsed(b) || inWord(a) - inWord(b) || stab(b.it) - stab(a.it))) {
+        if (over <= 0) break;
+        let ex = null;
+        const mind = steps.filter(x => recalled(x.ex)).length <= Math.ceil(steps.length * MEMORY_SHARE);
+        for (const it of words.filter(w => !taken.has(w.id) && has(w, s.it))) {
+          const kinds = ['read', 'typein', 'listen_type'].filter(k => lt(it) !== (k === 'read' ? 'choice_te_en' : k) && (k === 'read' || unitCount(it) > 1))
+            .sort((a, b) => (mind ? (a === 'read') - (b === 'read') : 0) || given[a] - given[b]);
+          for (const k of kinds) {
+            ex = k === 'read' ? readEx(own, it) : firstStep(own, it, [k], false, true, 'tiles');
+            if (ex) { given[k]++; break; }
+          }
+          if (ex) { ex = { ...ex, letters: ['L:' + s.it.id] }; taken.add(it.id); break; }
+        }
+        if (!ex) ex = fromMemory(s.it);
+        if (ex) { s.ex = ex; over--; }
+      }
+    }
+  }
   for (const { it, ex } of steps) {
     const c = cardOf(it);
     if (c && (Number(c.lapses) || 0) >= TRICKY_LAPSES) tricky.push({ ex, card: isLetterObj(it)
-      ? { type: 'letter_intro', itemIds: ex.itemIds.slice(0, 1), isNew: false, letter: it, tricky: true }
+      ? { type: 'letter_intro', itemIds: ['L:' + it.id], isNew: false, letter: it, tricky: true }
       : { type: 'intro', itemIds: [it.id], isNew: false, item: it, tricky: true } });
     else out.push(ex);
   }

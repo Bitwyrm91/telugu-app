@@ -43,12 +43,13 @@ import { strokeEntryOk } from '../exgen.js';
 import * as audio from '../audio.js';
 import * as store from '../store.js';
 import * as content from '../content.js';
-import { gradeShape, fitCosts, nameLookAlike, otherLetter, strokesFit, SHAPE as SHAPE_CFG } from './shape.js';
-import { syllableRivals, rivalIds } from './rivals.js';
+import { fitCosts, nameLookAlike, otherLetter, SHAPE as SHAPE_CFG } from './shape.js';
+import { syllableRivals } from './rivals.js';
+import { judgeInk, prepareInk } from './judge.js';
 import { isIrregular } from './signs.js';
 import { isMine } from './mywords.js';
 import { keepInk } from './week.js';
-import { checkTargets, clusterParts, cellTargets, nearTargets, letterTargets, pairTargets, wholeLetters, sureName, CL } from './targets.js';
+import { clusterParts, nearTargets, letterTargets, sureName } from './targets.js';
 import * as wsound from './sounds.js';
 import { getTarget, targetFor, fontReady, SIGN_TYPES, strokeFit, frameRivals, drawText, placement, inkBox } from './glyph.js';
 import { mountPad, roundRect } from './pad.js';
@@ -228,9 +229,6 @@ export function mountLadder(root, item, opts = {}) {
   const to = Math.min(top, opts.to ?? top);
   if (stageI > to) stageI = to;
   const record = opts.record !== false;
-  // S36 WRT-02: no pad without look-alikes: a caller that names none gets the letter's own list
-  const itemRivals = opts.rivals || (item.word || item.syllable || item.cluster ? []
-    : rivalIds(item.id, item.letters || opts.letters || []).map(id => describe(id, { letters: item.letters || opts.letters || [], carrier: 'న' }, null)).filter(Boolean));
   let passed = 0, skipped = 0;
   let fails = 0, timer = 0, sub = null, pad = null, graded = null, shownHelp = false, busy = false;
   let tools = null;          // the tools row's refresh function for the current pad stage
@@ -856,6 +854,8 @@ export function mountLadder(root, item, opts = {}) {
       if (seq) { el.dataset.unit = String(seq.j); stripNode(true); }
       t0 = null; fit = null;
       if (!layout) {
+        // what the ink will be held against is made while the learner writes, so the first Check does not wait for it
+        if (SHAPE_CFG.stages[gradeKey(key)].norm) later(() => { if (alive) prepareInk(item, { letters: opts.letters || [], unit: seq ? text : null }).catch(() => {}); }, 250);
         getTarget(text).then(t => {
           if (!alive) return;
           t0 = t;
@@ -1111,61 +1111,10 @@ export function mountLadder(root, item, opts = {}) {
       r.__strokes = pad.count();
       return r;
     }
-    const text = seq ? item.word.units[seq.j] : item.text;
-    // S25 A6: a sign is graded as the whole syllable it makes (consonant and sign, both written)
-    const t = await getTarget(text);
-    const alone = await letterOf(text);
-    if (alone) return withMarks(t, await gradeLetter(t, alone, gradeKey(key)), alone.rivals);
-    const rivals = [];
-    let parts = [];
-    if (!seq) for (const r of itemRivals) { try { rivals.push(await getTarget(r.text, { carrier: item.sign ? null : r.carrier })); } catch { /* skip */ } }
-    // a word's akshara, one at a time: its look-alikes (first letter or a vowel sign swapped)
-    if (seq) for (const x of syllableRivals(text, item.word.letters || [])) { try { rivals.push(await getTarget(x)); } catch { /* skip */ } }
-    // S20: an akshara holding a joined letter: the part check and look-alike joined letters, as in a word cell
-    let subRivals = [], seqNear = [];
-    if (seq) {
-      const cc = await cellTargets(t, text, item.word.letters || []);
-      for (const r of cc.rivals) if (!rivals.includes(r)) rivals.push(r);
-      parts = cc.parts; subRivals = cc.rivals;
-      seqNear = cc.near.filter(r => !rivals.includes(r));   // S38: the other joined letters of the course
-      rivals.push(...seqNear);
-    }
-    // S19: a syllable item gets the same look-alikes; a joined letter its look-alikes and the base-alone check
-    // S20: and the kind's measured settings (targets.js CL.over / SYL.over), as checks/write/accuracy.html runs them
-    let kindOver = {};
-    if (!seq && (item.syllable || item.cluster)) {
-      const { rivals: xr, parts: xp, ...xo } = await checkTargets(item.cluster ? 'cluster' : 'syllable', text, { id: item.id, letters: item.letters || opts.letters || [] });
-      for (const r of xr) if (!rivals.includes(r)) rivals.push(r);
-      parts = xp; kindOver = xo;
-    }
-    await frameRivals(t, rivals);   // S20: look-alikes in the target's frame for the difference-region check
-    const r = gradeShape(t, pad.strokes(), gradeKey(key), { ...kindOver, rivals, parts,
-      entry: null, ...(seq || item.syllable || item.cluster ? { rivalQ: null } : {}),
-      ...(seq ? { subRivals, near: seqNear, nearK: CL.cellNearK, diffLSub: CL.over.diffL, diffKSub: CL.over.diffK } : {}) });
-    return withMarks(t, r, rivals);
+    const { r, t, cands } = await judgeInk(item, pad.strokes(), gradeKey(key), { letters: opts.letters || [], rivals: opts.rivals, strokesDoc: opts.strokes, unit: seq ? item.word.units[seq.j] : null });
+    return withMarks(t, r, cands);
   }
 
-  // S44 A1: one letter with its stored strokes is checked the same way alone and as a syllable of a word
-  // -> {entry, rivals: [target]} | null (a syllable, a joined letter, a sign, a letter without strokes)
-  async function letterOf(text) {
-    if (item.syllable || item.cluster || item.sign) return null;
-    let entry = item.entry || null, list = itemRivals;
-    const L = item.letters || opts.letters || (item.word && item.word.letters) || [];
-    if (seq) {
-      const l = L.find(x => x && x.glyph === text && (x.type === 'vowel' || x.type === 'consonant'));
-      if (!l) return null;
-      const S = opts.strokes || await content.loadStrokes().catch(() => null), e = S && S.letters && S.letters[l.id];
-      entry = e && strokeEntryOk(e) ? e : null;
-      list = rivalIds(l.id, L).map(id => describe(id, { letters: L, carrier: 'న' }, null)).filter(Boolean);
-    }
-    const t = await getTarget(text);
-    return entry && strokesFit(t, entry) ? { entry, L, rivals: await pairTargets(t, list) } : null;
-  }
-  async function gradeLetter(t, a, k) {
-    const ink = pad.strokes(), o = { rivals: a.rivals, parts: [], entry: a.entry }, r = gradeShape(t, ink, k, o);
-    // it passes but fits badly: held against every letter of the course before it counts
-    return r.ok && r.cost > SHAPE_CFG.other.from ? gradeShape(t, ink, k, { ...o, others: await letterTargets(wholeLetters(a.L)) }) : r;
-  }
   // the fail's marks in pad space, and what the message needs
   function withMarks(t, r, rivals) {
     if (r.diff) r.diff.pl = t.pl;
@@ -1299,7 +1248,7 @@ export function mountLadder(root, item, opts = {}) {
     }
     if (auto) return;   // an automatic check only ever passes; a fail needs the learner's Check
     // a close call (one look-alike is the only doubt) is a question, not a failure: nothing is counted
-    const close = !!res.close, tiny = !layout && res.size < SHAPE_CFG.small;
+    const close = !!res.close, tiny = !layout && res.size < SHAPE_CFG.small && !res.wrote;
     el.toggleAttribute('data-small', tiny);
     if (tiny) { tooSmall(res); return; }
     if (!close) { wsound.fail(); fails += 1; }
@@ -1321,15 +1270,18 @@ export function mountLadder(root, item, opts = {}) {
     const cellText = cell ? cell.text : seq ? item.word.units[seq.j] : item.text;
     const rivalText = (dif && dif.rival) || res.rival || (cell && cell.rival) || null;
     let costs = null, info = null, named = null, other = null;
+    const gone = !!(item.sign && !seq && signMissing(res));
     busy = true;   // a second Check waits for the message
     try {
       costs = await lookCosts(res, cell, key);
       // S41 P6: first the letter the ink really is, of the whole course; a sign left out is said as that, below
-      if (!(item.sign && !seq && signMissing(res))) other = await otherWritten(res, cell, cellText, key);
+      // S46 D: the judge has already said which one (res.wrote), or that it is a close call between two (res.ask)
+      const said = res.wrote || (res.ask && res.rival);
+      if (!gone && !res.unlike) other = said ? { text: said } : await otherWritten(res, cell, cellText, key);
       const otherInfo = other ? await lookInfo(other.text) : null;
       if (otherInfo) { named = other.text; info = otherInfo; } else {
         other = null;
-        info = rivalText && rivalText !== cellText && met(rivalText) ? await lookInfo(rivalText) : null;
+        info = !gone && rivalText && rivalText !== cellText && met(rivalText) ? await lookInfo(rivalText) : null;
       }
     } finally { busy = false; }
     if (!alive || !pad) return;
@@ -1345,7 +1297,7 @@ export function mountLadder(root, item, opts = {}) {
     const useDif = dif && dif.pl && named && (!other || (named === dif.rival && met(named))) && (other || !res.missingStroke) && !res.mirrored ? dif : null;
     const src = cell || res;
     const farOff = !!(costs && costs.own > LOOK_POOR);
-    const poorFit = !named && farOff;
+    const poorFit = !named && !gone && (farOff || !!res.unlike);
     const marks = { ...(res.padMarks || res), spot: useDif ? spot : (!other && !cell && !res.missingStroke && res.padSpot) || null, spotTight: !!(useDif && spot && dif.tight) };
     // nothing like the letter: the outline alone, not a dozen marks
     // S44 A3: from memory the first stroke that is missing or differs is drawn on the pad, with its number
@@ -1359,10 +1311,10 @@ export function mountLadder(root, item, opts = {}) {
     // on Check, in this order: a stroke left out, a mirrored letter, a close call, then the older rules
     // (S41 P6: another letter altogether comes before "a stroke is missing": otherLetter keeps the asked letter that is nearly there)
     if ((res.missingStroke && !other) || res.mirrored) hint = res.hint || hint;
-    else if (close && named && (!other || useDif)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), marks.spot ? '? Look at the ring.' : '?'];
+    else if (close && named && (!other || useDif || res.ask)) hint = ['Is this ', teNode(cellText, { class: 'wl-inline-te' }), ' or ', teNode(named, { class: 'wl-inline-te' }), marks.spot ? '? Look at the ring.' : '?'];
     else if (named) hint = lookLine(named, info);
     else if (poorFit) hint = ['That does not look like ', teNode(cellText, { class: 'wl-inline-te' }), item.sign && !seq ? ' yet. Write the whole syllable: the letter and its sign.' : ' yet.'];
-    else if (item.sign && !seq && signMissing(res)) hint = `The ${signName()} ${placePhrase(signRegion(res))} is missing: add it.`;
+    else if (gone) hint = `The ${signName()} ${placePhrase(signRegion())} is missing: add it.`;
     if (showOff && !(close && named)) hint = withStroke(hint, showOff);
     // the difference sheet opens by itself the first time a pair comes up in a session; then a button
     showDiff(useDif);
@@ -1418,19 +1370,12 @@ export function mountLadder(root, item, opts = {}) {
       return l ? taught(l.id) : false;
     });
   }
-  // a syllable whose sign is missing: most of the missing ink sits where the sign is
-  function signMissing(res) {
-    if (!signT || !signT.bbox) return false;
-    const [x0, y0, x1, y1] = signT.bbox, P = 20;
-    const pts = (res.missing || []).flat();
-    if (pts.length < 2) return false;
-    const inside = pts.filter(p => p[0] >= x0 - P && p[0] <= x1 + P && p[1] >= y0 - P && p[1] <= y1 + P).length;
-    return inside / pts.length >= 0.6;
-  }
-  function signRegion(res) {
-    const pts = (res.missing || []).flat();
-    const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]);
-    try { return regionName(c, (t0 && t0.bbox) || signT.bbox); } catch { return null; }
+  // a syllable whose sign is missing: the ink is the consonant alone, with nothing else near it (S46 D: judge.js bare)
+  const signMissing = res => !!(res.bare && signT && signT.bbox);
+  // where the sign goes, by the middle of the sign itself
+  function signRegion() {
+    const [x0, y0, x1, y1] = signT.bbox;
+    try { return regionName([(x0 + x1) / 2, (y0 + y1) / 2], (t0 && t0.bbox) || signT.bbox); } catch { return null; }
   }
   // Recall / Listen: the Telugu (the answer) shows after a check
   function revealAfterCheck() {
